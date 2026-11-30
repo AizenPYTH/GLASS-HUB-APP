@@ -1,0 +1,67 @@
+# ─────────────────────────────────────────────────────────────
+# GlassHub Pro — fichiers à ne JAMAIS publier (dépôt public)
+# ─────────────────────────────────────────────────────────────
+
+# Secrets et variables d'environnement (seul .env.example est versionné)
+.env
+.env.*
+!.env.example
+*.pem
+*.p8
+*.p12
+*.key
+*.jks
+*.keystore
+*.mobileprovision
+*.cer
+google-services.json
+GoogleService-Info.plist
+credentials.json
+supabase/.env
+supabase/.env.*
+
+# Données fournisseur et données privées (jamais dans le dépôt public)
+*.xlsx
+*.xls
+*.xlsm
+.data/
+data/private/
+backups/
+*.dump
+*.backup
+*.sql.gz
+
+# Dépendances
+node_modules/
+
+# Expo
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+
+# Dossiers natifs générés (Continuous Native Generation)
+/ios
+/android
+.kotlin/
+*.orig.*
+
+# Supabase CLI (fichiers locaux)
+supabase/.branches/
+supabase/.temp/
+
+# Metro / build
+.metro-health-check*
+*.tsbuildinfo
+coverage/
+
+# Journaux
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+*.log
+
+# Systèmes / éditeurs
+.DS_Store
+Thumbs.db
+.idea/
