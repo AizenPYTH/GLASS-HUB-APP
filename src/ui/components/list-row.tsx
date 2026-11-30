@@ -14,6 +14,8 @@ export type ListRowProps = {
   onPress?: () => void;
   destructive?: boolean;
   showChevron?: boolean;
+  /** Libellé VoiceOver ; par défaut titre + sous-titre (préciser si un badge porte l'information). */
+  accessibilityLabel?: string;
   testID?: string;
 };
 
@@ -25,6 +27,7 @@ export function ListRow({
   onPress,
   destructive,
   showChevron = !!onPress,
+  accessibilityLabel,
   testID,
 }: ListRowProps) {
   const content = (
@@ -50,7 +53,11 @@ export function ListRow({
   );
   if (!onPress) return content;
   return (
-    <PressableScale onPress={onPress} pressedScale={0.99} accessibilityLabel={title} testID={testID}>
+    <PressableScale
+      onPress={onPress}
+      pressedScale={0.99}
+      accessibilityLabel={accessibilityLabel ?? (subtitle ? `${title}, ${subtitle}` : title)}
+      testID={testID}>
       {content}
     </PressableScale>
   );

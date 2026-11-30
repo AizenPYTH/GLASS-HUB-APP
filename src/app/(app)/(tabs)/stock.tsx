@@ -173,7 +173,7 @@ export default function StockScreen() {
         <FlatList
           data={levels.isLoading ? [] : filtered}
           keyExtractor={(line) => line.productId}
-          contentContainerStyle={styles.list}
+          contentContainerStyle={styles.flatList}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           refreshControl={
@@ -225,6 +225,9 @@ export default function StockScreen() {
                       dot
                     />
                   }
+                  accessibilityLabel={`${item.code ?? 'Référence'}, ${stockStatusLabel(status, item.quantity)}, case ${
+                    item.slotNumber ?? 'à confirmer'
+                  }`}
                   onPress={() => openProduct(item.productId)}
                 />
               </View>
@@ -389,6 +392,7 @@ function SlotPanel({
 const styles = StyleSheet.create({
   header: { gap: spacing.lg },
   list: { paddingHorizontal: screenPadding, paddingBottom: spacing.huge, gap: spacing.lg },
+  flatList: { paddingHorizontal: screenPadding, paddingBottom: spacing.huge },
   withPanel: { paddingBottom: 180 },
   listHeader: { gap: spacing.lg, marginBottom: spacing.lg },
   legend: { flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' },

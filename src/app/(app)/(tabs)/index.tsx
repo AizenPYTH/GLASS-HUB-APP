@@ -260,6 +260,7 @@ export default function HomeScreen() {
                           dot
                         />
                       }
+                      accessibilityLabel={`${line.code ?? 'Référence'}, ${stockStatusLabel(status, line.quantity)}`}
                       onPress={() =>
                         router.push({
                           pathname: '/product/[productId]',

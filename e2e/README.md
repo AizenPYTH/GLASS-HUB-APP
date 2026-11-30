@@ -1,0 +1,47 @@
+# Parcours de bout en bout et sondes de sécurité (base locale)
+
+Ces scripts vérifient l'application **réelle** (interface web en format iPhone 15 Pro + API Supabase
+locale), avec un contrôle en base après chaque action. Ils ne s'exécutent que sur la pile locale
+(`127.0.0.1`) et n'utilisent que des comptes fictifs `@glasshub.test`.
+
+Ils ne remplacent pas un essai sur un vrai iPhone : le rendu web est proche, mais la caméra, le
+retour haptique, le trousseau iOS et les liens universels ne sont pas couverts.
+
+## Prérequis
+
+1. Pile locale démarrée : `npm run db:start`, catalogue importé, données de démonstration créées
+   (`scripts/dev/create-demo-data.ts`, mot de passe de démonstration dans un fichier local hors dépôt).
+2. Application web servie : `npx expo start --web --clear` (le `--clear` évite qu'un bundle périmé
+   compilé par le React Compiler soit servi).
+3. Playwright et Chromium disponibles (`require('playwright')`).
+4. Clés locales affichées par `npx supabase status -o env` (jamais versionnées).
+
+## Ordre conseillé
+
+```bash
+node e2e/activation.cjs "$SECRET_KEY" "$PUBLISHABLE_KEY" .data/demo-password.txt /tmp/captures
+```
+
+```bash
+node e2e/security-probes.cjs "$PUBLISHABLE_KEY" .data/demo-password.txt <e-mail affiché par activation> <jeton QR de GH-001>
+```
+
+```bash
+node e2e/shop-flows.cjs /tmp/captures .data/demo-password.txt
+```
+
+```bash
+node e2e/team-admin-flows.cjs /tmp/captures .data/demo-password.txt "$SECRET_KEY"
+```
+
+Chaque script affiche `OK` / `ÉCHEC` par étape et se termine en erreur si une étape échoue.
+
+| Script | Ce qui est vérifié |
+|---|---|
+| `activation.cjs` | Activation d'un propriétaire, invitation **acceptée explicitement** (F1), refus d'une invitation |
+| `security-probes.cjs` | 45 tentatives interdites (anonyme, employé, responsable, autre boutique, fonctions SNOWOLF) |
+| `shop-flows.cjs` | Accueil, recherche, vente depuis le plan, mouvement, seuils, commande, traitement SNOWOLF, réception partielle, droits employé, cohérence du registre |
+| `team-admin-flows.cjs` | Équipe, mot de passe, prix, revue « à vérifier », présentoir (QR, stock initial), suppression d'un compte temporaire |
+
+Les scripts modifient la base **locale** (ventes, commandes, présentoirs de test) : recréez-la avec
+`npm run db:reset` puis l'import du catalogue et les données de démonstration pour repartir de zéro.

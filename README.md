@@ -77,6 +77,7 @@ Importer le catalogue fournisseur (le fichier Excel n’est jamais versionné) :
 | `npm run db:test` | Tests de sécurité et de règles métier (pgTAP) |
 | `npm run db:test:concurrency` | Tests de concurrence à plusieurs sessions (base locale uniquement) |
 | `npm run db:types` | Régénère les types TypeScript de la base |
+| `node e2e/*.cjs …` | Parcours navigateur et sondes de sécurité sur la pile locale (voir [e2e/README.md](e2e/README.md)) |
 | `npm run catalog:import -- <fichier.xlsx>` | Analyse le catalogue fournisseur et prépare l’import |
 
 ## Organisation

@@ -25,6 +25,17 @@ import {
 
 type Target = { id: string; code: string; unit: number | null; retail: number | null };
 
+function priceSummary(
+  unit: number | null,
+  retail: number | null,
+  updatedAt: string | null,
+): string {
+  if (unit === null && retail === null) return 'Aucun prix saisi';
+  const part = (label: string, cents: number | null) =>
+    `${label} ${cents === null ? 'à définir' : formatPrice(cents)}`;
+  return `${part('Achat HT', unit)} · ${part('conseillé', retail)}${updatedAt ? ` · ${formatDate(updatedAt)}` : ''}`;
+}
+
 /**
  * Prix SNOWOLF : saisie explicite, valeurs « Prix à définir » tant qu'aucune n'est saisie,
  * chaque modification tracée (auteur, date, avant/après) côté serveur.
@@ -127,9 +138,11 @@ export default function AdminPricesScreen() {
               <ListRow
                 key={p.id}
                 title={p.code ?? 'Sans numéro'}
-                subtitle={`Achat HT ${formatPrice(p.unit_price_cents)} · conseillé ${formatPrice(p.recommended_retail_price_cents)}${
-                  p.prices_updated_at ? ` · ${formatDate(p.prices_updated_at)}` : ''
-                }`}
+                subtitle={priceSummary(
+                  p.unit_price_cents,
+                  p.recommended_retail_price_cents,
+                  p.prices_updated_at,
+                )}
                 trailing={
                   <Badge
                     label={complete ? 'Renseigné' : 'À compléter'}

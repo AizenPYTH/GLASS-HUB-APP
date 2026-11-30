@@ -13,4 +13,9 @@ module.exports = defineConfig([
       'no-console': ['warn', { allow: ['warn', 'error'] }],
     },
   },
+  {
+    // Scripts de vérification locale : leur sortie console est le résultat attendu.
+    files: ['e2e/**'],
+    rules: { 'no-console': 'off' },
+  },
 ]);

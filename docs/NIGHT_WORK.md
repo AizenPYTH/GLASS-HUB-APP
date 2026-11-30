@@ -103,6 +103,51 @@ prix, revue « à vérifier » — aucune compatibilité validée —, présento
 + stock initial 2 lignes / 3 unités, libération refusée avec stock, suppression d'un compte
 temporaire puis anonymisation, employé sans accès à l'administration). Jest 48/48.
 
+### Étape 5 — Tests complets, qualité, contrôle visuel (terminée)
+
+Base locale **reconstruite depuis zéro** (8 migrations, catalogue réimporté sans modification,
+données de démonstration via le registre), puis :
+
+| Vérification | Résultat |
+|---|---|
+| pgTAP (`supabase/tests/01`, `02` non-régression F1–F6, `03` nouveaux parcours) | **133/133** |
+| Concurrence (4 scénarios à plusieurs sessions) | **4/4** |
+| Jest (11 suites : format, totaux, compatibilités, QR, erreurs, catalogue…) | **48/48** |
+| TypeScript (application + scripts) / ESLint | **0 erreur, 0 avertissement** |
+| Sondes de sécurité via l'API réelle (`e2e/security-probes.cjs`) | **45/45** (dont 8 nouvelles) |
+| Activation + invitation explicite F1 (`e2e/activation.cjs`) | **8/8** |
+| Parcours boutique (`e2e/shop-flows.cjs`) | **13/13** |
+| Parcours équipe / compte / SNOWOLF (`e2e/team-admin-flows.cjs`) | **13/13** |
+| Export du bundle iOS (Hermes, hors ligne) | **réussi** (8,2 Mo, 4 113 modules) |
+| Compilation native iOS / essai sur iPhone réel | **non exécutés** (impossible dans cet environnement) |
+| gitleaks (historique git) | **aucune fuite** |
+| `npm audit` | 24 vulnérabilités « modérées », toutes dans des outils de build/test (inchangé ; aucune mise à jour risquée faite) |
+
+Qualité : libellés VoiceOver des lignes de liste complétés (statut de stock annoncé), sélecteur de
+quantité « ajustable » (gestes VoiceOver), listes longues virtualisées, saisie de recherche différée.
+Défauts visuels corrigés lors de la revue : espaces entre les lignes de la liste de stock, résumé des
+prix maladroit, légendes tronquées du tableau de bord SNOWOLF, compte anonymisé affiché « Membre ».
+
+## Problèmes restants (connus, non masqués)
+
+1. **Aucun e-mail n'est envoyé** (invitations, activation, mot de passe oublié) : SMTP + fonction Edge
+   à brancher ; en local, les liens sont générés par le serveur.
+2. **Liens universels / domaine** : QR en `glasshub://` provisoire ; impression définitive à faire
+   après le choix du domaine.
+3. **Pas de compilation native iOS ni d'essai sur iPhone réel** (caméra, haptique, trousseau, VoiceOver
+   réel, petits écrans physiques).
+4. Déconnexion de tous les appareils et mot de passe oublié : non testés de bout en bout.
+5. Suppression du compte d'authentification après anonymisation : manuelle (console Supabase).
+6. Plan physique du présentoir et prix réels : à fournir (écrans prêts).
+7. Projet Supabase distant non utilisé (facturation à régulariser, aucune réactivation faite).
+
+## Prochaine tâche précise
+
+Brancher l'envoi des e-mails d'invitation dans une fonction Edge (`supabase/functions/invite`) appelant
+`auth.admin.inviteUserByEmail` avec la clé secrète côté serveur uniquement, déclenchée après
+`invite_shop_member` / `admin_create_shop` — **après** décision sur le fournisseur SMTP (prérequis
+utilisateur). En parallèle possible : compilation native iOS via EAS (compte Apple requis).
+
 ## Reprendre le travail
 
 ```bash
@@ -116,3 +161,6 @@ npm install && npm run db:start
 ```bash
 npm run db:test && npm run db:test:concurrency && npm test -- --ci && npm run typecheck && npm run lint
 ```
+
+Parcours navigateur et sondes : voir `e2e/README.md` (application servie par
+`npx expo start --web --clear`).
