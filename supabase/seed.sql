@@ -1,0 +1,3 @@
+-- Graines de la base locale : volontairement vides.
+-- Les données de démonstration (fictives) sont créées par scripts/dev/create-demo-data.ts,
+-- et le catalogue fournisseur par scripts/catalog (fichiers non versionnés).
