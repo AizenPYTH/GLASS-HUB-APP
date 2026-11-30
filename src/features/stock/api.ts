@@ -18,7 +18,9 @@ export function useDisplayOverview(displayId: string | null | undefined) {
     queryKey: ['display-overview', displayId],
     enabled: !!displayId,
     queryFn: async () => {
-      const { data, error } = await supabase.rpc('get_display_overview', { p_display_id: displayId! });
+      const { data, error } = await supabase.rpc('get_display_overview', {
+        p_display_id: displayId!,
+      });
       if (error) throw error;
       return overviewSchema.parse(data);
     },
@@ -66,7 +68,17 @@ export function useStockLevels(displayId: string | null | undefined) {
   });
 }
 
-/** Plan du présentoir : toutes les cases (y compris vides ou à confirmer). */
+export type PlanSlot = {
+  slot_number: number;
+  label: string;
+  product_id: string | null;
+  needs_review: boolean;
+};
+
+/**
+ * Plan du présentoir : toutes les cases (y compris vides ou à confirmer). La disposition (nombre de
+ * colonnes) vient de la base : elle pourra suivre le plan physique réel sans modifier l'application.
+ */
 export function useDisplayPlan(displayId: string | null | undefined) {
   return useQuery({
     queryKey: ['display-plan', displayId],
@@ -76,7 +88,7 @@ export function useDisplayPlan(displayId: string | null | undefined) {
       const { data, error } = await supabase
         .from('displays')
         .select(
-          'id, code, display_layouts ( name, slot_count, grid_columns, display_layout_slots ( slot_number, label, product_id, needs_review ) )',
+          'id, code, display_layouts ( name, slot_count, grid_columns, notes, display_layout_slots ( slot_number, label, product_id, needs_review ) )',
         )
         .eq('id', displayId!)
         .single();
@@ -84,24 +96,50 @@ export function useDisplayPlan(displayId: string | null | undefined) {
       const layout = data.display_layouts;
       return {
         name: layout?.name ?? 'Présentoir',
-        slots: [...(layout?.display_layout_slots ?? [])].sort((a, b) => a.slot_number - b.slot_number),
+        columns: layout?.grid_columns ?? 4,
+        notes: layout?.notes ?? null,
+        slots: [...(layout?.display_layout_slots ?? [])].sort(
+          (a, b) => a.slot_number - b.slot_number,
+        ) as PlanSlot[],
       };
     },
   });
 }
 
-export function useStockMovements(displayId: string | null | undefined, productId?: string) {
+export type MovementType =
+  'initial' | 'sale' | 'manual_in' | 'manual_out' | 'adjustment' | 'order_receipt';
+
+export type StockMovement = {
+  id: number;
+  movement_type: MovementType;
+  quantity_delta: number;
+  quantity_after: number;
+  reason: string | null;
+  performed_at: string;
+  product_id: string;
+  products: { code: string | null } | null;
+};
+
+/** Historique des mouvements (registre immuable), filtrable par référence et par type. */
+export function useStockMovements(
+  displayId: string | null | undefined,
+  options: { productId?: string; types?: readonly MovementType[]; limit?: number } = {},
+) {
+  const { productId, types, limit = 30 } = options;
   return useQuery({
-    queryKey: ['stock-movements', displayId, productId ?? null],
+    queryKey: ['stock-movements', displayId, productId ?? null, types?.join(',') ?? 'all', limit],
     enabled: !!displayId,
-    queryFn: async () => {
+    queryFn: async (): Promise<StockMovement[]> => {
       let query = supabase
         .from('stock_movements')
-        .select('id, movement_type, quantity_delta, quantity_after, reason, performed_at, product_id, products ( code )')
+        .select(
+          'id, movement_type, quantity_delta, quantity_after, reason, performed_at, product_id, products ( code )',
+        )
         .eq('display_id', displayId!)
         .order('performed_at', { ascending: false })
-        .limit(30);
+        .limit(limit);
       if (productId) query = query.eq('product_id', productId);
+      if (types && types.length > 0) query = query.in('movement_type', [...types]);
       const { data, error } = await query;
       if (error) throw error;
       return data ?? [];
@@ -165,11 +203,33 @@ export function useRecordStockMovement() {
   });
 }
 
+/** Seuil d'alerte et quantité cible d'une référence (Administrateur / Responsable). */
+export function useSetStockSettings() {
+  const invalidate = useInvalidateStock();
+  return useMutation({
+    mutationFn: async (input: {
+      displayId: string;
+      productId: string;
+      alertThreshold: number;
+      targetQuantity: number | null;
+    }) => {
+      const { error } = await supabase.rpc('set_stock_settings', {
+        p_display_id: input.displayId,
+        p_product_id: input.productId,
+        p_alert_threshold: input.alertThreshold,
+        p_target_quantity: input.targetQuantity ?? undefined,
+      });
+      if (error) throw error;
+    },
+    onSettled: invalidate,
+  });
+}
+
 export const movementLabels: Record<string, string> = {
   initial: 'Stock initial',
   sale: 'Vente',
   manual_in: 'Entrée',
   manual_out: 'Sortie',
   adjustment: 'Ajustement',
-  order_receipt: 'Réception commande',
+  order_receipt: 'Réception',
 };

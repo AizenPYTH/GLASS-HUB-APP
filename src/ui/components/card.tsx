@@ -14,7 +14,14 @@ export type CardProps = {
   style?: StyleProp<ViewStyle>;
 };
 
-export function Card({ children, onPress, highlighted, padded = true, accessibilityLabel, style }: CardProps) {
+export function Card({
+  children,
+  onPress,
+  highlighted,
+  padded = true,
+  accessibilityLabel,
+  style,
+}: CardProps) {
   const cardStyle = [
     styles.card,
     padded ? styles.padded : null,
@@ -39,5 +46,5 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   padded: { padding: spacing.lg },
-  highlighted: { borderColor: colors.accentBorder, backgroundColor: '#0F1524' },
+  highlighted: { borderColor: colors.accentBorder, backgroundColor: colors.accentSurface },
 });

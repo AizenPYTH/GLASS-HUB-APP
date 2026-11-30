@@ -1,37 +1,106 @@
-import { CircleAlert, Info, TriangleAlert, type LucideIcon } from 'lucide-react-native';
+import {
+  CircleAlert,
+  CircleCheck,
+  CloudOff,
+  Info,
+  RotateCw,
+  TriangleAlert,
+  type LucideIcon,
+} from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
-import { colors, radius, spacing, type ColorToken } from '../theme/tokens';
+import { colors, radius, spacing, tones, type Tone } from '../theme/tokens';
+import { Button } from './button';
 import { Text } from './text';
 
-type NoticeTone = 'info' | 'warning' | 'danger';
+type NoticeTone = 'info' | 'success' | 'warning' | 'danger';
 
-const noticeTones: Record<NoticeTone, { icon: LucideIcon; color: ColorToken; background: string; border: string }> = {
-  info: { icon: Info, color: 'accentText', background: colors.accentSoft, border: colors.accentBorder },
-  warning: { icon: TriangleAlert, color: 'warning', background: colors.warningSoft, border: 'rgba(245, 165, 36, 0.4)' },
-  danger: { icon: CircleAlert, color: 'danger', background: colors.dangerSoft, border: 'rgba(255, 77, 94, 0.4)' },
+const noticeTones: Record<NoticeTone, { icon: LucideIcon; tone: Tone }> = {
+  info: { icon: Info, tone: 'accent' },
+  success: { icon: CircleCheck, tone: 'success' },
+  warning: { icon: TriangleAlert, tone: 'warning' },
+  danger: { icon: CircleAlert, tone: 'danger' },
 };
 
-/** Bandeau d'information, d'avertissement ou d'erreur. */
-export function Notice({ tone = 'info', title, message }: { tone?: NoticeTone; title?: string; message: string }) {
-  const t = noticeTones[tone];
-  const Icon = t.icon;
+export type NoticeProps = {
+  tone?: NoticeTone;
+  title?: string;
+  message: string;
+  /** Action courte sous le message (« Réessayer », « Voir »…). */
+  action?: { label: string; onPress: () => void };
+  testID?: string;
+};
+
+/** Bandeau d'information, de succès, d'avertissement ou d'erreur. */
+export function Notice({ tone = 'info', title, message, action, testID }: NoticeProps) {
+  const n = noticeTones[tone];
+  const t = tones[n.tone];
+  const Icon = n.icon;
   return (
     <View
-      style={[styles.notice, { backgroundColor: t.background, borderColor: t.border }]}
-      accessibilityRole={tone === 'info' ? 'text' : 'alert'}>
-      <Icon size={18} color={colors[t.color]} />
+      testID={testID}
+      style={[styles.notice, { backgroundColor: t.soft, borderColor: t.border }]}
+      accessibilityRole={tone === 'info' || tone === 'success' ? 'text' : 'alert'}>
+      <Icon size={18} color={colors[t.foreground]} />
       <View style={styles.noticeTexts}>
         {title ? (
-          <Text variant="subhead" color={t.color}>
+          <Text variant="subhead" color={t.foreground}>
             {title}
           </Text>
         ) : null}
         <Text variant="footnote" color="textSecondary">
           {message}
         </Text>
+        {action ? (
+          <Text
+            variant="subhead"
+            color={t.foreground}
+            onPress={action.onPress}
+            accessibilityRole="button"
+            style={styles.noticeAction}>
+            {action.label}
+          </Text>
+        ) : null}
       </View>
+    </View>
+  );
+}
+
+/** Erreur de chargement : message compréhensible et bouton « Réessayer » (jamais d'écran vide). */
+export function ErrorState({
+  title = 'Impossible de charger ces informations',
+  message,
+  onRetry,
+  retrying = false,
+}: {
+  title?: string;
+  message: string;
+  onRetry?: () => void;
+  retrying?: boolean;
+}) {
+  return (
+    <View style={styles.empty} accessibilityRole="alert" testID="error-state">
+      <View style={[styles.emptyIcon, { backgroundColor: colors.dangerSoft }]}>
+        <CloudOff size={26} color={colors.danger} />
+      </View>
+      <Text variant="title3" align="center">
+        {title}
+      </Text>
+      <Text variant="callout" color="textSecondary" align="center">
+        {message}
+      </Text>
+      {onRetry ? (
+        <View style={styles.emptyAction}>
+          <Button
+            label="Réessayer"
+            variant="secondary"
+            icon={RotateCw}
+            onPress={onRetry}
+            loading={retrying}
+          />
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -86,7 +155,13 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
   },
   noticeTexts: { flex: 1, gap: spacing.xxs },
-  empty: { alignItems: 'center', gap: spacing.md, paddingVertical: spacing.huge, paddingHorizontal: spacing.xl },
+  noticeAction: { marginTop: spacing.xs, alignSelf: 'flex-start' },
+  empty: {
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingVertical: spacing.huge,
+    paddingHorizontal: spacing.xl,
+  },
   emptyIcon: {
     width: 56,
     height: 56,
@@ -97,5 +172,10 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xs,
   },
   emptyAction: { marginTop: spacing.md, alignSelf: 'stretch' },
-  loading: { alignItems: 'center', justifyContent: 'center', gap: spacing.md, paddingVertical: spacing.huge },
+  loading: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.md,
+    paddingVertical: spacing.huge,
+  },
 });

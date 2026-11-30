@@ -42,6 +42,47 @@ Tests : `supabase/tests/03_parcours_admin_compte.test.sql` (35 tests). Résultat
 concurrence 4/4, Jest 29/29, TypeScript et ESLint sans erreur. Base locale reconstruite depuis zéro
 (8 migrations), catalogue réimporté sans modification.
 
+### Étape 2 — Design system premium (terminée)
+
+Nouveaux composants partagés (`src/ui`) : `Toast` (confirmation visuelle + retour haptique + annonce
+VoiceOver après chaque action), `ConfirmSheet` (actions sensibles), `Skeleton`/`SkeletonList`/
+`SkeletonTiles` (chargement, respecte « Réduire les animations »), `ErrorState` (« Réessayer »),
+`SegmentedControl`, `SectionHeader`, `IconButton` (44 pt), `NavBar` (retour unifié, repli si
+l'historique est vide), `DataRow`, `SearchField` (focus visible). Tons fonctionnels centralisés
+(`tones` : vert stock, orange faible, rouge rupture, bleu action) et ombres flottantes.
+`src/lib/format.ts` : prix (« Prix à définir », jamais 0 €), saisie de prix, pluriels, dates relatives
+(9 tests).
+
+### Étape 3 — Écrans boutique (terminée, parcours vérifiés dans le navigateur)
+
+- **Accueil** : recherche en premier, raccourcis « Vente rapide » et « Scanner », indicateurs,
+  commandes en cours, alertes, activité récente.
+- **Recherche** : saisie différée (moins de requêtes), suggestions d'exemples réellement présentes
+  dans le catalogue, nombre de résultats, compatibilités douteuses en orange avec leur motif,
+  compatibilités validées par SNOWOLF signalées, nom fournisseur d'origine affiché si différent.
+- **Fiche référence** : liste des modèles compatibles virtualisée (292 pour AI-16), filtre, segment
+  « À vérifier », vente avec quantité et « stock après », mouvement (entrée/sortie/inventaire avec
+  motif), seuils d'alerte, derniers mouvements, prix HT et conseillé (jamais inventés).
+- **Stock** : Plan / Liste / Historique ; le plan lit sa disposition en base (4 colonnes, marquée
+  « provisoire » en attendant le plan physique) ; panneau de case avec vente directe ; liste filtrable ;
+  historique filtrable et paginé (`/history`).
+- **Commandes** : panier, ajout de n'importe quelle référence du présentoir, total partiel explicite
+  quand des prix manquent, récapitulatif avant envoi, suivi, détail de commande (`/order/[id]`) avec
+  chronologie, réception totale ou partielle, annulation ; confirmation/expédition par SNOWOLF.
+
+Défauts corrigés : libellés de la barre d'onglets coupés (zone utile 45 → 53 pt) ; **lien profond
+perdu au démarrage à froid** (la navigation attend désormais la session ET le contexte) ; loupe écrasée
+dans les champs de recherche.
+
+Vérification navigateur (iPhone 15 Pro, base locale) : 12/13 étapes OK — vente de 2 unités depuis le
+plan (7 → 5), sortie sans motif refusée, entrée tracée, seuil modifié et journalisé, commande de
+16 références envoyée, confirmée et expédiée par SNOWOLF (sans bouton de réception côté SNOWOLF),
+réception partielle (manquant signalé, stock + reçu uniquement), droits employé, registre cohérent
+(0 écart). L'étape en échec venait du script de test (sélecteur ambigu), pas de l'application.
+
+Point d'attention outil : Metro sert parfois une version périmée de l'application compilée par le
+React Compiler ; redémarrer avec `npx expo start --web --clear` avant un contrôle visuel.
+
 ## Reprendre le travail
 
 ```bash

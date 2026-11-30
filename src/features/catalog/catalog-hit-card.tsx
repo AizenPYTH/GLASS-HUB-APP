@@ -1,23 +1,42 @@
-import { TriangleAlert } from 'lucide-react-native';
+import { CircleCheck, TriangleAlert } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 
 import { getStockStatus, stockStatusLabel, stockStatusTone } from '@/features/stock/stock-status';
-import { Badge, Card, Text, colors, radius, spacing } from '@/ui';
+import { Badge, Card, Text, colors, radius, spacing, tones } from '@/ui';
 
 import type { CatalogHit } from './api';
+import { describeFlagReasons } from './flag-reasons';
 
-/** Résultat de recherche : modèle → référence AI, case et stock du présentoir actif. */
-export function CatalogHitCard({ hit, onPress }: { hit: CatalogHit; onPress: () => void }) {
+/**
+ * Résultat de recherche : modèle → référence AI, case et stock du présentoir actif.
+ * Une compatibilité douteuse est signalée en clair, jamais présentée comme certaine.
+ */
+export function CatalogHitCard({
+  hit,
+  onPress,
+  showStock,
+}: {
+  hit: CatalogHit;
+  onPress: () => void;
+  showStock: boolean;
+}) {
   const status = getStockStatus(hit.stockQuantity, hit.alertThreshold);
   const flagged = hit.compatibilityStatus === 'flagged';
+  const validated = hit.compatibilityStatus === 'validated';
   const reference = hit.productCode ?? 'Sans n°';
+  const stockTone = tones[stockStatusTone[status]];
+  const supplierName =
+    hit.supplierName && hit.supplierName !== hit.modelName ? hit.supplierName : null;
 
   return (
     <Card
       onPress={onPress}
+      style={flagged ? styles.flaggedCard : null}
       accessibilityLabel={`${hit.brandName ?? ''} ${hit.modelName}, référence ${reference}${
         hit.slotNumber ? `, case ${hit.slotNumber}` : ''
-      }, ${stockStatusLabel(status, hit.stockQuantity)}`}>
+      }${showStock ? `, ${stockStatusLabel(status, hit.stockQuantity)}` : ''}${
+        flagged ? ', compatibilité à vérifier avant la pose' : ''
+      }`}>
       <View style={styles.row}>
         <View style={styles.model}>
           <Text variant="caption" color="textTertiary" numberOfLines={1}>
@@ -26,26 +45,59 @@ export function CatalogHitCard({ hit, onPress }: { hit: CatalogHit; onPress: () 
           <Text variant="title3" numberOfLines={2}>
             {hit.modelName}
           </Text>
-          {hit.regionVariant ? <Badge label={hit.regionVariant} tone="accent" /> : null}
+          {supplierName ? (
+            <Text variant="footnote" color="textTertiary" numberOfLines={1}>
+              Fournisseur : {supplierName}
+            </Text>
+          ) : null}
+          <View style={styles.badges}>
+            {hit.regionVariant ? <Badge label={hit.regionVariant} tone="accent" /> : null}
+            {validated ? <Badge label="Validée SNOWOLF" tone="success" /> : null}
+            {hit.productStatus === 'cancelled' ? (
+              <Badge label="Référence annulée" tone="danger" />
+            ) : null}
+          </View>
         </View>
-        <View style={styles.reference}>
+        <View
+          style={[
+            styles.reference,
+            showStock ? { borderColor: stockTone.border, backgroundColor: stockTone.soft } : null,
+          ]}>
           <Text variant="code" style={styles.code}>
             {reference}
           </Text>
           <Text variant="footnote" color="textSecondary">
             {hit.slotNumber ? `Case ${hit.slotNumber}` : 'Case à confirmer'}
           </Text>
+          {showStock ? (
+            <Text variant="subhead" color={stockTone.foreground} style={styles.stock}>
+              {hit.stockQuantity === null
+                ? 'Stock ?'
+                : hit.stockQuantity === 0
+                  ? 'Rupture'
+                  : `${hit.stockQuantity} en stock`}
+            </Text>
+          ) : null}
         </View>
-      </View>
-      <View style={styles.footer}>
-        <Badge label={stockStatusLabel(status, hit.stockQuantity)} tone={stockStatusTone[status]} dot />
-        {hit.productStatus === 'cancelled' ? <Badge label="Référence annulée" tone="danger" /> : null}
       </View>
       {flagged ? (
         <View style={styles.flag}>
-          <TriangleAlert size={14} color={colors.warning} />
-          <Text variant="footnote" color="warning" style={styles.flagText}>
-            Compatibilité à vérifier avant la pose
+          <TriangleAlert size={16} color={colors.warning} />
+          <View style={styles.flagTexts}>
+            <Text variant="subhead" color="warning">
+              Compatibilité à vérifier avant la pose
+            </Text>
+            <Text variant="footnote" color="textSecondary" numberOfLines={3}>
+              {describeFlagReasons(hit.flagReasons).join(' ')}
+            </Text>
+          </View>
+        </View>
+      ) : null}
+      {validated ? (
+        <View style={styles.validated}>
+          <CircleCheck size={14} color={colors.success} />
+          <Text variant="footnote" color="textSecondary">
+            Compatibilité confirmée par SNOWOLF
           </Text>
         </View>
       ) : null}
@@ -54,26 +106,32 @@ export function CatalogHitCard({ hit, onPress }: { hit: CatalogHit; onPress: () 
 }
 
 const styles = StyleSheet.create({
+  flaggedCard: { borderColor: colors.warningBorder },
   row: { flexDirection: 'row', gap: spacing.md },
   model: { flex: 1, gap: spacing.xs },
+  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   reference: {
-    alignItems: 'flex-end',
+    minWidth: 96,
+    alignItems: 'center',
     justifyContent: 'center',
-    gap: spacing.xxs,
-    paddingLeft: spacing.md,
-    borderLeftWidth: StyleSheet.hairlineWidth,
-    borderLeftColor: colors.border,
+    gap: 2,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.md,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    backgroundColor: colors.surfaceRaised,
   },
-  code: { fontSize: 20, lineHeight: 26, color: colors.accentText },
-  footer: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.md, flexWrap: 'wrap' },
+  code: { fontSize: 20, lineHeight: 26, color: colors.text },
+  stock: { fontVariant: ['tabular-nums'] },
   flag: {
     flexDirection: 'row',
-    alignItems: 'center',
     gap: spacing.sm,
     marginTop: spacing.md,
-    padding: spacing.sm,
-    borderRadius: radius.sm,
+    padding: spacing.md,
+    borderRadius: radius.md,
     backgroundColor: colors.warningSoft,
   },
-  flagText: { flex: 1 },
+  flagTexts: { flex: 1, gap: 2 },
+  validated: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginTop: spacing.md },
 });

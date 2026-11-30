@@ -87,7 +87,7 @@ export function useProduct(productId: string | undefined) {
         .from('products')
         .select(
           `id, code, status, supplier_main_model, supplier_ref_label, unit_price_cents,
-           recommended_retail_price_cents, currency, notes,
+           recommended_retail_price_cents, currency, notes, prices_updated_at,
            display_layout_slots ( slot_number, label ),
            compatibilities ( id, status, flag_reasons, review_note,
              device_models ( id, display_name, supplier_name, region_variant, brands ( name ) ) )`,

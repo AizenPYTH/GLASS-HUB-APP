@@ -1,223 +1,473 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { ArrowLeft, History, PackageCheck, SlidersHorizontal, Smartphone, TriangleAlert } from 'lucide-react-native';
+import {
+  BellRing,
+  CircleCheck,
+  PackageCheck,
+  SlidersHorizontal,
+  Smartphone,
+  TriangleAlert,
+} from 'lucide-react-native';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { SectionList, StyleSheet, View } from 'react-native';
 
 import { useSession } from '@/features/auth/session-provider';
 import { useProduct } from '@/features/catalog/api';
+import {
+  buildCompatibilitySections,
+  countVisible,
+  type CompatibilityRow,
+} from '@/features/catalog/compatibility-list';
 import { describeFlagReasons } from '@/features/catalog/flag-reasons';
-import { formatPrice } from '@/features/orders/api';
-import { movementLabels, useRecordSale, useStockLevels, useStockMovements } from '@/features/stock/api';
-import { MovementSheet } from '@/features/stock/movement-sheet';
+import { useStockLevels, useStockMovements } from '@/features/stock/api';
+import { MovementRow } from '@/features/stock/movement-row';
+import { MovementSheet, type MovementTarget } from '@/features/stock/movement-sheet';
+import { SaleSheet, type SaleTarget } from '@/features/stock/sale-sheet';
 import { getStockStatus, stockStatusLabel, stockStatusTone } from '@/features/stock/stock-status';
+import { ThresholdSheet, type ThresholdTarget } from '@/features/stock/threshold-sheet';
 import { toUserMessage } from '@/lib/errors';
+import { formatDate, formatPrice } from '@/lib/format';
 import {
   Badge,
   Button,
   Card,
-  ListGroup,
-  ListRow,
-  LoadingState,
+  DataRow,
+  ErrorState,
+  NavBar,
   Notice,
-  PressableScale,
   Screen,
-  Sheet,
+  SearchField,
+  SectionHeader,
+  SegmentedControl,
+  Skeleton,
+  SkeletonList,
   Text,
   colors,
+  radius,
+  screenPadding,
   spacing,
+  tones,
 } from '@/ui';
-
-const dateFormat = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
 
 export default function ProductScreen() {
   const { productId } = useLocalSearchParams<{ productId: string }>();
   const { display, can } = useSession();
   const product = useProduct(productId);
   const levels = useStockLevels(display?.id);
-  const movements = useStockMovements(display?.id, productId);
-  const sale = useRecordSale();
-  const [confirmSale, setConfirmSale] = useState(false);
-  const [movementOpen, setMovementOpen] = useState(false);
-  const [feedback, setFeedback] = useState<{ tone: 'info' | 'danger'; message: string } | null>(null);
+  const movements = useStockMovements(display?.id, { productId, limit: 5 });
+  const [filter, setFilter] = useState('');
+  const [scope, setScope] = useState<'all' | 'flagged'>('all');
+  const [saleTarget, setSaleTarget] = useState<SaleTarget | null>(null);
+  const [movementTarget, setMovementTarget] = useState<MovementTarget | null>(null);
+  const [thresholdTarget, setThresholdTarget] = useState<ThresholdTarget | null>(null);
 
+  const data = product.data;
   const line = levels.data?.find((l) => l.productId === productId);
   const status = getStockStatus(line?.quantity, line?.alertThreshold);
-  const data = product.data;
   const code = data?.code ?? 'Sans numéro';
   const slot = data?.display_layout_slots?.[0]?.slot_number ?? null;
-  const compatibilities = [...(data?.compatibilities ?? [])]
-    .filter((c) => c.status !== 'rejected')
-    .sort((a, b) =>
-      `${a.device_models?.brands?.name ?? ''}${a.device_models?.display_name ?? ''}`.localeCompare(
-        `${b.device_models?.brands?.name ?? ''}${b.device_models?.display_name ?? ''}`,
-      ),
-    );
-  const flaggedCount = compatibilities.filter((c) => c.status === 'flagged').length;
+  const rows = (data?.compatibilities ?? []) as CompatibilityRow[];
+  const counts = countVisible(rows);
+  const sections = buildCompatibilitySections(rows, { filter, flaggedOnly: scope === 'flagged' });
+  const statusTone = tones[stockStatusTone[status]];
 
-  async function declareSale() {
-    if (!display || !productId) return;
-    setFeedback(null);
-    try {
-      const result = await sale.mutateAsync({ displayId: display.id, productId });
-      setFeedback({ tone: 'info', message: `Vente enregistrée. Stock restant : ${result.quantity}.` });
-    } catch (e) {
-      setFeedback({ tone: 'danger', message: toUserMessage(e) });
-    } finally {
-      setConfirmSale(false);
-    }
+  if (product.error) {
+    return (
+      <Screen>
+        <NavBar />
+        <ErrorState
+          message={toUserMessage(product.error)}
+          onRetry={() => void product.refetch()}
+          retrying={product.isRefetching}
+        />
+      </Screen>
+    );
   }
 
-  return (
-    <Screen edges={['top']}>
-      <PressableScale onPress={() => router.back()} accessibilityLabel="Retour" style={styles.back}>
-        <ArrowLeft size={22} color={colors.text} />
-      </PressableScale>
+  if (!data) {
+    return (
+      <Screen>
+        <NavBar />
+        <View style={styles.loading}>
+          <Skeleton width={120} height={12} />
+          <Skeleton width={180} height={40} radius={radius.md} />
+          <Skeleton height={190} radius={radius.lg} />
+          <SkeletonList rows={3} />
+        </View>
+      </Screen>
+    );
+  }
 
-      {product.isLoading ? <LoadingState /> : null}
-      {product.error ? <Notice tone="danger" message={toUserMessage(product.error)} /> : null}
-
-      {data ? (
-        <>
-          <View style={styles.hero}>
-            <Text variant="caption" color="accentText">
-              Référence GlassHub
-            </Text>
-            <Text variant="codeLarge">{code}</Text>
-            <View style={styles.heroBadges}>
-              <Badge label={slot ? `Case ${slot}` : 'Case à confirmer'} tone="accent" />
-              <Badge label={stockStatusLabel(status, line?.quantity)} tone={stockStatusTone[status]} dot />
-              {data.status === 'cancelled' ? <Badge label="Annulée par le fournisseur" tone="danger" /> : null}
-            </View>
-          </View>
-
-          {feedback ? <Notice tone={feedback.tone} message={feedback.message} /> : null}
-
-          <Card>
-            <View style={styles.stockRow}>
-              <View style={styles.flex}>
-                <Text variant="caption" color="textTertiary">
-                  Stock du présentoir {display?.code ?? ''}
-                </Text>
-                <Text variant="display" style={styles.tabular}>
-                  {line ? line.quantity : '—'}
-                </Text>
-                <Text variant="footnote" color="textSecondary">
-                  Seuil d’alerte : {line?.alertThreshold ?? '—'}
-                </Text>
-              </View>
-              <View style={styles.prices}>
-                <Text variant="caption" color="textTertiary">
-                  Prix d’achat HT
-                </Text>
-                <Text variant="bodyStrong">{formatPrice(data.unit_price_cents, data.currency)}</Text>
-                <Text variant="caption" color="textTertiary" style={styles.mtSm}>
-                  Prix public conseillé
-                </Text>
-                <Text variant="bodyStrong">{formatPrice(data.recommended_retail_price_cents, data.currency)}</Text>
-              </View>
-            </View>
-            <View style={styles.actions}>
-              {can('sale.declare') && line ? (
-                <Button
-                  label="Déclarer une vente"
-                  icon={PackageCheck}
-                  onPress={() => setConfirmSale(true)}
-                  disabled={line.quantity <= 0}
-                  accessibilityHint="Retire une protection du stock après confirmation"
-                />
-              ) : null}
-              {line && line.quantity <= 0 && can('sale.declare') ? (
-                <Text variant="footnote" color="danger" align="center">
-                  Vente impossible : stock à zéro.
-                </Text>
-              ) : null}
-              {can('stock.adjust') && line ? (
-                <Button
-                  label="Mouvement de stock"
-                  variant="secondary"
-                  icon={SlidersHorizontal}
-                  onPress={() => setMovementOpen(true)}
-                />
-              ) : null}
-            </View>
-          </Card>
-
-          {flaggedCount > 0 ? (
-            <Notice
-              tone="warning"
-              title="Compatibilités à vérifier"
-              message={`${flaggedCount} modèle(s) de cette référence présentent une ambiguïté dans le fichier fournisseur. Vérifiez avant la pose.`}
+  const header = (
+    <View style={styles.header}>
+      <NavBar title={code} />
+      <View style={styles.hero}>
+        <Text variant="caption" color="accentText">
+          Référence GlassHub
+        </Text>
+        <Text variant="codeLarge" accessibilityRole="header">
+          {code}
+        </Text>
+        <View style={styles.badges}>
+          <Badge
+            label={slot ? `Case ${slot}` : 'Case à confirmer'}
+            tone={slot ? 'accent' : 'warning'}
+          />
+          {display ? (
+            <Badge
+              label={stockStatusLabel(status, line?.quantity)}
+              tone={stockStatusTone[status]}
+              dot
             />
           ) : null}
-
-          <ListGroup title={`Modèles compatibles (${compatibilities.length})`}>
-            {compatibilities.map((c) => (
-              <ListRow
-                key={c.id}
-                icon={c.status === 'flagged' ? TriangleAlert : Smartphone}
-                title={c.device_models?.display_name ?? 'Modèle'}
-                subtitle={[
-                  c.device_models?.brands?.name ?? 'Marque non renseignée',
-                  c.device_models?.region_variant,
-                  c.status === 'flagged' ? describeFlagReasons(c.flag_reasons).join(' ') : null,
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-              />
-            ))}
-          </ListGroup>
-
-          {(movements.data?.length ?? 0) > 0 ? (
-            <ListGroup title="Derniers mouvements">
-              {(movements.data ?? []).slice(0, 10).map((m) => (
-                <ListRow
-                  key={m.id}
-                  icon={History}
-                  title={`${movementLabels[m.movement_type] ?? m.movement_type} · ${m.quantity_delta > 0 ? '+' : ''}${m.quantity_delta}`}
-                  subtitle={`${dateFormat.format(new Date(m.performed_at))} · stock ${m.quantity_after}${m.reason ? ` · ${m.reason}` : ''}`}
-                />
-              ))}
-            </ListGroup>
+          {data.status === 'cancelled' ? (
+            <Badge label="Annulée par le fournisseur" tone="danger" />
           ) : null}
+        </View>
+      </View>
 
+      {display ? (
+        <Card style={[styles.stockCard, { borderColor: statusTone.border }]}>
+          <View style={styles.stockTop}>
+            <View style={styles.flex}>
+              <Text variant="caption" color="textTertiary">
+                Stock · présentoir {display.code}
+              </Text>
+              <Text
+                variant="display"
+                color={line ? statusTone.foreground : 'textTertiary'}
+                style={styles.bigNumber}>
+                {line ? line.quantity : '—'}
+              </Text>
+            </View>
+            {line ? (
+              <View style={styles.thresholds}>
+                <Text variant="footnote" color="textSecondary">
+                  Alerte à {line.alertThreshold}
+                </Text>
+                <Text variant="footnote" color="textTertiary">
+                  {line.targetQuantity !== null ? `Cible ${line.targetQuantity}` : 'Sans cible'}
+                </Text>
+              </View>
+            ) : null}
+          </View>
+          {!line ? (
+            <Notice
+              tone="info"
+              message="Cette référence n’est pas présente dans le présentoir actif."
+            />
+          ) : null}
+          {line && can('sale.declare') ? (
+            <>
+              <Button
+                label="Déclarer une vente"
+                icon={PackageCheck}
+                onPress={() =>
+                  setSaleTarget({
+                    displayId: display.id,
+                    displayCode: display.code,
+                    productId: line.productId,
+                    productCode: code,
+                    slotNumber: slot,
+                    available: line.quantity,
+                  })
+                }
+                disabled={line.quantity <= 0}
+                accessibilityHint="Retire une ou plusieurs protections du stock après confirmation"
+                testID="product-sale"
+              />
+              {line.quantity <= 0 ? (
+                <Text variant="footnote" color="danger" align="center">
+                  Vente impossible : stock à zéro. Faites une entrée de stock ou commandez.
+                </Text>
+              ) : null}
+            </>
+          ) : null}
+          {line && (can('stock.adjust') || can('stock.thresholds')) ? (
+            <View style={styles.secondaryActions}>
+              {can('stock.adjust') ? (
+                <Button
+                  label="Mouvement"
+                  icon={SlidersHorizontal}
+                  variant="secondary"
+                  size="md"
+                  style={styles.flex}
+                  onPress={() =>
+                    setMovementTarget({
+                      displayId: display.id,
+                      productId: line.productId,
+                      productCode: code,
+                      currentQuantity: line.quantity,
+                    })
+                  }
+                  testID="product-movement"
+                />
+              ) : null}
+              {can('stock.thresholds') ? (
+                <Button
+                  label="Alertes"
+                  icon={BellRing}
+                  variant="secondary"
+                  size="md"
+                  style={styles.flex}
+                  onPress={() =>
+                    setThresholdTarget({
+                      displayId: display.id,
+                      productId: line.productId,
+                      productCode: code,
+                      alertThreshold: line.alertThreshold,
+                      targetQuantity: line.targetQuantity,
+                    })
+                  }
+                  testID="product-thresholds"
+                />
+              ) : null}
+            </View>
+          ) : null}
+        </Card>
+      ) : null}
+
+      <Card>
+        <DataRow
+          label="Prix d’achat HT"
+          hint={data.unit_price_cents === null ? 'Non communiqué par SNOWOLF' : 'Tarif SNOWOLF'}
+          value={formatPrice(data.unit_price_cents)}
+          valueColor={data.unit_price_cents === null ? 'textTertiary' : 'text'}
+        />
+        <DataRow
+          label="Prix de vente conseillé"
+          hint={
+            data.recommended_retail_price_cents === null
+              ? 'Non communiqué par SNOWOLF'
+              : 'Recommandation SNOWOLF'
+          }
+          value={formatPrice(data.recommended_retail_price_cents)}
+          valueColor={data.recommended_retail_price_cents === null ? 'textTertiary' : 'text'}
+          last
+        />
+        {data.prices_updated_at ? (
           <Text variant="footnote" color="textTertiary">
-            Données fournisseur : référence « {data.supplier_ref_label} », modèle principal «{' '}
-            {data.supplier_main_model ?? '—'} ».
+            Prix mis à jour le {formatDate(data.prices_updated_at)}
           </Text>
+        ) : null}
+      </Card>
+
+      {counts.flagged > 0 ? (
+        <Notice
+          tone="warning"
+          title="Compatibilités à vérifier"
+          message={`${counts.flagged} modèle${counts.flagged > 1 ? 's' : ''} sur ${counts.total} présente${
+            counts.flagged > 1 ? 'nt' : ''
+          } une ambiguïté dans le fichier fournisseur. Vérifiez avant la pose.`}
+          action={
+            scope === 'all'
+              ? { label: 'Afficher uniquement ces modèles', onPress: () => setScope('flagged') }
+              : undefined
+          }
+        />
+      ) : null}
+
+      {display && (movements.data?.length ?? 0) > 0 ? (
+        <>
+          <SectionHeader
+            title="Derniers mouvements"
+            action={{
+              label: 'Tout voir',
+              onPress: () =>
+                router.push({ pathname: '/history', params: { productId: data.id, code } }),
+            }}
+          />
+          <View style={styles.group}>
+            {(movements.data ?? []).map((movement, index) => (
+              <View key={movement.id} style={index > 0 ? styles.separatorTop : null}>
+                <MovementRow movement={movement} showProduct={false} />
+              </View>
+            ))}
+          </View>
         </>
       ) : null}
 
-      <Sheet
-        visible={confirmSale}
-        onClose={() => setConfirmSale(false)}
-        title="Confirmer la vente"
-        subtitle={`1 protection ${code}${slot ? ` · case ${slot}` : ''} sera retirée du stock du présentoir ${display?.code ?? ''}.`}>
-        <Button label="Confirmer la vente" onPress={declareSale} loading={sale.isPending} />
-        <Button label="Annuler" variant="ghost" onPress={() => setConfirmSale(false)} />
-      </Sheet>
-
-      {display && line && productId ? (
-        <MovementSheet
-          visible={movementOpen}
-          onClose={() => setMovementOpen(false)}
-          displayId={display.id}
-          productId={productId}
-          productCode={code}
-          currentQuantity={line.quantity}
+      <SectionHeader title="Modèles compatibles" count={counts.total} />
+      {counts.flagged > 0 ? (
+        <SegmentedControl
+          options={[
+            { value: 'all', label: 'Tous', count: counts.total },
+            { value: 'flagged', label: 'À vérifier', count: counts.flagged },
+          ]}
+          value={scope}
+          onChange={setScope}
+          accessibilityLabel="Filtrer les modèles compatibles"
         />
       ) : null}
+      {counts.total > 8 ? (
+        <SearchField
+          value={filter}
+          onChangeText={setFilter}
+          placeholder={`Filtrer les ${counts.total} modèles`}
+          accessibilityLabel="Filtrer les modèles compatibles"
+          testID="compat-filter"
+        />
+      ) : null}
+    </View>
+  );
+
+  return (
+    <Screen scroll={false} padded={false}>
+      <SectionList
+        sections={sections}
+        keyExtractor={(row) => row.id}
+        ListHeaderComponent={header}
+        contentContainerStyle={styles.list}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        stickySectionHeadersEnabled={false}
+        initialNumToRender={24}
+        windowSize={9}
+        renderSectionHeader={({ section }) => (
+          <Text variant="subhead" color="textSecondary" style={styles.brand}>
+            {section.title} · {section.data.length}
+          </Text>
+        )}
+        renderItem={({ item, index, section }) => (
+          <CompatibilityItem
+            row={item}
+            first={index === 0}
+            last={index === section.data.length - 1}
+          />
+        )}
+        ListEmptyComponent={
+          <Text variant="footnote" color="textSecondary" align="center" style={styles.empty}>
+            {filter
+              ? `Aucun modèle ne correspond à « ${filter} ».`
+              : 'Aucun modèle compatible renseigné.'}
+          </Text>
+        }
+        ListFooterComponent={
+          <Text variant="footnote" color="textTertiary" style={styles.footer}>
+            Données fournisseur : référence « {data.supplier_ref_label} », modèle principal «{' '}
+            {data.supplier_main_model ?? '—'} ». Les compatibilités proviennent du fichier
+            fournisseur ; seules celles marquées « Validée SNOWOLF » ont été confirmées par une
+            personne.
+          </Text>
+        }
+      />
+
+      <SaleSheet target={saleTarget} onClose={() => setSaleTarget(null)} />
+      <MovementSheet target={movementTarget} onClose={() => setMovementTarget(null)} />
+      <ThresholdSheet target={thresholdTarget} onClose={() => setThresholdTarget(null)} />
     </Screen>
   );
 }
 
+function CompatibilityItem({
+  row,
+  first,
+  last,
+}: {
+  row: CompatibilityRow;
+  first: boolean;
+  last: boolean;
+}) {
+  const model = row.device_models;
+  const flagged = row.status === 'flagged';
+  const validated = row.status === 'validated';
+  const supplierName =
+    model?.supplier_name && model.supplier_name !== model.display_name ? model.supplier_name : null;
+  return (
+    <View
+      style={[
+        styles.item,
+        first ? styles.itemFirst : styles.separatorTop,
+        last ? styles.itemLast : null,
+      ]}
+      accessible
+      accessibilityLabel={`${model?.display_name ?? 'Modèle'}${flagged ? ', compatibilité à vérifier' : ''}${
+        validated ? ', validée par SNOWOLF' : ''
+      }`}>
+      <View style={[styles.itemIcon, flagged ? { backgroundColor: colors.warningSoft } : null]}>
+        {flagged ? (
+          <TriangleAlert size={16} color={colors.warning} />
+        ) : validated ? (
+          <CircleCheck size={16} color={colors.success} />
+        ) : (
+          <Smartphone size={16} color={colors.accentText} />
+        )}
+      </View>
+      <View style={styles.flex}>
+        <Text variant="bodyStrong" numberOfLines={2}>
+          {model?.display_name ?? 'Modèle'}
+        </Text>
+        {supplierName || model?.region_variant ? (
+          <Text variant="footnote" color="textSecondary" numberOfLines={2}>
+            {[model?.region_variant, supplierName ? `Fournisseur : ${supplierName}` : null]
+              .filter(Boolean)
+              .join(' · ')}
+          </Text>
+        ) : null}
+        {flagged ? (
+          <Text variant="footnote" color="warning">
+            {describeFlagReasons(row.flag_reasons).join(' ')}
+          </Text>
+        ) : null}
+        {validated ? (
+          <Text variant="footnote" color="success">
+            Validée par SNOWOLF
+          </Text>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  back: { width: 44, height: 44, justifyContent: 'center', marginTop: spacing.sm },
-  hero: { gap: spacing.sm },
-  heroBadges: { flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' },
   flex: { flex: 1 },
-  stockRow: { flexDirection: 'row', gap: spacing.lg },
-  tabular: { fontVariant: ['tabular-nums'] },
-  prices: { alignItems: 'flex-end', gap: 2 },
-  mtSm: { marginTop: spacing.sm },
-  actions: { gap: spacing.md, marginTop: spacing.lg },
+  loading: { gap: spacing.lg, marginTop: spacing.lg },
+  list: { paddingHorizontal: screenPadding, paddingBottom: spacing.huge },
+  header: { gap: spacing.lg, marginBottom: spacing.sm },
+  hero: { gap: spacing.sm },
+  badges: { flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' },
+  stockCard: { gap: spacing.md },
+  stockTop: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.lg },
+  bigNumber: { fontSize: 44, lineHeight: 50, fontVariant: ['tabular-nums'] },
+  thresholds: { alignItems: 'flex-end', gap: 2, paddingBottom: spacing.sm },
+  secondaryActions: { flexDirection: 'row', gap: spacing.sm },
+  group: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    overflow: 'hidden',
+  },
+  separatorTop: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  brand: { marginTop: spacing.lg, marginBottom: spacing.sm, paddingHorizontal: spacing.xs },
+  item: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    backgroundColor: colors.surface,
+    borderLeftWidth: StyleSheet.hairlineWidth,
+    borderRightWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+  },
+  itemFirst: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopLeftRadius: radius.lg,
+    borderTopRightRadius: radius.lg,
+  },
+  itemLast: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomLeftRadius: radius.lg,
+    borderBottomRightRadius: radius.lg,
+  },
+  itemIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: radius.sm + 2,
+    backgroundColor: colors.accentSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  empty: { paddingVertical: spacing.xl },
+  footer: { marginTop: spacing.xl },
 });

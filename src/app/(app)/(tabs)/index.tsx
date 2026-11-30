@@ -1,24 +1,39 @@
 import { router } from 'expo-router';
-import { Boxes, ScanQrCode, Search, ShieldCheck, ShoppingCart, TriangleAlert } from 'lucide-react-native';
+import {
+  PackageCheck,
+  ScanQrCode,
+  Search,
+  ShieldCheck,
+  ShoppingCart,
+  TriangleAlert,
+  Truck,
+} from 'lucide-react-native';
+import type { LucideIcon } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 
 import { useSession } from '@/features/auth/session-provider';
 import { DisplaySwitcher } from '@/features/displays/display-switcher';
 import { InvitationList } from '@/features/invitations/invitation-list';
-import { useDisplayOverview, useStockLevels } from '@/features/stock/api';
+import { orderStatusLabels, useOrders } from '@/features/orders/api';
+import { useDisplayOverview, useStockLevels, useStockMovements } from '@/features/stock/api';
+import { MovementRow } from '@/features/stock/movement-row';
 import { getStockStatus, stockStatusLabel, stockStatusTone } from '@/features/stock/stock-status';
 import { toUserMessage } from '@/lib/errors';
+import { formatCount, formatRelative, plural } from '@/lib/format';
 import {
   Badge,
   Button,
   Card,
   EmptyState,
+  ErrorState,
   ListGroup,
   ListRow,
-  Notice,
   PressableScale,
   Screen,
   ScreenHeader,
+  SectionHeader,
+  SkeletonList,
+  SkeletonTiles,
   StatTile,
   Text,
   colors,
@@ -33,20 +48,28 @@ function greeting(fullName: string | null | undefined) {
   return firstName ? `${word} ${firstName}` : word;
 }
 
+const OPEN_ORDER_STATUSES = new Set(['submitted', 'confirmed', 'shipped']);
+
 export default function HomeScreen() {
   const { context, shop, display, can, isPlatformStaff } = useSession();
+  const canOrder = can('order.manage');
   const overview = useDisplayOverview(display?.id);
   const levels = useStockLevels(display?.id);
+  const activity = useStockMovements(display?.id, { limit: 5 });
+  const orders = useOrders(canOrder ? display?.id : null);
 
   const alerts = (levels.data ?? [])
     .filter((line) => getStockStatus(line.quantity, line.alertThreshold) !== 'ok')
-    .sort((a, b) => a.quantity - b.quantity)
-    .slice(0, 5);
+    .sort((a, b) => a.quantity - b.quantity);
+  const openOrders = (orders.data ?? []).filter((order) => OPEN_ORDER_STATUSES.has(order.status));
+  const cart = (orders.data ?? []).find((order) => order.status === 'draft');
 
-  const refreshing = overview.isRefetching || levels.isRefetching;
+  const refreshing = overview.isRefetching || levels.isRefetching || activity.isRefetching;
   const onRefresh = () => {
     void overview.refetch();
     void levels.refetch();
+    void activity.refetch();
+    if (canOrder) void orders.refetch();
   };
 
   return (
@@ -71,14 +94,24 @@ export default function HomeScreen() {
                 </Text>
               </View>
             </View>
-            <Button label="Ouvrir l’administration" onPress={() => router.push('/admin')} style={styles.mt} />
+            <Button
+              label="Ouvrir l’administration"
+              onPress={() => router.push('/admin')}
+              style={styles.mt}
+            />
           </Card>
         ) : (
           <EmptyState
             icon={ScanQrCode}
             title="Aucun présentoir associé"
             message="Scannez le QR code de votre présentoir GlassHub 76 pour l’associer à cet espace, ou contactez SNOWOLF."
-            action={<Button label="Scanner mon présentoir" icon={ScanQrCode} onPress={() => router.push('/scan')} />}
+            action={
+              <Button
+                label="Scanner mon présentoir"
+                icon={ScanQrCode}
+                onPress={() => router.push('/scan')}
+              />
+            }
           />
         )
       ) : (
@@ -86,84 +119,222 @@ export default function HomeScreen() {
           <PressableScale
             onPress={() => router.navigate('/search')}
             accessibilityLabel="Trouver une protection"
-            style={styles.searchCta}>
+            accessibilityHint="Ouvre la recherche par modèle de téléphone"
+            style={styles.searchCta}
+            testID="home-search">
             <View style={styles.searchIcon}>
-              <Search size={20} color={colors.textOnAccent} />
+              <Search size={22} color={colors.textOnAccent} />
             </View>
             <View style={styles.flex}>
               <Text variant="title3">Trouver une protection</Text>
               <Text variant="footnote" color="textSecondary">
-                Marque, modèle → référence AI, case et stock
+                Modèle du client → référence AI, case et stock
               </Text>
             </View>
           </PressableScale>
 
-          {overview.error ? <Notice tone="danger" message={toUserMessage(overview.error)} /> : null}
-
-          <View style={styles.grid}>
-            <StatTile
-              label="Ruptures"
-              value={overview.data ? String(overview.data.out_of_stock) : '—'}
-              tone={overview.data?.out_of_stock ? 'danger' : 'default'}
-              caption="références à 0"
+          <View style={styles.actions}>
+            <QuickAction
+              icon={PackageCheck}
+              label="Vente rapide"
+              hint="Depuis le plan"
+              onPress={() => router.navigate({ pathname: '/stock', params: { view: 'map' } })}
             />
-            <StatTile
-              label="Stock faible"
-              value={overview.data ? String(overview.data.low_stock) : '—'}
-              tone={overview.data?.low_stock ? 'warning' : 'default'}
-              caption="sous le seuil d’alerte"
-            />
-          </View>
-          <View style={styles.grid}>
-            <StatTile
-              label="Unités en stock"
-              value={overview.data ? String(overview.data.units_total) : '—'}
-              caption={overview.data ? `${overview.data.references_total} références` : undefined}
-            />
-            <StatTile
-              label="Ventes du jour"
-              value={overview.data ? String(overview.data.sales_today) : '—'}
-              tone={overview.data?.sales_today ? 'success' : 'default'}
-              caption="protections vendues"
+            <QuickAction
+              icon={ScanQrCode}
+              label="Scanner"
+              hint="QR présentoir"
+              onPress={() => router.push('/scan')}
             />
           </View>
 
-          {alerts.length > 0 ? (
-            <ListGroup title="Alertes de stock">
-              {alerts.map((line) => {
-                const status = getStockStatus(line.quantity, line.alertThreshold);
-                return (
+          {overview.error ? (
+            <ErrorState
+              message={toUserMessage(overview.error)}
+              onRetry={onRefresh}
+              retrying={refreshing}
+            />
+          ) : !overview.data ? (
+            <SkeletonTiles count={4} />
+          ) : (
+            <View style={styles.tiles}>
+              <View style={styles.grid}>
+                <StatTile
+                  label="Unités en stock"
+                  value={formatCount(overview.data.units_total)}
+                  caption={plural(overview.data.references_total, 'référence')}
+                />
+                <StatTile
+                  label="Ventes du jour"
+                  value={formatCount(overview.data.sales_today)}
+                  tone={overview.data.sales_today ? 'success' : 'default'}
+                  caption={
+                    overview.data.sales_today > 1 ? 'protections vendues' : 'protection vendue'
+                  }
+                />
+              </View>
+              <View style={styles.grid}>
+                <StatTile
+                  label="Ruptures"
+                  value={formatCount(overview.data.out_of_stock)}
+                  tone={overview.data.out_of_stock ? 'danger' : 'default'}
+                  caption="références à 0"
+                />
+                <StatTile
+                  label="Stock faible"
+                  value={formatCount(overview.data.low_stock)}
+                  tone={overview.data.low_stock ? 'warning' : 'default'}
+                  caption="sous le seuil d’alerte"
+                />
+              </View>
+            </View>
+          )}
+
+          {canOrder && (openOrders.length > 0 || cart) ? (
+            <>
+              <SectionHeader
+                title="Commandes en cours"
+                action={{ label: 'Gérer', onPress: () => router.navigate('/orders') }}
+              />
+              <ListGroup>
+                {cart ? (
                   <ListRow
-                    key={line.productId}
-                    icon={TriangleAlert}
-                    title={line.code ?? 'Référence'}
-                    subtitle={line.slotNumber ? `Case ${line.slotNumber}` : undefined}
-                    trailing={<Badge label={stockStatusLabel(status, line.quantity)} tone={stockStatusTone[status]} dot />}
-                    onPress={() => router.push({ pathname: '/product/[productId]', params: { productId: line.productId } })}
+                    icon={ShoppingCart}
+                    title="Panier en préparation"
+                    subtitle={plural(cart.order_items.length, 'référence')}
+                    onPress={() => router.navigate('/orders')}
                   />
-                );
-              })}
-            </ListGroup>
+                ) : null}
+                {openOrders.slice(0, 3).map((order) => (
+                  <ListRow
+                    key={order.id}
+                    icon={Truck}
+                    title={order.reference ?? 'Commande'}
+                    subtitle={
+                      order.submitted_at
+                        ? `Envoyée ${formatRelative(order.submitted_at)}`
+                        : undefined
+                    }
+                    trailing={
+                      <Badge
+                        label={orderStatusLabels[order.status] ?? order.status}
+                        tone={order.status === 'shipped' ? 'warning' : 'accent'}
+                      />
+                    }
+                    onPress={() =>
+                      router.push({ pathname: '/order/[orderId]', params: { orderId: order.id } })
+                    }
+                  />
+                ))}
+              </ListGroup>
+            </>
           ) : null}
 
-          <ListGroup title="Accès rapides">
-            <ListRow icon={Boxes} title="Plan du présentoir" subtitle="Stock case par case" onPress={() => router.navigate('/stock')} />
-            {can('order.manage') ? (
-              <ListRow
-                icon={ShoppingCart}
-                title="Réapprovisionner"
-                subtitle="Préparer une commande pour SNOWOLF"
-                onPress={() => router.navigate('/orders')}
+          {alerts.length > 0 ? (
+            <>
+              <SectionHeader
+                title="Alertes de stock"
+                count={alerts.length}
+                action={{
+                  label: 'Tout voir',
+                  onPress: () => router.navigate({ pathname: '/stock', params: { view: 'list' } }),
+                }}
               />
-            ) : null}
-            <ListRow icon={ScanQrCode} title="Scanner un présentoir" onPress={() => router.push('/scan')} />
-            {isPlatformStaff ? (
-              <ListRow icon={ShieldCheck} title="Administration SNOWOLF" onPress={() => router.push('/admin')} />
-            ) : null}
-          </ListGroup>
+              <ListGroup>
+                {alerts.slice(0, 4).map((line) => {
+                  const status = getStockStatus(line.quantity, line.alertThreshold);
+                  return (
+                    <ListRow
+                      key={line.productId}
+                      icon={TriangleAlert}
+                      title={line.code ?? 'Référence'}
+                      subtitle={
+                        line.slotNumber
+                          ? `Case ${line.slotNumber} · alerte à ${line.alertThreshold}`
+                          : undefined
+                      }
+                      trailing={
+                        <Badge
+                          label={stockStatusLabel(status, line.quantity)}
+                          tone={stockStatusTone[status]}
+                          dot
+                        />
+                      }
+                      onPress={() =>
+                        router.push({
+                          pathname: '/product/[productId]',
+                          params: { productId: line.productId },
+                        })
+                      }
+                    />
+                  );
+                })}
+              </ListGroup>
+            </>
+          ) : null}
+
+          <SectionHeader
+            title="Activité récente"
+            action={{ label: 'Historique', onPress: () => router.push('/history') }}
+          />
+          {activity.isLoading ? (
+            <SkeletonList rows={3} />
+          ) : (activity.data?.length ?? 0) === 0 ? (
+            <Card>
+              <Text variant="footnote" color="textSecondary">
+                Aucune vente ni mouvement de stock pour l’instant.
+              </Text>
+            </Card>
+          ) : (
+            <View style={styles.group}>
+              {(activity.data ?? []).map((movement, index) => (
+                <View key={movement.id} style={index > 0 ? styles.separator : null}>
+                  <MovementRow movement={movement} />
+                </View>
+              ))}
+            </View>
+          )}
+
+          {isPlatformStaff ? (
+            <ListGroup>
+              <ListRow
+                icon={ShieldCheck}
+                title="Administration SNOWOLF"
+                onPress={() => router.push('/admin')}
+              />
+            </ListGroup>
+          ) : null}
         </>
       )}
     </Screen>
+  );
+}
+
+function QuickAction({
+  icon: Icon,
+  label,
+  hint,
+  onPress,
+}: {
+  icon: LucideIcon;
+  label: string;
+  hint: string;
+  onPress: () => void;
+}) {
+  return (
+    <PressableScale
+      onPress={onPress}
+      accessibilityLabel={label}
+      accessibilityHint={hint}
+      style={styles.quick}>
+      <Icon size={22} color={colors.accentText} />
+      <View style={styles.flex}>
+        <Text variant="bodyStrong">{label}</Text>
+        <Text variant="footnote" color="textTertiary" numberOfLines={1}>
+          {hint}
+        </Text>
+      </View>
+    </PressableScale>
   );
 }
 
@@ -171,23 +342,46 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   mt: { marginTop: spacing.lg },
   adminCard: { flexDirection: 'row', gap: spacing.md, alignItems: 'center' },
+  tiles: { gap: spacing.md },
   grid: { flexDirection: 'row', gap: spacing.md },
+  actions: { flexDirection: 'row', gap: spacing.md },
+  quick: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    minHeight: 64,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+  },
   searchCta: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.lg,
     padding: spacing.lg,
+    minHeight: 84,
     borderRadius: radius.lg,
-    backgroundColor: '#0F1524',
+    backgroundColor: colors.accentSurface,
     borderWidth: 1,
     borderColor: colors.accentBorder,
   },
   searchIcon: {
-    width: 44,
-    height: 44,
+    width: 48,
+    height: 48,
     borderRadius: radius.md,
     backgroundColor: colors.accent,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  group: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    overflow: 'hidden',
+  },
+  separator: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
 });

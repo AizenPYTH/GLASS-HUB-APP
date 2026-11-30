@@ -1,54 +1,90 @@
-import { router } from 'expo-router';
-import { Boxes, LayoutGrid, ListChecks, ScanQrCode } from 'lucide-react-native';
-import { useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import {
+  Boxes,
+  ChevronRight,
+  History,
+  LayoutGrid,
+  ListChecks,
+  PackageCheck,
+  ScanQrCode,
+  X,
+} from 'lucide-react-native';
+import { useState, type ReactElement } from 'react';
+import { FlatList, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useSession } from '@/features/auth/session-provider';
 import { DisplaySwitcher } from '@/features/displays/display-switcher';
-import { useDisplayPlan, useStockLevels } from '@/features/stock/api';
+import {
+  useDisplayPlan,
+  useStockLevels,
+  type PlanSlot,
+  type StockLine,
+} from '@/features/stock/api';
 import { DisplayMap } from '@/features/stock/display-map';
-import { getStockStatus, stockStatusLabel, stockStatusTone, type StockStatus } from '@/features/stock/stock-status';
+import { MovementHistory } from '@/features/stock/movement-history';
+import { SaleSheet, type SaleTarget } from '@/features/stock/sale-sheet';
+import {
+  getStockStatus,
+  stockStatusLabel,
+  stockStatusTone,
+  type StockStatus,
+} from '@/features/stock/stock-status';
+import { compactSearchKey } from '@/features/catalog/search-key';
 import { toUserMessage } from '@/lib/errors';
 import {
   Badge,
   Button,
-  Chip,
   EmptyState,
-  ListGroup,
+  ErrorState,
+  IconButton,
   ListRow,
-  LoadingState,
-  Notice,
+  PressableScale,
   Screen,
   ScreenHeader,
+  SearchField,
+  SegmentedControl,
+  Skeleton,
+  SkeletonList,
   Text,
+  colors,
+  radius,
+  screenPadding,
+  shadows,
   spacing,
 } from '@/ui';
 
+type View_ = 'map' | 'list' | 'history';
 type Filter = 'all' | Exclude<StockStatus, 'unknown'>;
-const filters: { key: Filter; label: string }[] = [
-  { key: 'all', label: 'Tout' },
-  { key: 'out', label: 'Ruptures' },
-  { key: 'low', label: 'Stock faible' },
-  { key: 'ok', label: 'En stock' },
-];
+
+const views = [
+  { value: 'map', label: 'Plan', icon: LayoutGrid },
+  { value: 'list', label: 'Liste', icon: ListChecks },
+  { value: 'history', label: 'Historique', icon: History },
+] as const;
+
+function countByStatus(lines: readonly StockLine[]) {
+  const counts = { out: 0, low: 0, ok: 0 };
+  for (const line of lines) {
+    const status = getStockStatus(line.quantity, line.alertThreshold);
+    if (status !== 'unknown') counts[status] += 1;
+  }
+  return counts;
+}
 
 export default function StockScreen() {
-  const { display } = useSession();
-  const [view, setView] = useState<'map' | 'list'>('map');
+  const params = useLocalSearchParams<{ view?: string }>();
+  const { display, can } = useSession();
+  const [view, setView] = useState<View_>(
+    params.view === 'list' || params.view === 'history' ? params.view : 'map',
+  );
   const [filter, setFilter] = useState<Filter>('all');
+  const [query, setQuery] = useState('');
+  const [selectedSlot, setSelectedSlot] = useState<PlanSlot | null>(null);
+  const [saleTarget, setSaleTarget] = useState<SaleTarget | null>(null);
   const levels = useStockLevels(display?.id);
   const plan = useDisplayPlan(display?.id);
-
-  const filtered = useMemo(
-    () =>
-      (levels.data ?? []).filter(
-        (line) => filter === 'all' || getStockStatus(line.quantity, line.alertThreshold) === filter,
-      ),
-    [levels.data, filter],
-  );
-
-  const openProduct = (productId: string) =>
-    router.push({ pathname: '/product/[productId]', params: { productId } });
+  const insets = useSafeAreaInsets();
 
   if (!display) {
     return (
@@ -57,8 +93,154 @@ export default function StockScreen() {
         <EmptyState
           icon={Boxes}
           title="Aucun présentoir"
-          message="Associez un présentoir pour suivre son stock."
-          action={<Button label="Scanner mon présentoir" icon={ScanQrCode} onPress={() => router.push('/scan')} />}
+          message="Associez un présentoir pour suivre son stock case par case."
+          action={
+            <Button
+              label="Scanner mon présentoir"
+              icon={ScanQrCode}
+              onPress={() => router.push('/scan')}
+            />
+          }
+        />
+      </Screen>
+    );
+  }
+
+  const lines = levels.data ?? [];
+  const counts = countByStatus(lines);
+  const byProduct = new Map(lines.map((line) => [line.productId, line]));
+  const selectedLine = selectedSlot?.product_id
+    ? byProduct.get(selectedSlot.product_id)
+    : undefined;
+  const key = compactSearchKey(query);
+  const filtered = lines.filter((line) => {
+    if (filter !== 'all' && getStockStatus(line.quantity, line.alertThreshold) !== filter)
+      return false;
+    if (!key) return true;
+    return compactSearchKey(line.code).includes(key) || String(line.slotNumber ?? '') === key;
+  });
+  const openProduct = (productId: string) =>
+    router.push({ pathname: '/product/[productId]', params: { productId } });
+  const refresh = () => {
+    void levels.refetch();
+    void plan.refetch();
+  };
+
+  const header: ReactElement = (
+    <View style={styles.header}>
+      <ScreenHeader
+        title="Stock"
+        subtitle={plan.data?.name ?? 'Présentoir'}
+        accessory={<DisplaySwitcher />}
+      />
+      <SegmentedControl
+        options={views}
+        value={view}
+        onChange={(next) => {
+          setView(next);
+          setSelectedSlot(null);
+        }}
+        accessibilityLabel="Affichage du stock"
+      />
+    </View>
+  );
+
+  const loadError = levels.error ?? plan.error;
+  if (loadError && view !== 'history') {
+    return (
+      <Screen>
+        {header}
+        <ErrorState
+          message={toUserMessage(loadError)}
+          onRetry={refresh}
+          retrying={levels.isRefetching}
+        />
+      </Screen>
+    );
+  }
+
+  if (view === 'history') {
+    return (
+      <Screen scroll={false} padded={false}>
+        <MovementHistory displayId={display.id} header={header} />
+      </Screen>
+    );
+  }
+
+  if (view === 'list') {
+    return (
+      <Screen scroll={false} padded={false}>
+        <FlatList
+          data={levels.isLoading ? [] : filtered}
+          keyExtractor={(line) => line.productId}
+          contentContainerStyle={styles.list}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          refreshControl={
+            <RefreshControl
+              refreshing={levels.isRefetching}
+              onRefresh={refresh}
+              tintColor={colors.textSecondary}
+            />
+          }
+          ListHeaderComponent={
+            <View style={styles.listHeader}>
+              {header}
+              <SegmentedControl
+                options={[
+                  { value: 'all', label: 'Tout', count: lines.length },
+                  { value: 'out', label: 'Rupture', count: counts.out },
+                  { value: 'low', label: 'Faible', count: counts.low },
+                ]}
+                value={filter === 'ok' ? 'all' : filter}
+                onChange={setFilter}
+                accessibilityLabel="Filtrer par niveau de stock"
+              />
+              <SearchField
+                value={query}
+                onChangeText={setQuery}
+                placeholder="Référence ou n° de case (ex. AI-16, 16)"
+                autoCapitalize="characters"
+                accessibilityLabel="Rechercher une référence du présentoir"
+                testID="stock-filter"
+              />
+            </View>
+          }
+          renderItem={({ item, index }) => {
+            const status = getStockStatus(item.quantity, item.alertThreshold);
+            return (
+              <View
+                style={[
+                  styles.row,
+                  index === 0 ? styles.first : styles.separator,
+                  index === filtered.length - 1 ? styles.last : null,
+                ]}>
+                <ListRow
+                  title={item.code ?? 'Référence'}
+                  subtitle={`${item.slotNumber ? `Case ${item.slotNumber}` : 'Case à confirmer'} · alerte à ${item.alertThreshold}`}
+                  trailing={
+                    <Badge
+                      label={stockStatusLabel(status, item.quantity)}
+                      tone={stockStatusTone[status]}
+                      dot
+                    />
+                  }
+                  onPress={() => openProduct(item.productId)}
+                />
+              </View>
+            );
+          }}
+          ListEmptyComponent={
+            levels.isLoading ? (
+              <SkeletonList rows={8} />
+            ) : (
+              <EmptyState
+                icon={Boxes}
+                title="Aucune référence"
+                message="Aucune référence ne correspond à ce filtre."
+              />
+            )
+          }
         />
       </Screen>
     );
@@ -66,85 +248,185 @@ export default function StockScreen() {
 
   return (
     <Screen
-      refreshing={levels.isRefetching}
-      onRefresh={() => {
-        void levels.refetch();
-        void plan.refetch();
-      }}>
-      <ScreenHeader title="Stock" subtitle={plan.data?.name ?? 'GlassHub 76'} accessory={<DisplaySwitcher />} />
-
-      <View style={styles.toggle}>
-        <Button
-          label="Plan"
-          icon={LayoutGrid}
-          size="md"
-          variant={view === 'map' ? 'primary' : 'secondary'}
-          fullWidth={false}
-          style={styles.toggleButton}
-          onPress={() => setView('map')}
-        />
-        <Button
-          label="Liste"
-          icon={ListChecks}
-          size="md"
-          variant={view === 'list' ? 'primary' : 'secondary'}
-          fullWidth={false}
-          style={styles.toggleButton}
-          onPress={() => setView('list')}
-        />
-      </View>
-
-      {levels.error ? <Notice tone="danger" message={toUserMessage(levels.error)} /> : null}
-      {levels.isLoading || plan.isLoading ? <LoadingState /> : null}
-
-      {view === 'map' && plan.data && levels.data ? (
-        <>
-          <View style={styles.legend}>
-            <Badge label="En stock" tone="success" dot />
-            <Badge label="Faible" tone="warning" dot />
-            <Badge label="Rupture" tone="danger" dot />
-          </View>
-          <DisplayMap slots={plan.data.slots} lines={levels.data} onSelect={openProduct} />
-          <Text variant="footnote" color="textTertiary">
-            Touchez une case pour voir sa référence, ses modèles compatibles et son historique.
-          </Text>
-        </>
-      ) : null}
-
-      {view === 'list' && levels.data ? (
-        <>
-          <View style={styles.filters}>
-            {filters.map((f) => (
-              <Chip key={f.key} label={f.label} selected={filter === f.key} onPress={() => setFilter(f.key)} />
+      scroll={false}
+      padded={false}
+      footer={
+        selectedSlot ? (
+          <SlotPanel
+            slot={selectedSlot}
+            line={selectedLine}
+            canSell={can('sale.declare')}
+            bottomInset={insets.bottom}
+            onClose={() => setSelectedSlot(null)}
+            onOpen={() => selectedLine && openProduct(selectedLine.productId)}
+            onSell={() =>
+              selectedLine &&
+              setSaleTarget({
+                displayId: display.id,
+                displayCode: display.code,
+                productId: selectedLine.productId,
+                productCode: selectedLine.code ?? 'Référence',
+                slotNumber: selectedSlot.slot_number,
+                available: selectedLine.quantity,
+              })
+            }
+          />
+        ) : null
+      }>
+      <ScrollView
+        contentContainerStyle={[styles.list, selectedSlot ? styles.withPanel : null]}
+        refreshControl={
+          <RefreshControl
+            refreshing={levels.isRefetching}
+            onRefresh={refresh}
+            tintColor={colors.textSecondary}
+          />
+        }>
+        {header}
+        <View style={styles.legend}>
+          <Badge label={`En stock · ${counts.ok}`} tone="success" dot />
+          <Badge label={`Faible · ${counts.low}`} tone="warning" dot />
+          <Badge label={`Rupture · ${counts.out}`} tone="danger" dot />
+        </View>
+        {plan.data && levels.data ? (
+          <DisplayMap
+            slots={plan.data.slots}
+            lines={levels.data}
+            columns={plan.data.columns}
+            selectedSlot={selectedSlot?.slot_number ?? null}
+            onSelect={(slot) =>
+              setSelectedSlot(selectedSlot?.slot_number === slot.slot_number ? null : slot)
+            }
+          />
+        ) : (
+          <View style={styles.mapSkeleton}>
+            {Array.from({ length: 12 }, (_, index) => (
+              <Skeleton key={index} width="22%" height={64} radius={radius.md} />
             ))}
           </View>
-          {filtered.length === 0 ? (
-            <EmptyState icon={Boxes} title="Aucune référence" message="Aucune référence ne correspond à ce filtre." />
-          ) : (
-            <ListGroup>
-              {filtered.map((line) => {
-                const status = getStockStatus(line.quantity, line.alertThreshold);
-                return (
-                  <ListRow
-                    key={line.productId}
-                    title={line.code ?? 'Référence'}
-                    subtitle={`${line.slotNumber ? `Case ${line.slotNumber}` : 'Case à confirmer'} · seuil ${line.alertThreshold}`}
-                    trailing={<Badge label={stockStatusLabel(status, line.quantity)} tone={stockStatusTone[status]} dot />}
-                    onPress={() => openProduct(line.productId)}
-                  />
-                );
-              })}
-            </ListGroup>
-          )}
-        </>
-      ) : null}
+        )}
+        <Text variant="footnote" color="textTertiary" style={styles.note}>
+          Touchez une case pour voir sa référence et déclarer une vente.
+          {plan.data?.notes ? ` ${plan.data.notes}` : ''}
+        </Text>
+      </ScrollView>
+      <SaleSheet target={saleTarget} onClose={() => setSaleTarget(null)} />
     </Screen>
   );
 }
 
+/** Panneau de la case sélectionnée : référence, quantité, accès direct à la fiche et à la vente. */
+function SlotPanel({
+  slot,
+  line,
+  canSell,
+  bottomInset,
+  onClose,
+  onOpen,
+  onSell,
+}: {
+  slot: PlanSlot;
+  line: StockLine | undefined;
+  canSell: boolean;
+  bottomInset: number;
+  onClose: () => void;
+  onOpen: () => void;
+  onSell: () => void;
+}) {
+  const status = getStockStatus(line?.quantity, line?.alertThreshold);
+  return (
+    <View
+      style={[styles.panel, { paddingBottom: spacing.md + Math.min(bottomInset, 12) }]}
+      testID="slot-panel">
+      <View style={styles.panelTop}>
+        <PressableScale
+          onPress={onOpen}
+          disabled={!line}
+          style={styles.panelInfo}
+          accessibilityLabel={
+            line ? `Ouvrir la fiche ${line.code ?? ''}` : `Case ${slot.slot_number}`
+          }>
+          <Text variant="caption" color="textTertiary">
+            Case {slot.slot_number}
+          </Text>
+          <View style={styles.panelCode}>
+            <Text variant="code" style={styles.panelCodeText}>
+              {line?.code ?? (slot.needs_review ? 'À confirmer' : 'Case vide')}
+            </Text>
+            {line ? <ChevronRight size={18} color={colors.textTertiary} /> : null}
+          </View>
+        </PressableScale>
+        {line ? (
+          <Badge
+            label={stockStatusLabel(status, line.quantity)}
+            tone={stockStatusTone[status]}
+            dot
+          />
+        ) : null}
+        <IconButton icon={X} variant="plain" accessibilityLabel="Fermer" onPress={onClose} />
+      </View>
+      {line ? (
+        canSell ? (
+          <Button
+            label={line.quantity > 0 ? 'Déclarer une vente' : 'Rupture : vente impossible'}
+            icon={PackageCheck}
+            onPress={onSell}
+            disabled={line.quantity <= 0}
+            testID="slot-sale"
+          />
+        ) : null
+      ) : (
+        <Text variant="footnote" color="textSecondary">
+          {slot.needs_review
+            ? 'Le contenu de cette case doit être confirmé par SNOWOLF (référence absente du fichier fournisseur).'
+            : 'Aucune référence n’est attribuée à cette case.'}
+        </Text>
+      )}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  toggle: { flexDirection: 'row', gap: spacing.sm },
-  toggleButton: { flex: 1 },
+  header: { gap: spacing.lg },
+  list: { paddingHorizontal: screenPadding, paddingBottom: spacing.huge, gap: spacing.lg },
+  withPanel: { paddingBottom: 180 },
+  listHeader: { gap: spacing.lg, marginBottom: spacing.lg },
   legend: { flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' },
-  filters: { flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' },
+  mapSkeleton: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  note: { marginTop: -spacing.xs },
+  row: {
+    backgroundColor: colors.surface,
+    borderLeftWidth: StyleSheet.hairlineWidth,
+    borderRightWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+  },
+  first: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopLeftRadius: radius.lg,
+    borderTopRightRadius: radius.lg,
+  },
+  last: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomLeftRadius: radius.lg,
+    borderBottomRightRadius: radius.lg,
+  },
+  separator: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  panel: {
+    position: 'absolute',
+    left: spacing.md,
+    right: spacing.md,
+    bottom: spacing.md,
+    gap: spacing.md,
+    padding: spacing.lg,
+    paddingTop: spacing.md,
+    borderRadius: radius.xl,
+    backgroundColor: colors.surfaceRaised,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.borderStrong,
+    ...shadows.floating,
+  },
+  panelTop: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  panelInfo: { flex: 1, gap: 2 },
+  panelCode: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  panelCodeText: { fontSize: 22, lineHeight: 28, color: colors.text },
 });

@@ -1,8 +1,17 @@
+import type { LucideIcon } from 'lucide-react-native';
 import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, radius, spacing } from '../theme/tokens';
+import { colors, radius, spacing, tones, type Tone } from '../theme/tokens';
 import { Text } from './text';
 
 export type SheetProps = {
@@ -10,27 +19,70 @@ export type SheetProps = {
   onClose: () => void;
   title: string;
   subtitle?: string;
+  /** Pictogramme d'en-tête, coloré selon le ton (bleu par défaut, rouge pour une action destructrice). */
+  icon?: LucideIcon;
+  tone?: Tone;
   children: ReactNode;
+  /** Contenu long (listes, formulaires) : défilement à l'intérieur de la feuille. */
+  scrollable?: boolean;
 };
 
 /** Feuille modale ancrée en bas d'écran (confirmations, saisies rapides). */
-export function Sheet({ visible, onClose, title, subtitle, children }: SheetProps) {
+export function Sheet({
+  visible,
+  onClose,
+  title,
+  subtitle,
+  icon: Icon,
+  tone = 'accent',
+  children,
+  scrollable,
+}: SheetProps) {
   const insets = useSafeAreaInsets();
+  const t = tones[tone];
+  const body = <View style={styles.content}>{children}</View>;
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <Modal
+      visible={visible}
+      transparent
+      animationType="slide"
+      onRequestClose={onClose}
+      statusBarTranslucent>
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Fermer" />
-        <View style={[styles.sheet, { paddingBottom: insets.bottom + spacing.xl }]}>
+        <View
+          style={[styles.sheet, { paddingBottom: insets.bottom + spacing.xl }]}
+          accessibilityViewIsModal>
           <View style={styles.handle} />
-          <Text variant="title2" accessibilityRole="header">
-            {title}
-          </Text>
-          {subtitle ? (
-            <Text variant="callout" color="textSecondary">
-              {subtitle}
-            </Text>
-          ) : null}
-          <View style={styles.content}>{children}</View>
+          <View style={styles.header}>
+            {Icon ? (
+              <View style={[styles.icon, { backgroundColor: t.soft, borderColor: t.border }]}>
+                <Icon size={20} color={colors[t.foreground]} />
+              </View>
+            ) : null}
+            <View style={styles.headerTexts}>
+              <Text variant="title2" accessibilityRole="header">
+                {title}
+              </Text>
+              {subtitle ? (
+                <Text variant="callout" color="textSecondary">
+                  {subtitle}
+                </Text>
+              ) : null}
+            </View>
+          </View>
+          {scrollable ? (
+            <ScrollView
+              style={styles.scroll}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}>
+              {body}
+            </ScrollView>
+          ) : (
+            body
+          )}
         </View>
       </KeyboardAvoidingView>
     </Modal>
@@ -41,6 +93,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1, justifyContent: 'flex-end' },
   backdrop: { ...StyleSheet.absoluteFill, backgroundColor: colors.overlay },
   sheet: {
+    maxHeight: '92%',
     backgroundColor: colors.surfaceRaised,
     borderTopLeftRadius: radius.xl,
     borderTopRightRadius: radius.xl,
@@ -48,7 +101,6 @@ const styles = StyleSheet.create({
     borderColor: colors.borderStrong,
     paddingHorizontal: spacing.xl,
     paddingTop: spacing.md,
-    gap: spacing.sm,
   },
   handle: {
     alignSelf: 'center',
@@ -56,7 +108,18 @@ const styles = StyleSheet.create({
     height: 4,
     borderRadius: 2,
     backgroundColor: colors.borderStrong,
-    marginBottom: spacing.md,
+    marginBottom: spacing.lg,
   },
-  content: { marginTop: spacing.md, gap: spacing.md },
+  header: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
+  headerTexts: { flex: 1, gap: spacing.xs },
+  icon: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.md,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  scroll: { flexGrow: 0 },
+  content: { marginTop: spacing.lg, gap: spacing.md },
 });

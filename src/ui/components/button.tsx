@@ -26,7 +26,7 @@ const variantStyles: Record<Variant, { background: string; border: string; text:
   primary: { background: colors.accent, border: colors.accent, text: 'textOnAccent' },
   secondary: { background: colors.surfaceRaised, border: colors.borderStrong, text: 'text' },
   ghost: { background: 'transparent', border: 'transparent', text: 'accentText' },
-  danger: { background: colors.dangerSoft, border: 'rgba(255, 77, 94, 0.4)', text: 'danger' },
+  danger: { background: colors.dangerSoft, border: colors.dangerBorder, text: 'danger' },
 };
 
 export function Button({
@@ -65,7 +65,9 @@ export function Button({
         <ActivityIndicator color={colors[palette.text]} />
       ) : (
         <View style={styles.content}>
-          {Icon ? <Icon size={size === 'lg' ? 20 : 18} color={colors[palette.text]} strokeWidth={2} /> : null}
+          {Icon ? (
+            <Icon size={size === 'lg' ? 20 : 18} color={colors[palette.text]} strokeWidth={2} />
+          ) : null}
           <Text variant={size === 'lg' ? 'bodyStrong' : 'subhead'} color={palette.text}>
             {label}
           </Text>

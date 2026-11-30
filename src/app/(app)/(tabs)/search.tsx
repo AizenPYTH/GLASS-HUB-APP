@@ -1,62 +1,61 @@
 import { router } from 'expo-router';
-import { Search, Smartphone, X } from 'lucide-react-native';
+import { SearchX, Smartphone } from 'lucide-react-native';
 import { useState } from 'react';
-import { FlatList, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { FlatList, ScrollView, StyleSheet, View } from 'react-native';
 
+import { useSession } from '@/features/auth/session-provider';
 import { useBrands, useCatalogSearch } from '@/features/catalog/api';
 import { CatalogHitCard } from '@/features/catalog/catalog-hit-card';
-import { useSession } from '@/features/auth/session-provider';
 import { toUserMessage } from '@/lib/errors';
+import { plural } from '@/lib/format';
+import { useDebouncedValue } from '@/lib/use-debounced-value';
 import {
+  Badge,
   Chip,
   EmptyState,
-  LoadingState,
-  Notice,
-  PressableScale,
+  ErrorState,
   Screen,
   ScreenHeader,
-  colors,
-  fontFamily,
-  radius,
+  SearchField,
+  SkeletonList,
+  Text,
   screenPadding,
   spacing,
 } from '@/ui';
+
+/** Exemples présents dans le catalogue importé (dont un nom chinois du fichier fournisseur). */
+const EXAMPLES = ['A12', 'Redmi Note 13', 'iPhone 15', 'Y20', '畅玩'];
+const RESULT_LIMIT = 80;
 
 export default function SearchScreen() {
   const { display } = useSession();
   const [query, setQuery] = useState('');
   const [brandId, setBrandId] = useState<string | null>(null);
+  const debouncedQuery = useDebouncedValue(query);
   const brands = useBrands();
-  const search = useCatalogSearch(query, brandId, display?.id ?? null);
-  const active = query.trim().length >= 2 || !!brandId;
+  const search = useCatalogSearch(debouncedQuery, brandId, display?.id ?? null);
+  const active = debouncedQuery.trim().length >= 2 || !!brandId;
+  const results = active ? (search.data ?? []) : [];
+  const flagged = results.filter((hit) => hit.compatibilityStatus === 'flagged').length;
 
   const header = (
     <View style={styles.header}>
-      <ScreenHeader title="Recherche" subtitle="Trouvez la protection compatible et sa case." />
-      <View style={styles.searchField}>
-        <Search size={20} color={colors.textSecondary} />
-        <TextInput
-          value={query}
-          onChangeText={setQuery}
-          placeholder="Modèle : A12, Redmi Note 13, iPhone 15…"
-          placeholderTextColor={colors.textTertiary}
-          selectionColor={colors.accent}
-          keyboardAppearance="dark"
-          autoCorrect={false}
-          autoCapitalize="characters"
-          returnKeyType="search"
-          clearButtonMode="never"
-          accessibilityLabel="Rechercher un modèle de téléphone"
-          style={styles.input}
-          testID="search-input"
-        />
-        {query ? (
-          <PressableScale onPress={() => setQuery('')} accessibilityLabel="Effacer la recherche" hitSlop={10}>
-            <X size={18} color={colors.textSecondary} />
-          </PressableScale>
-        ) : null}
-      </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+      <ScreenHeader title="Recherche" subtitle="Modèle du client → référence AI, case et stock." />
+      <SearchField
+        value={query}
+        onChangeText={setQuery}
+        prominent
+        placeholder="A12, Redmi Note 13, iPhone 15…"
+        autoCapitalize="characters"
+        returnKeyType="search"
+        accessibilityLabel="Rechercher un modèle de téléphone"
+        testID="search-input"
+      />
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.chips}
+        keyboardShouldPersistTaps="handled">
         <Chip label="Toutes les marques" selected={!brandId} onPress={() => setBrandId(null)} />
         {(brands.data ?? []).map((brand) => (
           <Chip
@@ -67,40 +66,82 @@ export default function SearchScreen() {
           />
         ))}
       </ScrollView>
-      {search.error ? <Notice tone="danger" message={toUserMessage(search.error)} /> : null}
+      {active && search.data && !search.error ? (
+        <View style={styles.summary} accessibilityLiveRegion="polite">
+          <Text variant="subhead" color="textSecondary" style={styles.flex}>
+            {results.length >= RESULT_LIMIT
+              ? `${RESULT_LIMIT} premiers résultats`
+              : plural(results.length, 'résultat')}
+            {display ? ` · stock ${display.code}` : ''}
+          </Text>
+          {flagged > 0 ? <Badge label={`${flagged} à vérifier`} tone="warning" dot /> : null}
+        </View>
+      ) : null}
     </View>
   );
 
   return (
     <Screen scroll={false} padded={false}>
       <FlatList
-        data={active ? (search.data ?? []) : []}
+        data={results}
         keyExtractor={(hit) => `${hit.deviceModelId}:${hit.productId}`}
         ListHeaderComponent={header}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         contentContainerStyle={styles.list}
+        initialNumToRender={8}
+        windowSize={7}
         ItemSeparatorComponent={() => <View style={styles.separator} />}
         renderItem={({ item }) => (
           <CatalogHitCard
             hit={item}
-            onPress={() => router.push({ pathname: '/product/[productId]', params: { productId: item.productId } })}
+            showStock={!!display}
+            onPress={() =>
+              router.push({
+                pathname: '/product/[productId]',
+                params: { productId: item.productId },
+              })
+            }
           />
         )}
+        ListFooterComponent={
+          results.length >= RESULT_LIMIT ? (
+            <Text variant="footnote" color="textTertiary" align="center" style={styles.footer}>
+              Seuls les {RESULT_LIMIT} premiers résultats sont affichés : précisez le modèle ou
+              choisissez une marque.
+            </Text>
+          ) : undefined
+        }
         ListEmptyComponent={
           !active ? (
-            <EmptyState
-              icon={Smartphone}
-              title="Quel téléphone ?"
-              message="Choisissez une marque ou saisissez au moins 2 caractères du modèle. Les compatibilités affichées sont celles du fichier fournisseur."
+            <View style={styles.idle}>
+              <EmptyState
+                icon={Smartphone}
+                title="Quel téléphone ?"
+                message="Saisissez au moins 2 caractères du modèle ou choisissez une marque. Les noms d’origine du fichier fournisseur (y compris chinois) sont reconnus."
+              />
+              <Text variant="caption" color="textTertiary" style={styles.examplesTitle}>
+                Exemples
+              </Text>
+              <View style={styles.examples}>
+                {EXAMPLES.map((example) => (
+                  <Chip key={example} label={example} onPress={() => setQuery(example)} />
+                ))}
+              </View>
+            </View>
+          ) : search.error ? (
+            <ErrorState
+              message={toUserMessage(search.error)}
+              onRetry={() => void search.refetch()}
+              retrying={search.isRefetching}
             />
-          ) : search.isLoading ? (
-            <LoadingState label="Recherche…" />
+          ) : search.isLoading || query !== debouncedQuery ? (
+            <SkeletonList rows={4} label="Recherche…" />
           ) : (
             <EmptyState
-              icon={Search}
+              icon={SearchX}
               title="Aucun modèle trouvé"
-              message="Vérifiez l’orthographe ou essayez une partie du nom (ex. « A12 »). Seules les compatibilités du fournisseur sont proposées."
+              message="Vérifiez l’orthographe ou essayez une partie du nom (ex. « A12 »). Seules les compatibilités du fichier fournisseur sont proposées."
             />
           )
         }
@@ -113,17 +154,16 @@ const styles = StyleSheet.create({
   header: { gap: spacing.lg, marginBottom: spacing.lg },
   list: { paddingHorizontal: screenPadding, paddingBottom: spacing.huge },
   separator: { height: spacing.md },
-  searchField: {
+  chips: { gap: spacing.sm, paddingRight: spacing.lg },
+  flex: { flex: 1 },
+  summary: {
     flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
     gap: spacing.md,
-    minHeight: 52,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    backgroundColor: colors.surface,
   },
-  input: { flex: 1, color: colors.text, fontFamily: fontFamily.medium, fontSize: 16, paddingVertical: spacing.md },
-  chips: { gap: spacing.sm, paddingRight: spacing.lg },
+  idle: { gap: spacing.md },
+  examplesTitle: { paddingHorizontal: spacing.xs },
+  examples: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  footer: { marginTop: spacing.lg },
 });

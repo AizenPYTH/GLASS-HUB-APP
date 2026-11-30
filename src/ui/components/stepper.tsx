@@ -11,15 +11,34 @@ export type StepperProps = {
   min?: number;
   max?: number;
   label: string;
+  /** Désactivé pendant un enregistrement (évite les envois concurrents). */
+  disabled?: boolean;
 };
 
 /** Sélecteur de quantité (boutons ±, zones tactiles de 44 pt). */
-export function Stepper({ value, onChange, min = 0, max = 999, label }: StepperProps) {
+export function Stepper({
+  value,
+  onChange,
+  min = 0,
+  max = 999,
+  label,
+  disabled = false,
+}: StepperProps) {
   return (
-    <View style={styles.row} accessibilityLabel={`${label} : ${value}`}>
+    <View
+      style={styles.row}
+      accessible
+      accessibilityRole="adjustable"
+      accessibilityLabel={label}
+      accessibilityValue={{ min, max, now: value }}
+      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+      onAccessibilityAction={(event) => {
+        if (event.nativeEvent.actionName === 'increment') onChange(Math.min(max, value + 1));
+        if (event.nativeEvent.actionName === 'decrement') onChange(Math.max(min, value - 1));
+      }}>
       <PressableScale
         onPress={() => onChange(Math.max(min, value - 1))}
-        disabled={value <= min}
+        disabled={disabled || value <= min}
         accessibilityLabel={`Diminuer ${label}`}
         style={styles.button}>
         <Minus size={20} color={colors.text} />
@@ -29,7 +48,7 @@ export function Stepper({ value, onChange, min = 0, max = 999, label }: StepperP
       </Text>
       <PressableScale
         onPress={() => onChange(Math.min(max, value + 1))}
-        disabled={value >= max}
+        disabled={disabled || value >= max}
         accessibilityLabel={`Augmenter ${label}`}
         style={styles.button}>
         <Plus size={20} color={colors.text} />

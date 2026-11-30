@@ -1,68 +1,77 @@
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { PressableScale, Text, colors, radius, screenPadding, spacing } from '@/ui';
+import {
+  PressableScale,
+  Text,
+  colors,
+  fontFamily,
+  radius,
+  screenPadding,
+  spacing,
+  tones,
+} from '@/ui';
 
-import type { StockLine } from './api';
-import { getStockStatus, type StockStatus } from './stock-status';
+import type { PlanSlot, StockLine } from './api';
+import { getStockStatus, stockStatusTone } from './stock-status';
 
-type Slot = { slot_number: number; label: string; product_id: string | null; needs_review: boolean };
-
-const statusStyles: Record<StockStatus | 'empty', { border: string; background: string; text: string }> = {
-  ok: { border: 'rgba(34, 195, 142, 0.45)', background: 'rgba(34, 195, 142, 0.08)', text: colors.success },
-  low: { border: 'rgba(245, 165, 36, 0.55)', background: 'rgba(245, 165, 36, 0.1)', text: colors.warning },
-  out: { border: 'rgba(255, 77, 94, 0.55)', background: 'rgba(255, 77, 94, 0.1)', text: colors.danger },
-  unknown: { border: colors.border, background: colors.surface, text: colors.textSecondary },
-  empty: { border: colors.border, background: 'transparent', text: colors.textTertiary },
-};
-
-const COLUMNS = 6;
-
-/** Plan visuel du présentoir : une tuile par case, colorée selon le niveau de stock. */
+/**
+ * Plan visuel du présentoir : une tuile par case, colorée selon le niveau de stock
+ * (vert disponible, orange faible, rouge rupture). Le nombre de colonnes vient du plan en base.
+ */
 export function DisplayMap({
   slots,
   lines,
+  columns,
+  selectedSlot,
   onSelect,
 }: {
-  slots: Slot[];
+  slots: PlanSlot[];
   lines: StockLine[];
-  onSelect: (productId: string) => void;
+  columns: number;
+  selectedSlot: number | null;
+  onSelect: (slot: PlanSlot) => void;
 }) {
   const { width } = useWindowDimensions();
-  const gap = spacing.sm;
-  const tileSize = Math.floor((Math.min(width, 600) - screenPadding * 2 - gap * (COLUMNS - 1)) / COLUMNS);
+  const gap = columns > 6 ? spacing.xs : spacing.sm;
+  const available = Math.min(width, 640) - screenPadding * 2;
+  const tileWidth = Math.floor((available - gap * (columns - 1)) / columns);
+  const tileHeight = Math.min(Math.round(tileWidth * 0.82), 84);
   const byProduct = new Map(lines.map((line) => [line.productId, line]));
 
   return (
     <View style={[styles.grid, { gap }]} accessibilityLabel="Plan du présentoir">
       {slots.map((slot) => {
         const line = slot.product_id ? byProduct.get(slot.product_id) : undefined;
-        const status = line ? getStockStatus(line.quantity, line.alertThreshold) : 'empty';
-        const palette = statusStyles[status];
+        const status = line ? getStockStatus(line.quantity, line.alertThreshold) : null;
+        const tone = status ? tones[stockStatusTone[status]] : null;
+        const selected = selectedSlot === slot.slot_number;
         const label = line
-          ? `Case ${slot.slot_number}, ${line.code ?? ''}, quantité ${line.quantity}`
-          : `Case ${slot.slot_number}, vide`;
+          ? `Case ${slot.slot_number}, ${line.code ?? 'référence'}, quantité ${line.quantity}`
+          : `Case ${slot.slot_number}, ${slot.needs_review ? 'à confirmer' : 'vide'}`;
         return (
           <PressableScale
             key={slot.slot_number}
-            disabled={!line}
-            onPress={() => line && onSelect(line.productId)}
+            onPress={() => onSelect(slot)}
+            pressedScale={0.94}
             accessibilityLabel={label}
+            accessibilityState={{ selected }}
+            testID={`slot-${slot.slot_number}`}
             style={[
               styles.tile,
-              {
-                width: tileSize,
-                height: tileSize,
-                borderColor: palette.border,
-                backgroundColor: palette.background,
-                borderStyle: line ? 'solid' : 'dashed',
-              },
-              !line ? styles.emptyTile : null,
+              { width: tileWidth, height: tileHeight },
+              tone
+                ? { borderColor: tone.border, backgroundColor: tone.soft }
+                : { borderColor: colors.border, borderStyle: 'dashed' },
+              selected ? styles.selected : null,
             ]}>
-            <Text variant="caption" color="textTertiary" style={styles.slot}>
-              {String(slot.slot_number).padStart(2, '0')}
+            <Text style={styles.code} numberOfLines={1}>
+              {line?.code ?? String(slot.slot_number).padStart(2, '0')}
             </Text>
-            <Text variant="title3" style={[styles.quantity, { color: palette.text }]}>
-              {line ? line.quantity : '—'}
+            <Text
+              variant="title2"
+              color={tone ? tone.foreground : 'textTertiary'}
+              style={styles.quantity}>
+              {line ? line.quantity : slot.needs_review ? '?' : '—'}
             </Text>
           </PressableScale>
         );
@@ -74,13 +83,19 @@ export function DisplayMap({
 const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   tile: {
-    borderRadius: radius.sm + 2,
+    borderRadius: radius.md,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 2,
   },
-  emptyTile: { opacity: 0.6 },
-  slot: { fontSize: 10, lineHeight: 12, letterSpacing: 0.4 },
+  selected: { borderColor: colors.accent, borderWidth: 2, backgroundColor: colors.accentSurface },
+  code: {
+    fontFamily: fontFamily.mono,
+    fontSize: 11,
+    lineHeight: 14,
+    color: colors.textSecondary,
+    letterSpacing: 0.3,
+  },
   quantity: { fontVariant: ['tabular-nums'] },
 });

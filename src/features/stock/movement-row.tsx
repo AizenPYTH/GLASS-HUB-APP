@@ -1,0 +1,96 @@
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  PackageCheck,
+  PackagePlus,
+  ScanBarcode,
+  Truck,
+} from 'lucide-react-native';
+import { StyleSheet, View } from 'react-native';
+
+import { formatDateTime, formatRelative } from '@/lib/format';
+import { Text, colors, radius, spacing, tones, type Tone } from '@/ui';
+
+import { movementLabels, type StockMovement } from './api';
+
+const icons = {
+  initial: PackagePlus,
+  sale: ScanBarcode,
+  manual_in: ArrowDownLeft,
+  manual_out: ArrowUpRight,
+  adjustment: PackageCheck,
+  order_receipt: Truck,
+} as const;
+
+function toneFor(movement: StockMovement): Tone {
+  if (movement.movement_type === 'sale') return 'accent';
+  if (movement.quantity_delta > 0) return 'success';
+  if (movement.quantity_delta < 0) return 'warning';
+  return 'neutral';
+}
+
+/** Ligne d'historique : type, référence, variation signée, stock après, motif et date. */
+export function MovementRow({
+  movement,
+  showProduct = true,
+}: {
+  movement: StockMovement;
+  showProduct?: boolean;
+}) {
+  const tone = tones[toneFor(movement)];
+  const Icon = icons[movement.movement_type] ?? PackageCheck;
+  const delta =
+    movement.quantity_delta > 0 ? `+${movement.quantity_delta}` : String(movement.quantity_delta);
+  const label = movementLabels[movement.movement_type] ?? movement.movement_type;
+  const code = movement.products?.code ?? 'Référence';
+  return (
+    <View
+      style={styles.row}
+      accessible
+      accessibilityLabel={`${label}${showProduct ? ` ${code}` : ''}, ${delta}, stock ${movement.quantity_after}, ${formatDateTime(
+        movement.performed_at,
+      )}${movement.reason ? `, motif : ${movement.reason}` : ''}`}>
+      <View style={[styles.icon, { backgroundColor: tone.soft }]}>
+        <Icon size={17} color={colors[tone.foreground]} />
+      </View>
+      <View style={styles.texts}>
+        <Text variant="bodyStrong" numberOfLines={1}>
+          {showProduct ? `${code} · ${label}` : label}
+        </Text>
+        <Text variant="footnote" color="textSecondary" numberOfLines={2}>
+          {formatRelative(movement.performed_at)}
+          {movement.reason ? ` · ${movement.reason}` : ''}
+        </Text>
+      </View>
+      <View style={styles.numbers}>
+        <Text variant="bodyStrong" color={tone.foreground} style={styles.tabular}>
+          {delta}
+        </Text>
+        <Text variant="footnote" color="textTertiary" style={styles.tabular}>
+          stock {movement.quantity_after}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    minHeight: 60,
+  },
+  icon: {
+    width: 34,
+    height: 34,
+    borderRadius: radius.sm + 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  texts: { flex: 1, gap: 2 },
+  numbers: { alignItems: 'flex-end', gap: 2 },
+  tabular: { fontVariant: ['tabular-nums'] },
+});
