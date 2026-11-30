@@ -1,0 +1,175 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { z } from 'zod';
+
+import { newRequestId } from '@/lib/request-id';
+import { supabase } from '@/lib/supabase/client';
+
+const overviewSchema = z.object({
+  references_total: z.number(),
+  out_of_stock: z.number(),
+  low_stock: z.number(),
+  units_total: z.number(),
+  sales_today: z.number(),
+});
+export type DisplayOverview = z.infer<typeof overviewSchema>;
+
+export function useDisplayOverview(displayId: string | null | undefined) {
+  return useQuery({
+    queryKey: ['display-overview', displayId],
+    enabled: !!displayId,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('get_display_overview', { p_display_id: displayId! });
+      if (error) throw error;
+      return overviewSchema.parse(data);
+    },
+  });
+}
+
+export type StockLine = {
+  productId: string;
+  code: string | null;
+  status: string;
+  quantity: number;
+  alertThreshold: number;
+  targetQuantity: number | null;
+  slotNumber: number | null;
+  unitPriceCents: number | null;
+};
+
+/** Stock du présentoir, une ligne par référence, triée par numéro de case. */
+export function useStockLevels(displayId: string | null | undefined) {
+  return useQuery({
+    queryKey: ['stock-levels', displayId],
+    enabled: !!displayId,
+    queryFn: async (): Promise<StockLine[]> => {
+      const { data, error } = await supabase
+        .from('stock_levels')
+        .select(
+          `product_id, quantity, alert_threshold, target_quantity,
+           products ( code, status, unit_price_cents, display_layout_slots ( slot_number ) )`,
+        )
+        .eq('display_id', displayId!);
+      if (error) throw error;
+      return (data ?? [])
+        .map((row) => ({
+          productId: row.product_id,
+          code: row.products?.code ?? null,
+          status: row.products?.status ?? 'active',
+          quantity: row.quantity,
+          alertThreshold: row.alert_threshold,
+          targetQuantity: row.target_quantity,
+          slotNumber: row.products?.display_layout_slots?.[0]?.slot_number ?? null,
+          unitPriceCents: row.products?.unit_price_cents ?? null,
+        }))
+        .sort((a, b) => (a.slotNumber ?? 999) - (b.slotNumber ?? 999));
+    },
+  });
+}
+
+/** Plan du présentoir : toutes les cases (y compris vides ou à confirmer). */
+export function useDisplayPlan(displayId: string | null | undefined) {
+  return useQuery({
+    queryKey: ['display-plan', displayId],
+    enabled: !!displayId,
+    staleTime: 10 * 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('displays')
+        .select(
+          'id, code, display_layouts ( name, slot_count, grid_columns, display_layout_slots ( slot_number, label, product_id, needs_review ) )',
+        )
+        .eq('id', displayId!)
+        .single();
+      if (error) throw error;
+      const layout = data.display_layouts;
+      return {
+        name: layout?.name ?? 'Présentoir',
+        slots: [...(layout?.display_layout_slots ?? [])].sort((a, b) => a.slot_number - b.slot_number),
+      };
+    },
+  });
+}
+
+export function useStockMovements(displayId: string | null | undefined, productId?: string) {
+  return useQuery({
+    queryKey: ['stock-movements', displayId, productId ?? null],
+    enabled: !!displayId,
+    queryFn: async () => {
+      let query = supabase
+        .from('stock_movements')
+        .select('id, movement_type, quantity_delta, quantity_after, reason, performed_at, product_id, products ( code )')
+        .eq('display_id', displayId!)
+        .order('performed_at', { ascending: false })
+        .limit(30);
+      if (productId) query = query.eq('product_id', productId);
+      const { data, error } = await query;
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+}
+
+function useInvalidateStock() {
+  const queryClient = useQueryClient();
+  return () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['stock-levels'] }),
+      queryClient.invalidateQueries({ queryKey: ['display-overview'] }),
+      queryClient.invalidateQueries({ queryKey: ['stock-movements'] }),
+      queryClient.invalidateQueries({ queryKey: ['catalog-search'] }),
+    ]);
+}
+
+/** Déclare une vente (bloquée côté serveur si le stock est insuffisant). */
+export function useRecordSale() {
+  const invalidate = useInvalidateStock();
+  return useMutation({
+    mutationFn: async (input: { displayId: string; productId: string; quantity?: number }) => {
+      const { data, error } = await supabase.rpc('record_sale', {
+        p_display_id: input.displayId,
+        p_product_id: input.productId,
+        p_quantity: input.quantity ?? 1,
+        p_client_request_id: newRequestId(),
+      });
+      if (error) throw error;
+      return data as { quantity: number; duplicate: boolean };
+    },
+    onSettled: invalidate,
+  });
+}
+
+export type ManualMovementType = 'manual_in' | 'manual_out' | 'adjustment';
+
+export function useRecordStockMovement() {
+  const invalidate = useInvalidateStock();
+  return useMutation({
+    mutationFn: async (input: {
+      displayId: string;
+      productId: string;
+      type: ManualMovementType;
+      quantity: number;
+      reason?: string;
+    }) => {
+      const { data, error } = await supabase.rpc('record_stock_movement', {
+        p_display_id: input.displayId,
+        p_product_id: input.productId,
+        p_movement_type: input.type,
+        p_quantity: input.quantity,
+        p_reason: input.reason,
+        p_client_request_id: newRequestId(),
+      });
+      if (error) throw error;
+      return data as { quantity: number };
+    },
+    onSettled: invalidate,
+  });
+}
+
+export const movementLabels: Record<string, string> = {
+  initial: 'Stock initial',
+  sale: 'Vente',
+  manual_in: 'Entrée',
+  manual_out: 'Sortie',
+  adjustment: 'Ajustement',
+  order_receipt: 'Réception commande',
+};
