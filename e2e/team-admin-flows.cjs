@@ -14,6 +14,9 @@ const fs = require('node:fs');
 const { chromium, devices } = require('playwright');
 const { createClient } = require('@supabase/supabase-js');
 
+/** Mot de passe jetable généré à l'exécution (compte fictif local) : jamais de valeur en dur. */
+const throwawayPassword = () => `Gh${require('node:crypto').randomBytes(9).toString('hex')}9Z`;
+
 async function main() {
 const [, , OUT, PWFILE, SECRET] = process.argv;
 const PASSWORD = fs.readFileSync(PWFILE, 'utf8').trim();
@@ -193,7 +196,7 @@ if (!process.env.ONLY || process.env.ONLY === 'admin') {
 if (!process.env.ONLY || process.env.ONLY === 'delete') {
   const admin = createClient('http://127.0.0.1:54321', SECRET, { auth: { persistSession: false } });
   const email = `temporaire.${Date.now()}@glasshub.test`;
-  const tempPassword = 'Temporaire2026Ok';
+  const tempPassword = throwawayPassword();
   const created = await admin.auth.admin.createUser({ email, password: tempPassword, email_confirm: true, user_metadata: { full_name: 'Compte Temporaire' } });
   sql(`insert into shop_members (shop_id, user_id, role) values ('0d000000-0000-4000-8000-000000000001', '${created.data.user.id}', 'employee')`);
   const { ctx, page } = await session(email, tempPassword);

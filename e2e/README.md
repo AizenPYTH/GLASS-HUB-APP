@@ -23,8 +23,11 @@ node e2e/activation.cjs "$SECRET_KEY" "$PUBLISHABLE_KEY" .data/demo-password.txt
 ```
 
 ```bash
-node e2e/security-probes.cjs "$PUBLISHABLE_KEY" .data/demo-password.txt <e-mail affiché par activation> <jeton QR de GH-001>
+OTHER_OWNER_PASSWORD=<valeur affichée par activation> node e2e/security-probes.cjs "$PUBLISHABLE_KEY" .data/demo-password.txt <e-mail affiché par activation> <jeton QR de GH-001>
 ```
+
+Les mots de passe des comptes fictifs créés par les scripts sont générés aléatoirement à chaque
+exécution : aucun identifiant n'est écrit dans le dépôt.
 
 ```bash
 node e2e/shop-flows.cjs /tmp/captures .data/demo-password.txt

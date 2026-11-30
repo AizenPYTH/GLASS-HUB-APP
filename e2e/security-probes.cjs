@@ -2,6 +2,7 @@
  * Sondes de sécurité à travers l'API locale réelle (Auth + PostgREST), avec la clé PUBLIQUE uniquement.
  * Toutes les opérations interdites tentées DOIVENT échouer ; un succès serait une faille.
  *
+ *   OTHER_OWNER_PASSWORD=<affiché par e2e/activation.cjs> \\
  *   node e2e/security-probes.cjs <clé publique locale> <fichier mot de passe démo> <e-mail autre propriétaire> <jeton QR GH-001>
  *
  * Base LOCALE uniquement (refus de toute autre adresse). Prérequis : données de démonstration et
@@ -9,6 +10,9 @@
  */
 const fs = require('node:fs');
 const { createClient } = require('@supabase/supabase-js');
+
+/** Mot de passe jetable généré à l'exécution (compte fictif local) : jamais de valeur en dur. */
+const throwawayPassword = () => `Gh${require('node:crypto').randomBytes(9).toString('hex')}9Z`;
 
 async function main() {
 
@@ -46,7 +50,7 @@ r = await anon.rpc('search_catalog', { p_query: 'A12' });
 record('A4', 'Anonyme interroge la recherche', denied(r), msg(r));
 r = await anon.rpc('resolve_display_token', { p_token: qrTokenGH001 });
 record('A5', 'Anonyme scanne le QR GH-001 : aucune donnée divulguée', !r.error && JSON.stringify(r.data) === '{"status":"login_required"}', msg(r));
-r = await anon.auth.signUp({ email: `intrus.${Date.now()}@example.test`, password: 'Intrus2026Abc' });
+r = await anon.auth.signUp({ email: `intrus.${Date.now()}@example.test`, password: throwawayPassword() });
 record('A6', 'Création libre de compte (inscription)', !!r.error, r.error ? r.error.message : 'COMPTE CRÉÉ');
 
 // ─── Employé de la Boutique Démo ───
@@ -111,7 +115,7 @@ r = await mgr.rpc('admin_update_order_status', { p_order_id: '00000000-0000-0000
 record('M3', 'Responsable : confirmer une commande à la place de SNOWOLF', denied(r) && /GH_FORBIDDEN/.test(r.error.message), msg(r));
 
 // ─── Propriétaire d'une AUTRE boutique ───
-const other = await login(otherOwnerEmail, 'Activation2026Ok');
+const other = await login(otherOwnerEmail, process.env.OTHER_OWNER_PASSWORD ?? '');
 r = await other.from('stock_levels').select('quantity').eq('display_id', gh1.id);
 record('O1', 'Autre boutique : lecture du stock GH-001', !r.error && r.data.length === 0, msg(r));
 r = await other.from('displays').select('code');

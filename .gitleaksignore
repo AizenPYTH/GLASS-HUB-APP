@@ -1,0 +1,11 @@
+# Faux positifs gitleaks dans l'historique (l'historique n'est jamais réécrit).
+# Il s'agit de valeurs FICTIVES de test, ne protégeant aucun système réel :
+#  - un jeton de QR factice dans un test unitaire ;
+#  - les mots de passe de comptes jetables créés uniquement sur la pile Supabase LOCALE par les
+#    scripts e2e (comptes @glasshub.test / @example.test inexistants ailleurs).
+# Ces valeurs ont été retirées du code dans le commit suivant (mots de passe générés à l'exécution).
+# Toute nouvelle détection doit être corrigée, pas ajoutée ici sans justification équivalente.
+bfca96247a2e33277e86009e956befd4fd36aead:src/lib/__tests__/qr-matrix.test.ts:generic-api-key:26
+980926475c2316191f06faf79f38c75778e2a34f:e2e/activation.cjs:generic-api-key:20
+980926475c2316191f06faf79f38c75778e2a34f:e2e/security-probes.cjs:generic-api-key:49
+980926475c2316191f06faf79f38c75778e2a34f:e2e/team-admin-flows.cjs:generic-api-key:196

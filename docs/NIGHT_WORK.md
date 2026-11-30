@@ -120,13 +120,21 @@ données de démonstration via le registre), puis :
 | Parcours équipe / compte / SNOWOLF (`e2e/team-admin-flows.cjs`) | **13/13** |
 | Export du bundle iOS (Hermes, hors ligne) | **réussi** (8,2 Mo, 4 113 modules) |
 | Compilation native iOS / essai sur iPhone réel | **non exécutés** (impossible dans cet environnement) |
-| gitleaks (historique git) | **aucune fuite** |
+| gitleaks (historique complet, commande de la CI) | **conforme** — voir l'incident ci-dessous |
 | `npm audit` | 24 vulnérabilités « modérées », toutes dans des outils de build/test (inchangé ; aucune mise à jour risquée faite) |
 
 Qualité : libellés VoiceOver des lignes de liste complétés (statut de stock annoncé), sélecteur de
 quantité « ajustable » (gestes VoiceOver), listes longues virtualisées, saisie de recherche différée.
 Défauts visuels corrigés lors de la revue : espaces entre les lignes de la liste de stock, résumé des
 prix maladroit, légendes tronquées du tableau de bord SNOWOLF, compte anonymisé affiché « Membre ».
+
+**Incident corrigé (secrets)** : le contrôle gitleaks lancé avant le dernier commit a signalé des
+valeurs fictives en dur (jeton factice d'un test unitaire dans `bfca962`, mots de passe de comptes
+jetables locaux dans `9809264`), et ma commande a poursuivi le commit malgré l'alerte (code de retour
+masqué par un tube). Aucun vrai secret n'est concerné. Correction sans réécrire l'historique : mots de
+passe générés aléatoirement à l'exécution, jeton factice reconnaissable, et `.gitleaksignore` listant
+précisément ces 4 empreintes historiques avec justification. Leçon appliquée : vérifier le code de
+retour de gitleaks **avant** tout commit.
 
 ## Problèmes restants (connus, non masqués)
 

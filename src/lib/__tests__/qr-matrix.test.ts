@@ -23,7 +23,7 @@ describe('qrMatrix / qrPath', () => {
 
 describe('displayQrLink', () => {
   it('encode un lien relisible par le lecteur de QR de l’application', () => {
-    const token = 'Abc_def-1234567890XYZ';
+    const token = 'fake-display-token-0002';
     expect(extractDisplayToken(displayQrLink(token))).toBe(token);
     expect(extractDisplayToken(displayQrLink(token, 'app.exemple.fr'))).toBe(token);
   });

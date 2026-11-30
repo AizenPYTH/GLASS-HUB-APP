@@ -11,13 +11,16 @@ const fs = require('node:fs');
 const { createClient } = require('@supabase/supabase-js');
 const { chromium, devices } = require('playwright');
 
+/** Mot de passe jetable généré à l'exécution (compte fictif local) : jamais de valeur en dur. */
+const throwawayPassword = () => `Gh${require('node:crypto').randomBytes(9).toString('hex')}9Z`;
+
 async function main() {
 const [, , secretKey, publishableKey, passwordFile, outDir] = process.argv;
 fs.mkdirSync(outDir, { recursive: true });
 const API = 'http://127.0.0.1:54321';
 const demoPassword = fs.readFileSync(passwordFile, 'utf8').trim();
 const ownerEmail = `nouveau.proprio.${Date.now()}@glasshub.test`;
-const ownerPassword = 'Activation2026Ok';
+const ownerPassword = throwawayPassword();
 const results = [];
 const step = (label, ok, info = '') => { results.push(ok); console.log(`${ok ? 'OK ' : 'ÉCHEC'} ${label}${info ? ' — ' + info : ''}`); };
 const admin = createClient(API, secretKey, { auth: { persistSession: false } });
@@ -84,6 +87,7 @@ step('F1 · Refus enregistré, aucun rattachement', !!declined.data.declined_at 
 await browser.close();
 console.log(`\n${results.filter(Boolean).length}/${results.length} étapes réussies`);
 console.log(`OTHER_OWNER=${ownerEmail}`);
+console.log(`OTHER_OWNER_PASSWORD=${ownerPassword}`);
   process.exitCode = results.every(Boolean) ? 0 : 1;
 }
 
