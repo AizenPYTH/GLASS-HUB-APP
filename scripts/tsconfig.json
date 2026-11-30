@@ -1,0 +1,17 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "types": [
+      "node",
+      "jest"
+    ],
+    "lib": [
+      "ESNext"
+    ]
+  },
+  "include": [
+    "**/*.ts",
+    "../src/features/catalog/search-key.ts"
+  ],
+  "exclude": []
+}
