@@ -29,8 +29,10 @@ Il n’y a pas de serveur applicatif intermédiaire : la base protège elle-mêm
    (`private.has_shop_permission`). Masquer un bouton dans l’app n’est qu’un confort d’affichage.
 3. **Droits vérifiés en direct.** Les rôles ne sont pas stockés dans le jeton : désactiver un employé
    coupe l’accès immédiatement (testé).
-4. **Schéma `private`** non exposé par l’API pour les fonctions internes.
-5. **Isolation des boutiques testée automatiquement** (`supabase/tests`, exécutés en CI).
+4. **Schéma `private`** non exposé par l’API pour les fonctions internes ; un utilisateur connecté ne
+   peut exécuter que les 6 fonctions nécessaires aux règles RLS (vérifié par test).
+5. **Isolation des boutiques testée automatiquement** (`supabase/tests`, exécutés en CI), y compris
+   sous accès concurrents (`scripts/db/concurrency-tests.sh`).
 6. **Session** stockée dans le trousseau iOS (`expo-secure-store`, liée à l’appareil).
 
 ## Rôles et permissions
@@ -61,9 +63,16 @@ L’équipe SNOWOLF (`platform_admins`) a un rôle `admin` (lecture/écriture) o
 
 - **Vente bloquée si le stock est insuffisant** (`GH_STOCK_INSUFFICIENT`).
 - **Registre de stock immuable** : une correction = un nouveau mouvement.
-- **Anti-doublon** : chaque action porte un identifiant unique (`client_request_id`).
-- **Stock augmenté uniquement à la réception confirmée** d’une commande.
+- **Anti-doublon** : chaque action porte un identifiant unique (`client_request_id`), vérifié **sous
+  verrou** et limité à son périmètre (même présentoir, référence, type, auteur) ; un identifiant réutilisé
+  ailleurs est refusé (`GH_REQUEST_ID_CONFLICT`) sans rien divulguer.
+- **Inventaire** : l’écart est calculé sous verrou ; une vente simultanée ne fausse pas la quantité comptée.
+- **Stock augmenté uniquement à la réception confirmée** d’une commande, jamais au-delà de la quantité
+  commandée ; une réception partielle est acceptée et signalée (`orders.has_shortage`).
 - **Prix figés à l’envoi** de la commande ; prix non renseignés affichés « Prix à définir ».
+- **Présentoir** : il ne change de boutique que vide et sans commande en cours (`admin_release_display`
+  puis `admin_assign_display`) ; ses lignes de stock suivent toujours la boutique du présentoir
+  (contrôlé par déclencheurs, quelle que soit la voie d’écriture) et l’ancienne boutique conserve son historique.
 - **Compatibilité douteuse jamais validée automatiquement** ; validation/rejet uniquement par une
   personne identifiée de SNOWOLF (contrainte en base).
 
@@ -73,8 +82,12 @@ L’équipe SNOWOLF (`platform_admins`) a un rôle `admin` (lecture/écriture) o
   `glasshub://d/<jeton>`. Le jeton est aléatoire (144 bits) ; `GH-001` n’est qu’un libellé imprimé.
   La fonction `resolve_display_token` ne divulgue aucune donnée de boutique sans connexion.
 - **Activation** : SNOWOLF prépare la boutique (`admin_create_shop`) → invitation du propriétaire →
-  lien reçu par e-mail → choix du mot de passe dans l’app → `accept_pending_invitations` rattache
-  le compte et active la boutique. L’inscription libre est désactivée.
+  lien reçu par e-mail (envoi à brancher : fonction Edge) → choix du mot de passe dans l’app →
+  l’invitation s’affiche → le propriétaire **l’accepte explicitement** (`accept_invitation`), ce qui
+  active la boutique. L’inscription libre est désactivée.
+- **Invitations** : aucune fonction ne rattache un utilisateur sans son accord. Chaque invitation
+  (`get_my_invitations`) s’accepte ou se refuse une par une (`accept_invitation`, `decline_invitation`),
+  avec e-mail vérifié ; une invitation acceptée, refusée, révoquée ou expirée n’est plus utilisable.
 
 ## Application
 

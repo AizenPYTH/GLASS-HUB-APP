@@ -6,6 +6,7 @@
 | 1 · Catalogue | Import fournisseur, anomalies, recherche | ✅ local · validation fournisseur à faire |
 | 2 · Comptes & présentoirs | Auth, activation, RLS, scan QR, administration minimale | ✅ local · e-mails et domaine à brancher |
 | 3 · Stock | Registre, ventes, mouvements, plan, alertes | ✅ local |
+| 3 bis · Robustesse | Corrections F1–F6 de la revue (invitations explicites, anti-doublon, présentoirs, réceptions, droits, concurrence) | ✅ local — [ADR 0008](decisions/0008-corrections-revue-f1-f6.md) |
 | ★ Pilote | TestFlight dans 1 à 3 boutiques | ⏳ après mise en ligne Supabase |
 | 4 · Équipe | Écrans d’invitation, rôles, désactivation, activité ; fonction Edge d’envoi d’e-mails | ⏳ fonctions serveur prêtes |
 | 5 · Commandes | Traitement complet côté SNOWOLF (confirmation, expédition) dans l’app | ⏳ fonctions serveur prêtes |
