@@ -136,6 +136,14 @@ passe générés aléatoirement à l'exécution, jeton factice reconnaissable, e
 précisément ces 4 empreintes historiques avec justification. Leçon appliquée : vérifier le code de
 retour de gitleaks **avant** tout commit.
 
+**CI GitHub** : run `46500728135` (commit `bec6b88`) **vert** sur les 3 contrôles (secrets,
+application, base de données). Les runs de `bfca962` et `9809264` ont échoué uniquement sur la
+détection de secrets (incident ci-dessus) ; application et base de données y étaient au vert.
+
+Commits de la nuit : `10d3d60` (serveur), `9550b32` (design system + écrans boutique), `bfca962`
+(équipe, compte, administration), `9809264` (e2e versionnés, accessibilité, docs), `bec6b88`
+(correctif secrets).
+
 ## Problèmes restants (connus, non masqués)
 
 1. **Aucun e-mail n'est envoyé** (invitations, activation, mot de passe oublié) : SMTP + fonction Edge
