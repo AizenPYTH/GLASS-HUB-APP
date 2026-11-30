@@ -10,6 +10,7 @@ export const flagReasonLabels: Record<string, string> = {
   ambiguous_brand_label: 'Le libellé de marque du fournisseur est ambigu.',
   unnumbered_reference: 'Référence sans numéro AI dans le fichier fournisseur.',
   color_marking: 'Ligne marquée en couleur par le fournisseur (signification à confirmer).',
+  manual_review: 'Doute signalé lors d’une revue SNOWOLF : vérification en cours.',
 };
 
 export function describeFlagReasons(reasons: readonly string[] | null | undefined): string[] {

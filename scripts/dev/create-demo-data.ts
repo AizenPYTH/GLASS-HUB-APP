@@ -5,7 +5,8 @@
  *     npx tsx scripts/dev/create-demo-data.ts
  *
  * Crée une boutique fictive « Boutique Démo », le présentoir GH-001, quatre comptes
- * (@glasshub.test) et des quantités de stock fictives. Refuse de s'exécuter sur une
+ * (@glasshub.test) et des quantités de stock fictives, enregistrées comme « stock initial »
+ * dans le registre des mouvements (jamais écrites directement). Refuse de s'exécuter sur une
  * autre adresse que la machine locale. La clé secrète locale est affichée par
  * `npx supabase status` ; elle ne doit jamais être versionnée ni utilisée en production.
  * Prérequis : le catalogue a été importé (npm run catalog:import puis psql).
@@ -116,21 +117,49 @@ async function main() {
     .not('product_id', 'is', null);
   if (slots.error) fail('cases', slots.error);
 
-  // Quantités FICTIVES et déterministes : quelques ruptures et stocks faibles pour la démonstration.
-  const levels = slots.data.map((slot) => {
-    const n = slot.slot_number;
-    const quantity = n % 11 === 0 ? 0 : n % 7 === 0 ? 1 : 3 + (n % 6);
-    return {
-      display_id: display.data.id,
-      product_id: slot.product_id!,
-      shop_id: shopId,
-      quantity,
-      alert_threshold: 2,
-      target_quantity: 8,
-    };
+  // Lignes de stock à zéro (sans écraser l'existant) puis réglages d'alerte : aucun solde n'est
+  // écrit directement, les quantités passent uniquement par le registre des mouvements.
+  const rows = slots.data.map((slot) => ({
+    display_id: display.data.id,
+    product_id: slot.product_id!,
+    shop_id: shopId,
+    quantity: 0,
+  }));
+  const created = await admin
+    .from('stock_levels')
+    .upsert(rows, { onConflict: 'display_id,product_id', ignoreDuplicates: true });
+  if (created.error) fail('lignes de stock', created.error);
+  const settings = await admin
+    .from('stock_levels')
+    .update({ alert_threshold: 2, target_quantity: 8 })
+    .eq('display_id', display.data.id);
+  if (settings.error) fail('seuils d’alerte', settings.error);
+
+  // Quantités FICTIVES et déterministes (quelques ruptures et stocks faibles), enregistrées par
+  // l'administrateur SNOWOLF via la fonction tracée « stock initial » (mouvements de type initial).
+  const items = slots.data
+    .map((slot) => {
+      const n = slot.slot_number;
+      return { product_id: slot.product_id!, quantity: n % 11 === 0 ? 0 : n % 7 === 0 ? 1 : 3 + (n % 6) };
+    })
+    .filter((item) => item.quantity > 0);
+  const staffClient = createClient<Database>(url, secretKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
   });
-  const stock = await admin.from('stock_levels').upsert(levels, { onConflict: 'display_id,product_id' });
-  if (stock.error) fail('stock', stock.error);
+  const signIn = await staffClient.auth.signInWithPassword({ email: accounts[0].email, password });
+  if (signIn.error) fail('connexion SNOWOLF', signIn.error);
+  const initial = await staffClient.rpc('admin_record_initial_stock', {
+    p_display_id: display.data.id,
+    p_items: items,
+  });
+  if (initial.error?.message.includes('GH_INITIAL_STOCK_NOT_ALLOWED')) {
+    console.warn('Stock initial déjà enregistré pour GH-001 : inchangé.');
+  } else if (initial.error) {
+    fail('stock initial', initial.error);
+  } else {
+    console.warn(`Stock initial tracé : ${initial.data} référence(s).`);
+  }
+  await staffClient.auth.signOut();
 
   console.warn('Données de démonstration prêtes (local).');
   console.warn('Comptes :', accounts.map((a) => a.email).join(', '));

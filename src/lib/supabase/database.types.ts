@@ -3,6 +3,43 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   public: {
     Tables: {
+      account_deletion_requests: {
+        Row: {
+          email: string | null;
+          id: string;
+          note: string | null;
+          processed_at: string | null;
+          processed_by: string | null;
+          reason: string | null;
+          requested_at: string;
+          status: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          email?: string | null;
+          id?: string;
+          note?: string | null;
+          processed_at?: string | null;
+          processed_by?: string | null;
+          reason?: string | null;
+          requested_at?: string;
+          status?: string;
+          user_id: string;
+        };
+        Update: {
+          email?: string | null;
+          id?: string;
+          note?: string | null;
+          processed_at?: string | null;
+          processed_by?: string | null;
+          reason?: string | null;
+          requested_at?: string;
+          status?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       audit_log: {
         Row: {
           action: string;
@@ -740,6 +777,8 @@ export type Database = {
           import_key: string;
           notes: string | null;
           position: number;
+          prices_updated_at: string | null;
+          prices_updated_by: string | null;
           product_line_id: string;
           recommended_retail_price_cents: number | null;
           source_import_id: string | null;
@@ -758,6 +797,8 @@ export type Database = {
           import_key: string;
           notes?: string | null;
           position: number;
+          prices_updated_at?: string | null;
+          prices_updated_by?: string | null;
           product_line_id: string;
           recommended_retail_price_cents?: number | null;
           source_import_id?: string | null;
@@ -775,6 +816,8 @@ export type Database = {
           import_key?: string;
           notes?: string | null;
           position?: number;
+          prices_updated_at?: string | null;
+          prices_updated_by?: string | null;
           product_line_id?: string;
           recommended_retail_price_cents?: number | null;
           source_import_id?: string | null;
@@ -1133,6 +1176,10 @@ export type Database = {
         Args: { p_display_id: string; p_name?: string; p_shop_id: string };
         Returns: undefined;
       };
+      admin_complete_account_deletion: {
+        Args: { p_note?: string; p_request_id: string };
+        Returns: undefined;
+      };
       admin_create_display: { Args: { p_code?: string; p_layout_code?: string }; Returns: Json };
       admin_create_shop: {
         Args: {
@@ -1145,7 +1192,31 @@ export type Database = {
         Returns: string;
       };
       admin_get_overview: { Args: Record<PropertyKey, never>; Returns: Json };
+      admin_record_initial_stock: {
+        Args: { p_display_id: string; p_items: Json };
+        Returns: number;
+      };
       admin_release_display: { Args: { p_display_id: string }; Returns: undefined };
+      admin_resolve_catalog_issue: {
+        Args: { p_issue_id: string; p_note: string; p_status: string };
+        Returns: undefined;
+      };
+      admin_review_compatibility: {
+        Args: {
+          p_compatibility_id: string;
+          p_decision: Database['public']['Enums']['compatibility_status'];
+          p_note: string;
+        };
+        Returns: undefined;
+      };
+      admin_set_product_prices: {
+        Args: {
+          p_product_id: string;
+          p_recommended_retail_price_cents: number;
+          p_unit_price_cents: number;
+        };
+        Returns: undefined;
+      };
       admin_update_order_status: {
         Args: {
           p_note?: string;
@@ -1201,6 +1272,7 @@ export type Database = {
         };
         Returns: Json;
       };
+      request_account_deletion: { Args: { p_reason?: string }; Returns: string };
       resolve_display_token: { Args: { p_token: string }; Returns: Json };
       revoke_invitation: { Args: { p_invitation_id: string }; Returns: undefined };
       search_catalog: {

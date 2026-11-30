@@ -14,6 +14,15 @@ const overviewSchema = z.object({
   catalog_models: z.number(),
   catalog_flagged: z.number(),
   catalog_issues_open: z.number(),
+  orders_submitted: z.number(),
+  orders_confirmed: z.number(),
+  orders_shipped: z.number(),
+  sales_7d: z.number(),
+  stock_units: z.number(),
+  stock_alerts: z.number(),
+  users_total: z.number(),
+  deletion_requests_pending: z.number(),
+  products_unpriced: z.number(),
 });
 
 export function useAdminOverview() {

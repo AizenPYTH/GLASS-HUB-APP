@@ -35,6 +35,11 @@ const messages: Record<string, string> = {
   GH_STOCK_SHOP_MISMATCH: 'Incohérence entre le stock et la boutique du présentoir.',
   GH_RECEIVED_EXCEEDS_ORDERED: 'La quantité reçue ne peut pas dépasser la quantité commandée.',
   GH_INVALID_RECEPTION: 'Réception incomplète ou invalide : indiquez la quantité reçue pour chaque référence.',
+  GH_INVALID_PRICE: 'Prix invalide : saisissez un montant entre 0 et 1 000 € (ou laissez vide).',
+  GH_INVALID_DECISION: 'Décision invalide : choisissez « Valider », « Rejeter » ou « À vérifier ».',
+  GH_REVIEW_NOTE_REQUIRED: 'Indiquez un motif (au moins 5 caractères) pour tracer la décision.',
+  GH_INITIAL_STOCK_NOT_ALLOWED:
+    'Le stock initial ne peut être saisi qu’une fois, sur un présentoir sans aucun mouvement. Utilisez une entrée de stock.',
 };
 
 const authMessages: Record<string, string> = {
