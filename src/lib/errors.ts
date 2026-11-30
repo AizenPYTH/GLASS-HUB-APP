@@ -25,6 +25,16 @@ const messages: Record<string, string> = {
   GH_NOT_FOUND: 'Élément introuvable.',
   GH_NOT_AUTHENTICATED: 'Votre session a expiré. Reconnectez-vous.',
   GH_IMMUTABLE_RECORD: 'Cet enregistrement ne peut pas être modifié.',
+  GH_REVIEW_REQUIRES_REVIEWER: 'Une compatibilité ne peut être validée ou rejetée que par une personne identifiée.',
+  GH_INVITATION_NOT_FOUND: 'Invitation introuvable.',
+  GH_INVITATION_EXPIRED: 'Cette invitation n’est plus valable (déjà utilisée, refusée, révoquée ou expirée).',
+  GH_EMAIL_NOT_CONFIRMED: 'Confirmez d’abord votre adresse e-mail via le lien reçu.',
+  GH_REQUEST_ID_CONFLICT: 'Cette action a déjà été utilisée pour une autre opération. Réessayez.',
+  GH_DISPLAY_HAS_STOCK: 'Ce présentoir contient encore du stock : videz-le avant de le changer de boutique.',
+  GH_DISPLAY_HAS_OPEN_ORDERS: 'Une commande est en cours pour ce présentoir : terminez-la ou annulez-la d’abord.',
+  GH_STOCK_SHOP_MISMATCH: 'Incohérence entre le stock et la boutique du présentoir.',
+  GH_RECEIVED_EXCEEDS_ORDERED: 'La quantité reçue ne peut pas dépasser la quantité commandée.',
+  GH_INVALID_RECEPTION: 'Réception incomplète ou invalide : indiquez la quantité reçue pour chaque référence.',
 };
 
 const authMessages: Record<string, string> = {

@@ -47,9 +47,8 @@ async function writeSelection(displayId: string | null) {
 }
 
 async function fetchMyContext(): Promise<MyContext> {
-  // Rattache d'abord l'utilisateur aux boutiques qui l'ont invité (e-mail vérifié requis côté serveur).
-  const accepted = await supabase.rpc('accept_pending_invitations');
-  if (accepted.error) throw accepted.error;
+  // Lecture seule : le chargement de session ne rattache JAMAIS l'utilisateur à une boutique.
+  // Les invitations s'acceptent une par une, explicitement (src/features/invitations).
   const { data, error } = await supabase.rpc('get_my_context');
   if (error) throw error;
   return myContextSchema.parse(data);

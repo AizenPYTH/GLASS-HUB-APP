@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { useSession } from '@/features/auth/session-provider';
 import { DisplaySwitcher } from '@/features/displays/display-switcher';
+import { InvitationList } from '@/features/invitations/invitation-list';
 import { useDisplayOverview, useStockLevels } from '@/features/stock/api';
 import { getStockStatus, stockStatusLabel, stockStatusTone } from '@/features/stock/stock-status';
 import { toUserMessage } from '@/lib/errors';
@@ -55,6 +56,8 @@ export default function HomeScreen() {
         title={greeting(context?.profile?.full_name)}
         accessory={<DisplaySwitcher />}
       />
+
+      <InvitationList />
 
       {!display ? (
         isPlatformStaff && !shop ? (

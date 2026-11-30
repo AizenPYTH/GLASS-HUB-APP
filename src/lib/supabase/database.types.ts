@@ -601,6 +601,7 @@ export type Database = {
           created_by: string | null;
           currency: string;
           display_id: string;
+          has_shortage: boolean;
           has_unpriced_items: boolean;
           id: string;
           notes: string | null;
@@ -623,6 +624,7 @@ export type Database = {
           created_by?: string | null;
           currency?: string;
           display_id: string;
+          has_shortage?: boolean;
           has_unpriced_items?: boolean;
           id?: string;
           notes?: string | null;
@@ -644,6 +646,7 @@ export type Database = {
           created_by?: string | null;
           currency?: string;
           display_id?: string;
+          has_shortage?: boolean;
           has_unpriced_items?: boolean;
           id?: string;
           notes?: string | null;
@@ -831,6 +834,7 @@ export type Database = {
           accepted_at: string | null;
           accepted_by: string | null;
           created_at: string;
+          declined_at: string | null;
           email: string;
           expires_at: string;
           id: string;
@@ -845,6 +849,7 @@ export type Database = {
           accepted_at?: string | null;
           accepted_by?: string | null;
           created_at?: string;
+          declined_at?: string | null;
           email: string;
           expires_at?: string;
           id?: string;
@@ -858,6 +863,7 @@ export type Database = {
           accepted_at?: string | null;
           accepted_by?: string | null;
           created_at?: string;
+          declined_at?: string | null;
           email?: string;
           expires_at?: string;
           id?: string;
@@ -1122,7 +1128,7 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
-      accept_pending_invitations: { Args: Record<PropertyKey, never>; Returns: number };
+      accept_invitation: { Args: { p_invitation_id: string }; Returns: string };
       admin_assign_display: {
         Args: { p_display_id: string; p_name?: string; p_shop_id: string };
         Returns: undefined;
@@ -1139,6 +1145,7 @@ export type Database = {
         Returns: string;
       };
       admin_get_overview: { Args: Record<PropertyKey, never>; Returns: Json };
+      admin_release_display: { Args: { p_display_id: string }; Returns: undefined };
       admin_update_order_status: {
         Args: {
           p_note?: string;
@@ -1148,8 +1155,23 @@ export type Database = {
         Returns: undefined;
       };
       cancel_order: { Args: { p_note?: string; p_order_id: string }; Returns: undefined };
+      decline_invitation: { Args: { p_invitation_id: string }; Returns: undefined };
       get_display_overview: { Args: { p_display_id: string }; Returns: Json };
       get_my_context: { Args: Record<PropertyKey, never>; Returns: Json };
+      get_my_invitations: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          created_at: string;
+          expires_at: string;
+          id: string;
+          invited_by_name: string;
+          is_owner: boolean;
+          role: Database['public']['Enums']['shop_role'];
+          shop_city: string;
+          shop_id: string;
+          shop_name: string;
+        }[];
+      };
       invite_shop_member: {
         Args: {
           p_email: string;

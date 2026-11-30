@@ -193,7 +193,9 @@ select is((select count(*) from public.shops)::integer, 0, 'Employé désactivé
 select set_config('request.jwt.claims', '{"sub":"c0000000-0000-0000-0000-00000000000c","role":"authenticated"}', true);
 select public.admin_create_shop('Boutique Test C', 'new.owner@example.test', 'Lyon');
 select set_config('request.jwt.claims', '{"sub":"d0000000-0000-0000-0000-00000000000d","role":"authenticated"}', true);
-select is(public.accept_pending_invitations(), 1, 'Propriétaire : invitation acceptée');
+-- Acceptation explicite de l'invitation (correction F1 : plus d'acceptation automatique).
+select isnt(public.accept_invitation((select id from public.get_my_invitations() limit 1)), null,
+  'Propriétaire : invitation acceptée explicitement');
 select is(
   (public.get_my_context() -> 'memberships' -> 0 ->> 'shop_status'),
   'active', 'Propriétaire : boutique activée, rôle administrateur');
