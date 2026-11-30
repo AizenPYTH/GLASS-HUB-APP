@@ -1,20 +1,11 @@
-import { router } from 'expo-router';
-import { ArrowLeft } from 'lucide-react-native';
-import { StyleSheet } from 'react-native';
+import { ScreenHeader, NavBar } from '@/ui';
 
-import { PressableScale, ScreenHeader, colors, spacing } from '@/ui';
-
+/** En-tête des écrans d'administration SNOWOLF : retour unifié + mention de l'espace. */
 export function AdminHeader({ title, subtitle }: { title: string; subtitle?: string }) {
   return (
     <>
-      <PressableScale onPress={() => router.back()} accessibilityLabel="Retour" style={styles.back}>
-        <ArrowLeft size={22} color={colors.text} />
-      </PressableScale>
+      <NavBar fallbackHref="/admin" />
       <ScreenHeader eyebrow="Administration SNOWOLF" title={title} subtitle={subtitle} />
     </>
   );
 }
-
-const styles = StyleSheet.create({
-  back: { width: 44, height: 44, justifyContent: 'center', marginTop: spacing.sm },
-});

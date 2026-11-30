@@ -1,100 +1,118 @@
-import { LayoutGrid, Plus, Store } from 'lucide-react-native';
+import { router } from 'expo-router';
+import { LayoutGrid, Plus } from 'lucide-react-native';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
 
 import { AdminHeader } from '@/features/admin/admin-header';
-import {
-  displayStatusLabels,
-  useAdminDisplays,
-  useAdminShops,
-  useAssignDisplay,
-  useCreateDisplay,
-} from '@/features/admin/api';
+import { displayStatusLabels, useAdminDisplays, useCreateDisplay } from '@/features/admin/api';
 import { useSession } from '@/features/auth/session-provider';
 import { toUserMessage } from '@/lib/errors';
-import { Badge, Button, Chip, EmptyState, ListGroup, ListRow, LoadingState, Notice, Screen, Sheet, Text, spacing } from '@/ui';
+import {
+  Badge,
+  ConfirmSheet,
+  EmptyState,
+  ErrorState,
+  ListGroup,
+  ListRow,
+  Screen,
+  SkeletonList,
+  Text,
+  useToast,
+} from '@/ui';
 
+/** Parc de présentoirs GlassHub 76 : création, puis détail (QR, attribution, stock initial). */
 export default function AdminDisplaysScreen() {
   const { isPlatformAdmin } = useSession();
   const displays = useAdminDisplays();
-  const shops = useAdminShops();
   const createDisplay = useCreateDisplay();
-  const assign = useAssignDisplay();
-  const [assigning, setAssigning] = useState<{ id: string; code: string } | null>(null);
-  const [shopId, setShopId] = useState<string | null>(null);
-  const [message, setMessage] = useState<{ tone: 'info' | 'danger'; text: string } | null>(null);
+  const toast = useToast();
+  const [confirmCreate, setConfirmCreate] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   async function create() {
-    setMessage(null);
+    setError(null);
     try {
       const display = await createDisplay.mutateAsync(undefined);
-      setMessage({ tone: 'info', text: `Présentoir ${display.code} créé. Son QR code unique est généré côté serveur.` });
+      setConfirmCreate(false);
+      toast({
+        tone: 'success',
+        title: `Présentoir ${display.code} créé`,
+        message: 'Son QR code unique a été généré.',
+      });
+      router.push({ pathname: '/admin/display/[displayId]', params: { displayId: display.id } });
     } catch (e) {
-      setMessage({ tone: 'danger', text: toUserMessage(e) });
-    }
-  }
-
-  async function confirmAssign() {
-    if (!assigning || !shopId) return;
-    try {
-      await assign.mutateAsync({ displayId: assigning.id, shopId });
-      setMessage({ tone: 'info', text: `Présentoir ${assigning.code} attribué. Son stock est initialisé à zéro.` });
-      setAssigning(null);
-      setShopId(null);
-    } catch (e) {
-      setMessage({ tone: 'danger', text: toUserMessage(e) });
+      setError(toUserMessage(e));
     }
   }
 
   return (
     <Screen refreshing={displays.isRefetching} onRefresh={() => void displays.refetch()}>
       <AdminHeader title="Présentoirs" subtitle="GlassHub 76 · 76 cases" />
-      {message ? <Notice tone={message.tone} message={message.text} /> : null}
-      {isPlatformAdmin ? (
-        <Button label="Créer un présentoir" icon={Plus} onPress={create} loading={createDisplay.isPending} />
-      ) : null}
-      {displays.isLoading ? <LoadingState /> : null}
-      {displays.error ? <Notice tone="danger" message={toUserMessage(displays.error)} /> : null}
-      {displays.data && displays.data.length === 0 ? (
-        <EmptyState icon={LayoutGrid} title="Aucun présentoir" message="Créez un présentoir : son code GH-xxx et son QR code sont générés automatiquement." />
-      ) : null}
-      {displays.data && displays.data.length > 0 ? (
+      {isPlatformAdmin ? <ConfirmCreateButton onPress={() => setConfirmCreate(true)} /> : null}
+      {displays.error ? (
+        <ErrorState
+          message={toUserMessage(displays.error)}
+          onRetry={() => void displays.refetch()}
+        />
+      ) : displays.isLoading ? (
+        <SkeletonList rows={4} />
+      ) : (displays.data?.length ?? 0) === 0 ? (
+        <EmptyState
+          icon={LayoutGrid}
+          title="Aucun présentoir"
+          message="Créez un présentoir : son code GH-xxx et son QR code sont générés automatiquement."
+        />
+      ) : (
         <ListGroup>
-          {displays.data.map((d) => (
+          {(displays.data ?? []).map((d) => (
             <ListRow
               key={d.id}
               icon={LayoutGrid}
               title={d.code}
               subtitle={d.shops?.name ?? 'Non attribué'}
-              onPress={isPlatformAdmin && d.status === 'in_stock' ? () => setAssigning({ id: d.id, code: d.code }) : undefined}
-              trailing={<Badge label={displayStatusLabels[d.status] ?? d.status} tone={d.status === 'in_stock' ? 'accent' : 'success'} />}
+              onPress={() =>
+                router.push({ pathname: '/admin/display/[displayId]', params: { displayId: d.id } })
+              }
+              trailing={
+                <Badge
+                  label={displayStatusLabels[d.status] ?? d.status}
+                  tone={d.status === 'in_stock' ? 'accent' : 'success'}
+                />
+              }
+              testID={`admin-display-${d.code}`}
             />
           ))}
         </ListGroup>
-      ) : null}
+      )}
       <Text variant="footnote" color="textTertiary">
-        L’impression des étiquettes QR (PDF) sera ajoutée avec le nom de domaine définitif des liens universels.
+        Touchez un présentoir pour afficher son QR code, l’attribuer, le libérer ou saisir son stock
+        initial.
       </Text>
 
-      <Sheet
-        visible={!!assigning}
-        onClose={() => setAssigning(null)}
-        title={`Attribuer ${assigning?.code ?? ''}`}
-        subtitle="Choisissez la boutique qui reçoit ce présentoir.">
-        <View style={styles.chips}>
-          {(shops.data ?? []).map((shop) => (
-            <Chip key={shop.id} label={shop.name} selected={shopId === shop.id} onPress={() => setShopId(shop.id)} />
-          ))}
-        </View>
-        {(shops.data ?? []).length === 0 ? (
-          <EmptyState icon={Store} title="Aucune boutique" message="Préparez d’abord une boutique." />
-        ) : null}
-        <Button label="Attribuer" onPress={confirmAssign} disabled={!shopId} loading={assign.isPending} />
-      </Sheet>
+      <ConfirmSheet
+        visible={confirmCreate}
+        onClose={() => setConfirmCreate(false)}
+        title="Créer un présentoir ?"
+        message="Un code GH-xxx et un QR code unique seront générés. Le présentoir sera « disponible » jusqu’à son attribution."
+        icon={Plus}
+        confirmLabel="Créer"
+        loading={createDisplay.isPending}
+        error={error}
+        onConfirm={() => void create()}
+      />
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-});
+function ConfirmCreateButton({ onPress }: { onPress: () => void }) {
+  return (
+    <ListGroup>
+      <ListRow
+        icon={Plus}
+        title="Créer un présentoir"
+        subtitle="Code et QR code générés par le serveur"
+        onPress={onPress}
+        testID="admin-create-display"
+      />
+    </ListGroup>
+  );
+}

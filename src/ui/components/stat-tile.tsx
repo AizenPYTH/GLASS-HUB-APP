@@ -28,7 +28,7 @@ export function StatTile({ label, value, tone = 'default', caption }: StatTilePr
         {value}
       </Text>
       {caption ? (
-        <Text variant="footnote" color="textSecondary" numberOfLines={1}>
+        <Text variant="footnote" color="textSecondary" numberOfLines={2}>
           {caption}
         </Text>
       ) : null}

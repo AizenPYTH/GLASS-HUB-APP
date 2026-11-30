@@ -15,25 +15,27 @@ au format iPhone. **Rien n’a encore été exécuté sur un iPhone** (aucune co
 
 | Domaine | État | Détail |
 |---|---|---|
-| Socle : Expo SDK 58, TypeScript strict, lint, tests, CI | ✅ | Compilation du bundle iOS reproductible |
-| Base de données : RLS, rôles, isolation des boutiques | ✅ | 98 tests pgTAP + 4 scénarios de concurrence |
-| Connexion | ✅ | Parcours navigateur |
+| Socle : Expo SDK 58, TypeScript strict, lint, tests, CI | ✅ | Compilation du bundle iOS reproductible ; **aucune compilation native iOS exécutée** |
+| Base de données : RLS, rôles, isolation des boutiques | ✅ | 133 tests pgTAP + 4 scénarios de concurrence |
+| Design system (toasts, confirmations, squelettes, erreurs, segments, QR) | ✅ | Contrôle visuel navigateur (iPhone 15 Pro) |
+| Connexion, démarrage à froid sur un lien profond | ✅ | Parcours navigateur |
 | Invitations : acceptation **explicite** obligatoire | ✅ | Serveur + écran d’acceptation / refus |
-| Activation du propriétaire | 🟡 | Fonctionne avec un lien généré par le serveur ; **aucun e-mail n’est encore envoyé** (fonction Edge à écrire) |
+| Équipe : inviter, annuler, changer de rôle, désactiver / réactiver | ✅ | Parcours navigateur ; **l’e-mail d’invitation n’est pas envoyé** (service d’e-mails à brancher) |
+| Activation du propriétaire | 🟡 | Fonctionne avec un lien généré par le serveur ; **aucun e-mail n’est encore envoyé** |
 | Mot de passe oublié | 🟡 | Écran présent, non testé (dépend de l’envoi d’e-mails) |
-| Changement de mot de passe | 🟡 | Non testé ; réauthentification exigée après 24 h non gérée |
-| Recherche (marque / modèle → référence AI, case, stock) | ✅ | Données fournisseur réelles, compatibilités douteuses signalées |
-| Ventes (bloquées à 0, anti-doublon, ventes simultanées) | ✅ | Serveur + écran |
-| Plan du présentoir, tableau de bord | ✅ | Parcours navigateur |
-| Mouvements de stock (entrée, sortie, inventaire) | 🟡 | Serveur testé (dont concurrence), écran non testé |
-| Seuils d’alerte | 🟡 | Serveur seulement, aucun écran |
-| Commandes : panier, envoi, réception | 🟡 | Serveur testé (dont réceptions partielles / excédentaires) ; écrans non testés ; réception partielle sans écran |
-| Traitement des commandes par SNOWOLF, annulation | 🟡 | Serveur seulement, aucun écran |
-| Équipe : invitations, rôles, désactivation | 🟡 | Serveur seulement ; écran Équipe en lecture seule |
-| Administration SNOWOLF : tableau de bord, anomalies du catalogue | ✅ | Parcours navigateur |
-| Administration : boutiques, présentoirs (création, attribution, libération) | 🟡 | Serveur testé ; écrans de création non testés, libération sans écran |
-| Validation des compatibilités, saisie des prix, QR imprimable, stock initial | ⏳ | |
-| Suppression de compte (exigence Apple), liens universels https | ⏳ | Nom de domaine requis |
+| Changement de mot de passe (mot de passe actuel exigé), déconnexion de tous les appareils | ✅ / 🟡 | Changement testé en navigateur ; déconnexion globale non testée |
+| Demande de suppression de compte (exigence App Store) | ✅ | Accès coupés immédiatement, anonymisation par SNOWOLF ; suppression du compte de connexion manuelle |
+| Recherche (marque / modèle → référence AI, case, stock) | ✅ | Données fournisseur réelles, compatibilités douteuses et validées distinguées |
+| Fiche référence (292 modèles virtualisés, filtre, vente, mouvement, seuils, historique) | ✅ | Parcours navigateur |
+| Ventes (bloquées à 0, anti-doublon, ventes simultanées, quantité) | ✅ | Serveur + écran (plan et fiche) |
+| Plan du présentoir (disposition lue en base, marquée provisoire), historique filtrable | ✅ | Parcours navigateur |
+| Mouvements de stock (entrée, sortie, inventaire) et seuils d’alerte | ✅ | Serveur + écrans testés |
+| Commandes : panier, ajout libre, récapitulatif, envoi, réception totale ou partielle, annulation | ✅ | Parcours navigateur (dont réception partielle) |
+| Traitement des commandes par SNOWOLF (confirmer, expédier) | ✅ | Parcours navigateur |
+| Administration : tableau de bord, prix tracés, revue humaine des compatibilités, anomalies | ✅ | Parcours navigateur ; aucune compatibilité validée sans décision motivée |
+| Administration : présentoirs (création, QR, attribution, libération, stock initial tracé) | ✅ | Parcours navigateur ; QR provisoire en `glasshub://` |
+| Administration : demandes de suppression, journal d’activité | ✅ / 🟡 | Clôture testée ; journal affiché, non testé en détail |
+| Liens universels https, impression des étiquettes QR | ⏳ | Nom de domaine requis |
 | Projet Supabase distant | ⛔ | Voir [docs/supabase.md](docs/supabase.md) |
 
 Feuille de route détaillée : [docs/roadmap.md](docs/roadmap.md).

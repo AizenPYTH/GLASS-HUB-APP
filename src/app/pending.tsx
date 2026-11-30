@@ -1,4 +1,6 @@
-import { Store } from 'lucide-react-native';
+import { Store, UserX } from 'lucide-react-native';
+
+import { useMyDeletionRequest } from '@/features/account/api';
 
 import { useSession } from '@/features/auth/session-provider';
 import { useMyInvitations } from '@/features/invitations/api';
@@ -13,6 +15,7 @@ import { Button, EmptyState, LoadingState, Notice, Screen, ScreenHeader } from '
 export default function PendingScreen() {
   const { contextLoading, contextError, refreshContext, signOut, context } = useSession();
   const invitations = useMyInvitations(!!context);
+  const deletion = useMyDeletionRequest(!!context);
   const hasInvitations = (invitations.data?.length ?? 0) > 0;
 
   if ((contextLoading && !context) || invitations.isLoading) {
@@ -26,7 +29,13 @@ export default function PendingScreen() {
   return (
     <Screen edges={['top', 'bottom']}>
       {contextError ? <Notice tone="danger" message={toUserMessage(contextError)} /> : null}
-      {hasInvitations ? (
+      {deletion.data ? (
+        <EmptyState
+          icon={UserX}
+          title="Suppression du compte demandée"
+          message="Vos accès aux boutiques sont désactivés. SNOWOLF finalise la suppression de vos données personnelles sous 30 jours. Vous pouvez vous déconnecter."
+        />
+      ) : hasInvitations ? (
         <>
           <ScreenHeader
             title="Bienvenue"

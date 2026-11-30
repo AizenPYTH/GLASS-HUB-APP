@@ -53,6 +53,8 @@ const authMessages: Record<string, string> = {
   same_password: 'Le nouveau mot de passe doit être différent de l’ancien.',
   otp_expired: 'Ce lien a expiré. Demandez un nouvel e-mail.',
   signup_disabled: 'La création de compte se fait uniquement sur invitation.',
+  current_password_invalid: 'Mot de passe actuel incorrect.',
+  reauthentication_needed: 'Par sécurité, saisissez de nouveau votre mot de passe actuel.',
 };
 
 type ErrorLike = { message?: string; code?: string; name?: string; status?: number };

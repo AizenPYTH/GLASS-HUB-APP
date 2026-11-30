@@ -83,6 +83,26 @@ réception partielle (manquant signalé, stock + reçu uniquement), droits emplo
 Point d'attention outil : Metro sert parfois une version périmée de l'application compilée par le
 React Compiler ; redémarrer avec `npx expo start --web --clear` avant un contrôle visuel.
 
+### Étape 4 — Compte, équipe, administration SNOWOLF (terminée, parcours vérifiés)
+
+- **Équipe** (`/team`) : inviter (e-mail + rôle), invitations en attente, annulation, changement de
+  rôle, désactivation / réactivation avec confirmation ; propriétaire et soi-même non modifiables.
+  L'envoi de l'e-mail d'invitation n'est pas branché (prérequis documenté dans `docs/roadmap.md`).
+- **Compte** : changement de mot de passe exigeant le mot de passe actuel (`/change-password`),
+  déconnexion de tous les appareils, **demande de suppression de compte** (`/delete-account`, mot de
+  confirmation) ; l'écran d'attente explique la suppression en cours.
+- **SNOWOLF** : tableau de bord enrichi ; commandes (à traiter / confirmées / expédiées / closes) ;
+  prix (saisie contrôlée, incohérence achat > conseillé signalée) ; catalogue (revue humaine motivée
+  des compatibilités, traitement des anomalies) ; présentoirs (création confirmée, **QR code affiché**,
+  attribution, libération, **stock initial tracé**) ; demandes de suppression (anonymisation) ;
+  journal d'activité.
+- Nouvelle dépendance : `qrcode-generator` 2.0.4 (MIT, sans dépendance, génération locale).
+
+Vérification navigateur : 13/13 étapes (invitation, annulation, rôles, désactivation, mot de passe,
+prix, revue « à vérifier » — aucune compatibilité validée —, présentoir GH-002 créé + QR + attribution
++ stock initial 2 lignes / 3 unités, libération refusée avec stock, suppression d'un compte
+temporaire puis anonymisation, employé sans accès à l'administration). Jest 48/48.
+
 ## Reprendre le travail
 
 ```bash
