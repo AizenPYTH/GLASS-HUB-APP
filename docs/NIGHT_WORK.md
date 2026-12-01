@@ -144,25 +144,48 @@ Commits de la nuit : `10d3d60` (serveur), `9550b32` (design system + écrans bou
 (équipe, compte, administration), `9809264` (e2e versionnés, accessibilité, docs), `bec6b88`
 (correctif secrets).
 
+## Consolidation du 1er décembre (avant le premier essai sur iPhone)
+
+1. **Déconnexion de tous les appareils** : révocation effective côté serveur (pré-requête PostgREST
+   `guard.check_request`, refus immédiat `GH_SESSION_REVOKED`) ; « Se déconnecter » ne ferme plus que
+   l'appareil courant (le client Supabase était global par défaut) ; l'appareil révoqué est déconnecté
+   avec un message, y compris au démarrage à froid. Vérifié : 3 sessions, refus immédiat (HTTP 401).
+2. **Informations fournisseur** : chiffres et détails du catalogue retirés de la documentation ; les
+   19 noms commerciaux des tests remplacés par des noms fictifs ; scripts e2e pilotés par la base
+   locale ; 0 nom de modèle du fichier fournisseur dans le contenu suivi. Historique non réécrit,
+   catalogue original inchangé.
+3. **Suppression de compte** : deuxième étape SNOWOLF `admin_delete_auth_account` (confirmation
+   `SUPPRIMER` côté serveur, comptes SNOWOLF protégés, accès actifs refusés) ; historique immuable
+   compatible (seule l'anonymisation passe) ; demande conservée sans donnée personnelle ; journal
+   `account.auth_deleted`. Vérifié de bout en bout, appareil du compte supprimé déconnecté.
+4. **Tests par clics** versionnés : `e2e/navigation.cjs` (21 contrôles).
+5. **Audit npm** : 22 « modérées », 3 causes racines (`minimatch`, `glob`, `uuid`) dans des outils de
+   build/test, non atteintes par l'application ; aucune correction sans risque — aucune mise à jour
+   faite (`docs/audit-dependances.md`).
+6. **Procédure Windows + EAS cloud** : `docs/installation-iphone-windows.md` ; chargeur de catalogue
+   sans `psql` (`npm run catalog:load`).
+7. Documents : `docs/LIVRAISON.md`, ADR 0010, README, feuille de route.
+
+Résultats (base reconstruite depuis zéro, catalogue chargé par `catalog:load`) : pgTAP **165/165**,
+concurrence 4/4, analyse SQL sans erreur, Jest **50/50**, TypeScript/ESLint propres, sondes **45/45**,
+activation 8/8, boutique 13/13, équipe/SNOWOLF **15/15**, par clics **21/21**, export iOS réussi.
+
 ## Problèmes restants (connus, non masqués)
 
 1. **Aucun e-mail n'est envoyé** (invitations, activation, mot de passe oublié) : SMTP + fonction Edge
-   à brancher ; en local, les liens sont générés par le serveur.
-2. **Liens universels / domaine** : QR en `glasshub://` provisoire ; impression définitive à faire
-   après le choix du domaine.
-3. **Pas de compilation native iOS ni d'essai sur iPhone réel** (caméra, haptique, trousseau, VoiceOver
-   réel, petits écrans physiques).
-4. Déconnexion de tous les appareils et mot de passe oublié : non testés de bout en bout.
-5. Suppression du compte d'authentification après anonymisation : manuelle (console Supabase).
-6. Plan physique du présentoir et prix réels : à fournir (écrans prêts).
-7. Projet Supabase distant non utilisé (facturation à régulariser, aucune réactivation faite).
+   à brancher ; en local, les liens sont générés par le serveur. Mot de passe oublié non testé.
+2. **Liens universels / domaine** : QR en `glasshub://` provisoire.
+3. **Pas encore d'essai sur iPhone réel** : procédure prête, jamais exécutée ; connexion `http` vers
+   le PC à confirmer.
+4. Transfert de propriété d'une boutique à écrire (avant de supprimer le compte d'un propriétaire).
+5. Plan physique du présentoir et prix réels : à fournir (écrans prêts).
+6. Projet Supabase distant non utilisé (facturation à régulariser, aucune réactivation faite).
 
 ## Prochaine tâche précise
 
-Brancher l'envoi des e-mails d'invitation dans une fonction Edge (`supabase/functions/invite`) appelant
-`auth.admin.inviteUserByEmail` avec la clé secrète côté serveur uniquement, déclenchée après
-`invite_shop_member` / `admin_create_shop` — **après** décision sur le fournisseur SMTP (prérequis
-utilisateur). En parallèle possible : compilation native iOS via EAS (compte Apple requis).
+Exécuter `docs/installation-iphone-windows.md` sur le PC Windows et l'iPhone (compte Expo et accès
+Apple Developer requis), consigner les écarts constatés (caméra, réseau local, VoiceOver), puis les
+corriger. Ensuite seulement : e-mails (après choix du SMTP) et transfert de propriété.
 
 ## Reprendre le travail
 
@@ -171,7 +194,7 @@ git checkout claude/eloquent-planck-4lxarp && git pull
 ```
 
 ```bash
-npm install && npm run db:start
+npm install && npm run db:start && npm run catalog:load
 ```
 
 ```bash

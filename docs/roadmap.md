@@ -12,7 +12,7 @@
 | 4 · Équipe | Écrans d’invitation, rôles, désactivation ✅ · fonction Edge d’envoi d’e-mails ⏳ | 🟡 e-mails à brancher |
 | 5 · Commandes | Panier, récapitulatif, réception partielle, traitement SNOWOLF (confirmation, expédition, annulation) | ✅ local |
 | 6 · Administration | Revue humaine des compatibilités, prix tracés, QR à l’écran, stock initial tracé ✅ · étiquettes QR imprimables (PDF) ⏳ | 🟡 domaine à fixer |
-| 7 · Publication | Demande de suppression de compte ✅ · finitions, Sentry, fiche App Store, compilation native ⏳ | 🟡 |
+| 7 · Publication | Suppression de compte complète ✅ · révocation des sessions ✅ · premier essai iPhone (EAS, depuis Windows) ⏳ · finitions, Sentry, fiche App Store ⏳ | 🟡 |
 | 8 · Évolutions | Android, notifications, mode hors-ligne, inventaire guidé, statistiques | ⏳ |
 
 ## Prérequis à lever (hors code)
@@ -27,9 +27,8 @@
    SNOWOLF ; aucun prix n’est inventé, « Prix à définir » est affiché tant qu’il manque).
 7. **Plan physique du présentoir** : nombre de colonnes et ordre réel des cases (la disposition
    actuelle, 4 colonnes, est marquée « provisoire » en base et se modifie sans changer l’application).
-8. **Suppression définitive des comptes de connexion** : l’application anonymise le profil ; la
-   suppression du compte d’authentification se fait dans la console Supabase (action irréversible,
-   volontairement non automatisée) — à intégrer à une fonction Edge sécurisée si souhaité.
+8. **Transfert de propriété d’une boutique** : à prévoir avant de supprimer le compte d’un
+   propriétaire (la suppression effective est en place, voir ADR 0010).
 
 ## Branchements préparés côté code (sans service externe engagé)
 

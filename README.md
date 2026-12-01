@@ -6,6 +6,9 @@ les ventes et se réapprovisionner auprès de SNOWOLF. L’administration SNOWOL
 (accès réservé).
 
 > iPhone d’abord (App Store), Android ensuite — un seul code (Expo / React Native / TypeScript).
+>
+> **Premier essai sur iPhone depuis Windows** : [docs/installation-iphone-windows.md](docs/installation-iphone-windows.md) ·
+> **État de livraison** : [docs/LIVRAISON.md](docs/LIVRAISON.md)
 
 ## État d’avancement (réel)
 
@@ -16,15 +19,16 @@ au format iPhone. **Rien n’a encore été exécuté sur un iPhone** (aucune co
 | Domaine | État | Détail |
 |---|---|---|
 | Socle : Expo SDK 58, TypeScript strict, lint, tests, CI | ✅ | Compilation du bundle iOS reproductible ; **aucune compilation native iOS exécutée** |
-| Base de données : RLS, rôles, isolation des boutiques | ✅ | 133 tests pgTAP + 4 scénarios de concurrence |
+| Base de données : RLS, rôles, isolation des boutiques | ✅ | 165 tests pgTAP + 4 scénarios de concurrence |
 | Design system (toasts, confirmations, squelettes, erreurs, segments, QR) | ✅ | Contrôle visuel navigateur (iPhone 15 Pro) |
 | Connexion, démarrage à froid sur un lien profond | ✅ | Parcours navigateur |
 | Invitations : acceptation **explicite** obligatoire | ✅ | Serveur + écran d’acceptation / refus |
 | Équipe : inviter, annuler, changer de rôle, désactiver / réactiver | ✅ | Parcours navigateur ; **l’e-mail d’invitation n’est pas envoyé** (service d’e-mails à brancher) |
 | Activation du propriétaire | 🟡 | Fonctionne avec un lien généré par le serveur ; **aucun e-mail n’est encore envoyé** |
 | Mot de passe oublié | 🟡 | Écran présent, non testé (dépend de l’envoi d’e-mails) |
-| Changement de mot de passe (mot de passe actuel exigé), déconnexion de tous les appareils | ✅ / 🟡 | Changement testé en navigateur ; déconnexion globale non testée |
-| Demande de suppression de compte (exigence App Store) | ✅ | Accès coupés immédiatement, anonymisation par SNOWOLF ; suppression du compte de connexion manuelle |
+| Changement de mot de passe (mot de passe actuel exigé) | ✅ | Parcours navigateur |
+| Déconnexion : simple (cet appareil seulement) et de tous les appareils (sessions **révoquées côté serveur**, refus immédiat) | ✅ | pgTAP + parcours navigateur à plusieurs sessions |
+| Suppression de compte (exigence App Store) : demande dans l’app, anonymisation puis suppression effective du compte de connexion par SNOWOLF | ✅ | pgTAP + parcours navigateur (l’appareil du compte supprimé est déconnecté immédiatement) |
 | Recherche (marque / modèle → référence AI, case, stock) | ✅ | Données fournisseur réelles, compatibilités douteuses et validées distinguées |
 | Fiche référence (liste virtualisée des modèles compatibles, filtre, vente, mouvement, seuils, historique) | ✅ | Parcours navigateur |
 | Ventes (bloquées à 0, anti-doublon, ventes simultanées, quantité) | ✅ | Serveur + écran (plan et fiche) |
@@ -34,7 +38,7 @@ au format iPhone. **Rien n’a encore été exécuté sur un iPhone** (aucune co
 | Traitement des commandes par SNOWOLF (confirmer, expédier) | ✅ | Parcours navigateur |
 | Administration : tableau de bord, prix tracés, revue humaine des compatibilités, anomalies | ✅ | Parcours navigateur ; aucune compatibilité validée sans décision motivée |
 | Administration : présentoirs (création, QR, attribution, libération, stock initial tracé) | ✅ | Parcours navigateur ; QR provisoire en `glasshub://` |
-| Administration : demandes de suppression, journal d’activité | ✅ / 🟡 | Clôture testée ; journal affiché, non testé en détail |
+| Administration : demandes de suppression (deux étapes), journal d’activité | ✅ | Suppression testée de bout en bout ; journal atteint et affiché (parcours par clics) |
 | Liens universels https, impression des étiquettes QR | ⏳ | Nom de domaine requis |
 | Projet Supabase distant | ⛔ | Voir [docs/supabase.md](docs/supabase.md) |
 
@@ -79,6 +83,7 @@ Importer le catalogue fournisseur (le fichier Excel n’est jamais versionné) :
 | `npm run db:types` | Régénère les types TypeScript de la base |
 | `node e2e/*.cjs …` | Parcours navigateur et sondes de sécurité sur la pile locale (voir [e2e/README.md](e2e/README.md)) |
 | `npm run catalog:import -- <fichier.xlsx>` | Analyse le catalogue fournisseur et prépare l’import |
+| `npm run catalog:load` | Charge le catalogue préparé dans la base locale (sans `psql`, compatible Windows) |
 
 ## Organisation
 

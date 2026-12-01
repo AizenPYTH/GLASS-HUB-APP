@@ -24,6 +24,12 @@ Produit dans `.data/catalog/` : `import.sql`, `rapport.md`, `anomalies.csv` (pou
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f .data/catalog/import.sql
 ```
 
+Sans `psql` (Windows notamment), sur la base locale démarrée :
+
+```bash
+npm run catalog:load
+```
+
 Le script est transactionnel. Un même fichier (empreinte SHA-256) ne peut être importé qu’une fois ;
 un nouveau fichier met à jour le catalogue sans écraser les décisions de validation déjà prises.
 

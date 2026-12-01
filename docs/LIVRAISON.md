@@ -1,0 +1,64 @@
+# Livraison — GlassHub Pro (préparation du premier essai sur iPhone)
+
+Branche : `claude/eloquent-planck-4lxarp` · aucune mise en production · aucun projet Supabase distant
+utilisé · aucun coût engagé.
+
+## Fonctionnalités terminées (testées sur base locale)
+
+- **Accès et sécurité** : connexion, lien profond au démarrage à froid, invitations à acceptation
+  explicite, trois rôles, isolation des boutiques, déconnexion de l’appareil ou de **tous les appareils
+  avec révocation immédiate côté serveur**.
+- **Boutique** : recherche (marque / modèle → référence AI, case, stock), fiche référence, ventes
+  (bloquées à zéro, sans doublon, avec quantité), plan du présentoir, liste et historique du stock,
+  mouvements tracés, seuils d’alerte.
+- **Commandes** : panier, récapitulatif, envoi, suivi, réception totale ou partielle, annulation ;
+  confirmation et expédition par SNOWOLF.
+- **Équipe et compte** : invitation, rôles, désactivation ; changement de mot de passe (actuel exigé) ;
+  **suppression de compte complète** (demande dans l’app, anonymisation puis suppression effective du
+  compte de connexion par SNOWOLF, historique conservé sans nom).
+- **SNOWOLF** : tableau de bord, prix tracés, revue humaine du catalogue, présentoirs (QR code,
+  attribution, libération, stock initial), suppressions de compte, journal d’activité.
+
+## Fonctionnalités encore incomplètes
+
+| Élément | Ce qui manque |
+|---|---|
+| E-mails (invitation, activation, mot de passe oublié) | Service SMTP + fonction Edge ; mot de passe oublié jamais testé |
+| Liens universels https, étiquettes QR imprimables | Nom de domaine |
+| Transfert de propriété d’une boutique | Fonction à écrire (nécessaire avant de supprimer un propriétaire) |
+| Essai sur iPhone réel | Procédure prête ([installation-iphone-windows.md](installation-iphone-windows.md)), jamais exécutée |
+| Projet Supabase en ligne | Facturation à régulariser ; aucune réactivation faite |
+
+## Tests (base reconstruite depuis zéro)
+
+| Vérification | Résultat |
+|---|---|
+| pgTAP (sécurité, F1–F6, parcours SNOWOLF/compte, sessions/suppression) | 165/165 |
+| Concurrence (4 scénarios) · analyse statique SQL | 4/4 · sans erreur |
+| Jest · TypeScript · ESLint | 50/50 · 0 erreur · 0 avertissement |
+| Sondes de sécurité via l’API réelle | 45/45 |
+| Parcours navigateur : activation · boutique · équipe/SNOWOLF · par clics | 8/8 · 13/13 · 15/15 · 21/21 |
+| Export du bundle iOS | réussi |
+| Compilation native et essai sur iPhone | non exécutés |
+
+## Secrets et données fournisseur
+
+- gitleaks sur tout l’historique : aucune fuite ; `.gitleaksignore` ne couvre que 4 valeurs de test
+  fictives identifiées (voir l’ADR et le journal) ; aucune clé Supabase, Expo, Apple ou GitHub réelle.
+- Dépôt public : ni fichier Excel, ni lignes brutes, ni rapport d’anomalies, ni chiffres du catalogue,
+  ni noms de modèles issus du fichier fournisseur (0 sur 1 161) ; historique Git non réécrit.
+
+## Limites connues
+
+1. Essai sur iPhone réel non fait : caméra, vibrations, trousseau, VoiceOver réel et petits écrans
+   restent à vérifier.
+2. Connexion `http` de l’iPhone vers le PC (réseau local) : autorisée en principe pour une
+   compilation de développement, à confirmer au premier essai.
+3. Vulnérabilités `npm audit` : 22 « modérées », toutes dans des outils de build/test, non atteintes
+   par l’application ; aucune correction sans risque disponible ([audit-dependances.md](audit-dependances.md)).
+4. Disposition du présentoir provisoire (4 colonnes) et aucun prix réel saisi.
+
+## Installer et tester sur iPhone
+
+Procédure complète, depuis Windows avec compilation EAS dans le cloud :
+[installation-iphone-windows.md](installation-iphone-windows.md).

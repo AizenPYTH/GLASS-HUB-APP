@@ -9,7 +9,7 @@ retour haptique, le trousseau iOS et les liens universels ne sont pas couverts.
 
 ## Prérequis
 
-1. Pile locale démarrée : `npm run db:start`, catalogue importé, données de démonstration créées
+1. Pile locale démarrée : `npm run db:start`, catalogue importé (`npm run catalog:load`), données de démonstration créées
    (`scripts/dev/create-demo-data.ts`, mot de passe de démonstration dans un fichier local hors dépôt).
 2. Application web servie : `npx expo start --web --clear` (le `--clear` évite qu'un bundle périmé
    compilé par le React Compiler soit servi).
@@ -37,6 +37,10 @@ node e2e/shop-flows.cjs /tmp/captures .data/demo-password.txt
 node e2e/team-admin-flows.cjs /tmp/captures .data/demo-password.txt "$SECRET_KEY"
 ```
 
+```bash
+node e2e/navigation.cjs /tmp/captures .data/demo-password.txt "$PUBLISHABLE_KEY"
+```
+
 Chaque script affiche `OK` / `ÉCHEC` par étape et se termine en erreur si une étape échoue.
 
 | Script | Ce qui est vérifié |
@@ -44,7 +48,11 @@ Chaque script affiche `OK` / `ÉCHEC` par étape et se termine en erreur si une 
 | `activation.cjs` | Activation d'un propriétaire, invitation **acceptée explicitement** (F1), refus d'une invitation |
 | `security-probes.cjs` | 45 tentatives interdites (anonyme, employé, responsable, autre boutique, fonctions SNOWOLF) |
 | `shop-flows.cjs` | Accueil, recherche, vente depuis le plan, mouvement, seuils, commande, traitement SNOWOLF, réception partielle, droits employé, cohérence du registre |
-| `team-admin-flows.cjs` | Équipe, mot de passe, prix, revue « à vérifier », présentoir (QR, stock initial), suppression d'un compte temporaire |
+| `team-admin-flows.cjs` | Équipe, mot de passe, prix, revue « à vérifier », présentoir (QR, stock initial), suppression d'un compte temporaire en deux étapes (anonymisation, puis suppression effective : l'appareil du compte est déconnecté immédiatement) |
+| `navigation.cjs` | Chaque écran atteint **uniquement par des clics** pour les trois profils ; « Se déconnecter » ne ferme que l'appareil courant ; « Déconnecter tous mes appareils » fait refuser immédiatement les autres sessions par le serveur |
+
+Les modèles recherchés par ces scripts sont lus dans la base locale : aucun nom du catalogue
+fournisseur n'est écrit dans le dépôt.
 
 Les scripts modifient la base **locale** (ventes, commandes, présentoirs de test) : recréez-la avec
 `npm run db:reset` puis l'import du catalogue et les données de démonstration pour repartir de zéro.
