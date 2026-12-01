@@ -58,6 +58,12 @@ utilisé · aucun coût engagé.
    par l’application ; aucune correction sans risque disponible ([audit-dependances.md](audit-dependances.md)).
 4. Disposition du présentoir provisoire (4 colonnes) et aucun prix réel saisi.
 
+## TestFlight
+
+Configuration iOS vérifiée (projet natif généré, manifeste de confidentialité, autorisations,
+chiffrement) et profils EAS prêts ; procédure : [testflight.md](testflight.md). Aucun build n’a encore
+été lancé (il nécessite la connexion à votre compte Expo et Apple).
+
 ## Installer et tester sur iPhone
 
 Procédure complète, depuis Windows avec compilation EAS dans le cloud :

@@ -1,0 +1,109 @@
+# Première version TestFlight — depuis un PC Windows
+
+Objectif : compiler GlassHub Pro dans le cloud (EAS Build) et l’envoyer dans App Store Connect pour
+**TestFlight (testeurs internes)**. Rien n’est publié sur l’App Store public : aucune demande de
+vérification (« Soumettre pour vérification ») ne doit être faite.
+
+## Ce qui a été vérifié dans le dépôt
+
+| Élément | État |
+|---|---|
+| Fiche App Store Connect `com.snowolf.glasshubpro` | Accessible par les clés App Store Connect du compte Expo connecté (aucun build encore) |
+| Bundle ID dans `app.json` | `com.snowolf.glasshubpro` (inchangé) |
+| Projet iOS généré (`expo prebuild`) | Sans erreur ; iPhone uniquement ; iOS 16.4 minimum ; version 0.1.0 |
+| Chiffrement | Standard uniquement (`ITSAppUsesNonExemptEncryption = NO`) : pas de démarche d’export |
+| Autorisations | Caméra (scan du QR, texte en français) ; plus de déclaration Face ID (non utilisée) ; l’accès au réseau local du module de développement est retiré des builds de production |
+| Manifeste de confidentialité | Généré (`PrivacyInfo.xcprivacy`) : usages d’API justifiés, aucun suivi publicitaire |
+| Langue | Application déclarée en français (menus système en français) |
+| Icône | 1024 × 1024, sans transparence |
+| Versions des dépendances | Les 24 modules suivis par le SDK Expo 58 sont aux versions attendues |
+| Code | TypeScript, ESLint, 55 tests unitaires, export du bundle iOS de production : OK |
+| Compilation native iOS | **Non exécutée ici** (elle a lieu sur EAS) |
+
+## Le serveur : à savoir avant de compiler
+
+Un build TestFlight **embarque définitivement** l’adresse du serveur. Aucun projet Supabase en
+ligne n’existe pour l’instant ; un contrôle exécuté sur EAS (`scripts/build/check-build-env.cjs`)
+bloque donc le profil `production` tant qu’aucun serveur https n’est configuré, et refuse toujours
+une clé secrète.
+
+| Profil EAS | Usage | Résultat dans TestFlight |
+|---|---|---|
+| `testflight-sans-serveur` | Valider toute la chaîne **maintenant** : signature, envoi, traitement Apple, installation | L’application s’ouvre sur l’écran « Configuration requise » : elle n’est pas utilisable |
+| `production` | Version utilisable, quand un serveur https existera | Application complète |
+
+## Étapes (PowerShell, dans le dossier du projet)
+
+Coût : la compilation EAS est gratuite dans la limite du quota mensuel de l’offre gratuite
+d’Expo — vérifiez sur expo.dev (Billing) qu’aucun forfait payant n’est activé. TestFlight est
+gratuit.
+
+1. Mettre à jour la branche :
+
+```powershell
+git pull
+```
+
+2. Se connecter à Expo :
+
+```powershell
+npx eas-cli@latest login
+```
+
+3. Créer le projet EAS (ajoute `owner` et `extra.eas.projectId` à `app.json`, valeurs non secrètes) :
+
+```powershell
+npx eas-cli@latest init
+```
+
+```powershell
+git add app.json
+```
+
+```powershell
+git commit -m "chore(eas): lie le projet à EAS"
+```
+
+```powershell
+git push
+```
+
+4. Compiler puis envoyer vers App Store Connect (validation de la chaîne, sans serveur) :
+
+```powershell
+npx eas-cli@latest build --platform ios --profile testflight-sans-serveur --auto-submit-with-profile production
+```
+
+Pendant la commande : connectez-vous au compte Apple Developer (double authentification),
+acceptez la création du **certificat de distribution** et du **profil de provisionnement App
+Store**, puis, pour l’envoi, choisissez l’app « GlassHub Pro » existante dans App Store Connect.
+
+5. Plus tard, pour une version **utilisable**, une fois un serveur https disponible (clé
+   **publique** uniquement) :
+
+```powershell
+npx eas-cli@latest env:create --environment production --name EXPO_PUBLIC_SUPABASE_URL --value "https://<projet>.supabase.co" --visibility plaintext
+```
+
+```powershell
+npx eas-cli@latest env:create --environment production --name EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY --value "<clé publique>" --visibility plaintext
+```
+
+```powershell
+npx eas-cli@latest build --platform ios --profile production --auto-submit
+```
+
+## Dans App Store Connect (TestFlight interne uniquement)
+
+1. Attendre la fin du traitement du build par Apple (de quelques minutes à une heure).
+2. Onglet **TestFlight** → **Tests internes** → créer un groupe → ajouter les testeurs (membres de
+   l’équipe App Store Connect).
+3. Les testeurs installent l’app **TestFlight** sur leur iPhone et acceptent l’invitation.
+4. Ne pas utiliser « Tests externes » (vérification Apple requise) ni « Soumettre pour
+   vérification » (publication App Store).
+
+## Après ce premier build
+
+Une fois le projet relié à EAS (étape 3), le dépôt GitHub connecté au projet (expo.dev → projet →
+Settings → GitHub) et les certificats créés (étape 4), les compilations suivantes peuvent être
+lancées depuis l’intégration Expo, avec votre accord pour chacune.

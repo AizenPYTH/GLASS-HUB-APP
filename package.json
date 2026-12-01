@@ -20,7 +20,8 @@
     "db:test:concurrency": "bash scripts/db/concurrency-tests.sh",
     "db:types": "supabase gen types typescript --local --schema public > src/lib/supabase/database.types.ts",
     "catalog:import": "tsx scripts/catalog/import-supplier-xlsx.ts",
-    "catalog:load": "node scripts/dev/load-catalog.mjs"
+    "catalog:load": "node scripts/dev/load-catalog.mjs",
+    "eas-build-pre-install": "node scripts/build/check-build-env.cjs"
   },
   "dependencies": {
     "@expo-google-fonts/inter": "^0.4.2",

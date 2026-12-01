@@ -170,6 +170,19 @@ Résultats (base reconstruite depuis zéro, catalogue chargé par `catalog:load`
 concurrence 4/4, analyse SQL sans erreur, Jest **50/50**, TypeScript/ESLint propres, sondes **45/45**,
 activation 8/8, boutique 13/13, équipe/SNOWOLF **15/15**, par clics **21/21**, export iOS réussi.
 
+## Préparation TestFlight (1er décembre)
+
+- Fiche App Store Connect `com.snowolf.glasshubpro` accessible depuis le compte Expo connecté.
+- `app.json` : déclaration Face ID inexacte retirée, manifeste de confidentialité, application en
+  français ; Bundle ID inchangé. Projet iOS généré et contrôlé (`expo prebuild` dans une copie).
+- `eas.json` : profil `production` en distribution App Store, numéro de build automatique ; profil
+  `testflight-sans-serveur` pour valider la chaîne sans serveur en ligne.
+- Contrôle de compilation `scripts/build/check-build-env.cjs` (hook `eas-build-pre-install`) : refuse
+  toute clé secrète dans une variable publique ; exige un serveur https hors réseau local pour les
+  builds App Store (6 tests).
+- Aucun build lancé : le projet EAS n’existe pas encore (création par `eas init` depuis votre
+  compte) ; procédure dans `docs/testflight.md`.
+
 ## Problèmes restants (connus, non masqués)
 
 1. **Aucun e-mail n'est envoyé** (invitations, activation, mot de passe oublié) : SMTP + fonction Edge

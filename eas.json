@@ -14,8 +14,15 @@
       "environment": "preview"
     },
     "production": {
+      "distribution": "store",
       "autoIncrement": true,
       "environment": "production"
+    },
+    "testflight-sans-serveur": {
+      "extends": "production",
+      "env": {
+        "GLASSHUB_ALLOW_UNCONFIGURED_BACKEND": "1"
+      }
     }
   },
   "submit": {

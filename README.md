@@ -8,7 +8,8 @@ les ventes et se réapprovisionner auprès de SNOWOLF. L’administration SNOWOL
 > iPhone d’abord (App Store), Android ensuite — un seul code (Expo / React Native / TypeScript).
 >
 > **Premier essai sur iPhone depuis Windows** : [docs/installation-iphone-windows.md](docs/installation-iphone-windows.md) ·
-> **État de livraison** : [docs/LIVRAISON.md](docs/LIVRAISON.md)
+> **État de livraison** : [docs/LIVRAISON.md](docs/LIVRAISON.md) ·
+> **Première version TestFlight** : [docs/testflight.md](docs/testflight.md)
 
 ## État d’avancement (réel)
 
