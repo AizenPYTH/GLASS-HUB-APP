@@ -10,7 +10,7 @@
 
 create type public.product_status as enum ('active', 'cancelled', 'unnumbered');
 comment on type public.product_status is
-  'active ; cancelled = référence annulée par le fournisseur ; unnumbered = sans numéro AI (ex. iPhone 17 Air).';
+  'active ; cancelled = référence annulée par le fournisseur ; unnumbered = sans numéro AI (case physique à confirmer).';
 
 create type public.compatibility_status as enum ('supplier', 'flagged', 'validated', 'rejected');
 comment on type public.compatibility_status is

@@ -258,7 +258,7 @@ export function analyzeCatalog(workbook: ParsedWorkbook): CatalogAnalysis {
       type: 'color_marking_red',
       severity: 'info',
       title: `${redRows.length} ligne(s) marquée(s) en rouge par le fournisseur (signification à confirmer)`,
-      details: 'Le titre du fichier demande de prêter attention aux marquages rouges.',
+      details: 'Signification des marquages rouges à confirmer avec le fournisseur.',
       rows: redRows,
       productCodes: [],
     });

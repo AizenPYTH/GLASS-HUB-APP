@@ -90,23 +90,23 @@ describe('analyzeCatalog', () => {
 
 describe('alias de recherche', () => {
   it('permet de trouver un modèle Samsung abrégé', () => {
-    const keys = buildSearchText('SAM A12印度版', 'Samsung').split(' ');
-    expect(keys).toEqual(expect.arrayContaining(['SAMA12印度版', 'A12', 'GALAXYA12', 'SAMSUNGA12']));
+    const keys = buildSearchText('SAM X12印度版', 'Samsung').split(' ');
+    expect(keys).toEqual(expect.arrayContaining(['SAMX12印度版', 'X12', 'GALAXYX12', 'SAMSUNGX12']));
   });
 
   it('traduit les noms chinois courants pour la recherche', () => {
-    const keys = buildSearchText('红米NOTE9', 'Redmi').split(' ');
-    expect(keys).toEqual(expect.arrayContaining(['红米NOTE9', 'REDMINOTE9', 'NOTE9']));
+    const keys = buildSearchText('红米NOTE0', 'Redmi').split(' ');
+    expect(keys).toEqual(expect.arrayContaining(['红米NOTE0', 'REDMINOTE0', 'NOTE0']));
   });
 
   it('retire le préfixe de marque pour les saisies courtes', () => {
-    expect(buildSearchText('VIVO Z5', 'vivo').split(' ')).toContain('Z5');
+    expect(buildSearchText('VIVO Q9', 'vivo').split(' ')).toContain('Q9');
   });
 
   it('extrait la variante régionale', () => {
-    expect(extractRegionVariant('K10 5G国际版')).toBe('International');
-    expect(extractRegionVariant('K10 5G国内版')).toBe('Chine');
-    expect(extractRegionVariant('SAM A02S(欧版)')).toBe('Europe');
-    expect(extractRegionVariant('SAM A12')).toBeNull();
+    expect(extractRegionVariant('TEST10 5G国际版')).toBe('International');
+    expect(extractRegionVariant('TEST10 5G国内版')).toBe('Chine');
+    expect(extractRegionVariant('SAM X02S(欧版)')).toBe('Europe');
+    expect(extractRegionVariant('SAM X12')).toBeNull();
   });
 });

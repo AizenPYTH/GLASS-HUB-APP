@@ -22,7 +22,7 @@
    plusieurs messageries bloquent les liens `glasshub://`).
 3. **Service d’envoi d’e-mails** (SMTP professionnel) et adresse d’expédition.
 4. **Identifiant d’app Apple** (`com.snowolf.glasshubpro` proposé — définitif après la 1re soumission).
-5. **Fournisseur** : réponses sur les 13 points bloquants du catalogue.
+5. **Fournisseur** : réponses aux points bloquants listés dans le rapport local du catalogue.
 6. **Prix** : prix d’achat HT et prix de vente conseillé par référence (écran de saisie prêt côté
    SNOWOLF ; aucun prix n’est inventé, « Prix à définir » est affiché tant qu’il manque).
 7. **Plan physique du présentoir** : nombre de colonnes et ordre réel des cases (la disposition

@@ -1,8 +1,8 @@
 import { compactSearchKey } from '../../../src/features/catalog/search-key';
 
 /**
- * Aides à la recherche UNIQUEMENT : ces alias permettent de retrouver « SAM A12 » en tapant
- * « Galaxy A12 » ou « 红米NOTE9 » en tapant « Redmi Note 9 ». Ils ne modifient ni le nom
+ * Aides à la recherche UNIQUEMENT : ces alias permettent de retrouver « SAM X12 » en tapant
+ * « Galaxy X12 » ou « 红米NOTE0 » en tapant « Redmi Note 0 » (exemples fictifs). Ils ne modifient ni le nom
  * fournisseur affiché ni les compatibilités.
  */
 
@@ -98,14 +98,14 @@ export function buildSearchText(supplierName: string, brandName: string | null):
       if (pattern.test(core)) {
         const rest = core.replace(pattern, '');
         for (const expansion of expansions) cores.add(`${expansion}${rest}`);
-        // iPhone : « IP 6G » → « IPHONE6 » (G = génération).
+        // iPhone : « IP 9G » → « IPHONE9 » (G = génération ; exemple fictif).
         if (expansions.includes('IPHONE') && /^[0-9]+G$/.test(rest)) cores.add(`IPHONE${rest.slice(0, -1)}`);
       }
     }
   }
 
   const brandWords = brandName ? (BRAND_WORDS[brandName] ?? [compactSearchKey(brandName)]) : [];
-  // Nom sans le préfixe de marque (« VIVOZ5 » → « Z5 ») pour qu'une saisie courte trouve le modèle exact.
+  // Nom sans le préfixe de marque (« VIVOQ9 » → « Q9 », exemple fictif) pour qu'une saisie courte trouve le modèle exact.
   for (const core of [...cores]) {
     for (const word of brandWords) {
       if (core.startsWith(word) && core.length > word.length + 1) cores.add(core.slice(word.length));

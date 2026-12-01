@@ -26,7 +26,7 @@ au format iPhone. **Rien n’a encore été exécuté sur un iPhone** (aucune co
 | Changement de mot de passe (mot de passe actuel exigé), déconnexion de tous les appareils | ✅ / 🟡 | Changement testé en navigateur ; déconnexion globale non testée |
 | Demande de suppression de compte (exigence App Store) | ✅ | Accès coupés immédiatement, anonymisation par SNOWOLF ; suppression du compte de connexion manuelle |
 | Recherche (marque / modèle → référence AI, case, stock) | ✅ | Données fournisseur réelles, compatibilités douteuses et validées distinguées |
-| Fiche référence (292 modèles virtualisés, filtre, vente, mouvement, seuils, historique) | ✅ | Parcours navigateur |
+| Fiche référence (liste virtualisée des modèles compatibles, filtre, vente, mouvement, seuils, historique) | ✅ | Parcours navigateur |
 | Ventes (bloquées à 0, anti-doublon, ventes simultanées, quantité) | ✅ | Serveur + écran (plan et fiche) |
 | Plan du présentoir (disposition lue en base, marquée provisoire), historique filtrable | ✅ | Parcours navigateur |
 | Mouvements de stock (entrée, sortie, inventaire) et seuils d’alerte | ✅ | Serveur + écrans testés |

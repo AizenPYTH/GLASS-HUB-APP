@@ -60,7 +60,7 @@ l'historique est vide), `DataRow`, `SearchField` (focus visible). Tons fonctionn
 - **Recherche** : saisie différée (moins de requêtes), suggestions d'exemples réellement présentes
   dans le catalogue, nombre de résultats, compatibilités douteuses en orange avec leur motif,
   compatibilités validées par SNOWOLF signalées, nom fournisseur d'origine affiché si différent.
-- **Fiche référence** : liste des modèles compatibles virtualisée (292 pour AI-16), filtre, segment
+- **Fiche référence** : liste des modèles compatibles virtualisée (plusieurs centaines pour une référence), filtre, segment
   « À vérifier », vente avec quantité et « stock après », mouvement (entrée/sortie/inventaire avec
   motif), seuils d'alerte, derniers mouvements, prix HT et conseillé (jamais inventés).
 - **Stock** : Plan / Liste / Historique ; le plan lit sa disposition en base (4 colonnes, marquée

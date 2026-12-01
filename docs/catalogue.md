@@ -37,14 +37,12 @@ un nouveau fichier met à jour le catalogue sans écraser les décisions de vali
 | Alias de recherche | SAM → Samsung Galaxy, 红米 → Redmi… | Servent uniquement à la recherche |
 | Même modèle écrit différemment | comparaison sans espaces ni ponctuation | Regroupement signalé (« écrit de plusieurs façons ») |
 
-## Résultat de l’analyse du fichier fournisseur actuel
+## Résultat de l’analyse du fichier fournisseur
 
-- 1 474 lignes conservées, 1 392 lignes de modèles, 1 368 modèles, 1 380 compatibilités.
-- 73 références AI avec modèles + 1 sans numéro (iPhone 17 Air) ; AI-41, AI-47, AI-48 annulées.
-- **42 compatibilités signalées « à vérifier »**, 0 validée automatiquement.
-- **13 points bloquants** à confirmer avec le fournisseur : 12 modèles rattachés à deux références,
-  1 référence sans numéro ni case.
-- Points à confirmer : plage annoncée dans le titre du fichier, 3 libellés de marque ambigus,
-  signification des marquages rouges et jaunes, contenu des cases 41/47/48.
+Les résultats chiffrés (nombre de lignes, de modèles et de compatibilités, références annulées,
+anomalies et points bloquants) sont **confidentiels** : ils ne sont pas publiés dans ce dépôt.
+L’outil les génère localement dans `.data/catalog/rapport.md` et `.data/catalog/anomalies.csv`
+(non versionnés), et l’application les présente à SNOWOLF dans l’écran « Catalogue fournisseur ».
 
-Le rapport complet est généré dans `.data/catalog/rapport.md` (non versionné).
+Principe constant : aucune compatibilité n’est validée automatiquement ; les compatibilités douteuses
+restent signalées « à vérifier » jusqu’à une décision humaine motivée.

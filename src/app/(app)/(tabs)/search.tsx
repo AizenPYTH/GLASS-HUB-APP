@@ -23,8 +23,8 @@ import {
   spacing,
 } from '@/ui';
 
-/** Exemples présents dans le catalogue importé (dont un nom chinois du fichier fournisseur). */
-const EXAMPLES = ['A12', 'Redmi Note 13', 'iPhone 15', 'Y20', '畅玩'];
+/** Exemples de saisie : modèles grand public courants (aucune donnée propre au fournisseur). */
+const EXAMPLES = ['A12', 'Redmi Note 13', 'iPhone 15'];
 const RESULT_LIMIT = 80;
 
 export default function SearchScreen() {

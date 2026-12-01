@@ -29,7 +29,7 @@ const rows = [
   row('2', 'Galaxy A2', 'Samsung'),
   row('3', 'Redmi Note 13', 'Redmi', 'flagged'),
   row('4', 'Modèle rejeté', 'Samsung', 'rejected'),
-  row('5', '畅玩20A', null, 'supplier', '畅玩20A'),
+  row('5', '畅玩X00', null, 'supplier', '畅玩X00'),
   row('6', 'Galaxy A10', 'Samsung', 'validated'),
 ];
 
