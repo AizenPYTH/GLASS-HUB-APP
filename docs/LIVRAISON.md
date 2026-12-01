@@ -1,7 +1,7 @@
 # Livraison — GlassHub Pro (préparation du premier essai sur iPhone)
 
-Branche : `claude/eloquent-planck-4lxarp` · aucune mise en production · aucun projet Supabase distant
-utilisé · aucun coût engagé.
+Branche : `claude/eloquent-planck-4lxarp` · aucune mise en production · seul le projet Supabase
+SNOWOLF est utilisé, réactivé avec votre accord (coût accepté) ; aucun autre projet touché.
 
 ## Fonctionnalités terminées (testées sur base locale)
 
@@ -27,7 +27,7 @@ utilisé · aucun coût engagé.
 | Liens universels https, étiquettes QR imprimables | Nom de domaine |
 | Transfert de propriété d’une boutique | Fonction à écrire (nécessaire avant de supprimer un propriétaire) |
 | Essai sur iPhone réel | Procédure prête ([installation-iphone-windows.md](installation-iphone-windows.md)), jamais exécutée |
-| Projet Supabase en ligne | Facturation à régulariser ; aucune réactivation faite |
+| Serveur en ligne SNOWOLF | Réactivé avec votre accord et vérifié vide ; installation en cours ([serveur-snowolf.md](serveur-snowolf.md)) |
 
 ## Tests (base reconstruite depuis zéro)
 
@@ -61,8 +61,9 @@ utilisé · aucun coût engagé.
 ## TestFlight
 
 Configuration iOS vérifiée (projet natif généré, manifeste de confidentialité, autorisations,
-chiffrement) et profils EAS prêts ; procédure : [testflight.md](testflight.md). Aucun build n’a encore
-été lancé (il nécessite la connexion à votre compte Expo et Apple).
+chiffrement) et profils EAS prêts ; procédure : [testflight.md](testflight.md). Premier build « sans
+serveur » compilé, envoyé et installé : la chaîne de distribution fonctionne. Build utilisable relié
+au serveur SNOWOLF : [serveur-snowolf.md](serveur-snowolf.md).
 
 ## Installer et tester sur iPhone
 

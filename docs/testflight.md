@@ -22,10 +22,10 @@ vérification (« Soumettre pour vérification ») ne doit être faite.
 
 ## Le serveur : à savoir avant de compiler
 
-Un build TestFlight **embarque définitivement** l’adresse du serveur. Aucun projet Supabase en
-ligne n’existe pour l’instant ; un contrôle exécuté sur EAS (`scripts/build/check-build-env.cjs`)
-bloque donc le profil `production` tant qu’aucun serveur https n’est configuré, et refuse toujours
-une clé secrète.
+Un build TestFlight **embarque définitivement** l’adresse du serveur. Un contrôle exécuté sur EAS
+(`scripts/build/check-build-env.cjs`) bloque le profil `production` tant qu’aucun serveur https
+n’est configuré, et refuse toujours une clé secrète. Serveur en ligne : projet SNOWOLF, mis en place
+selon [serveur-snowolf.md](serveur-snowolf.md).
 
 | Profil EAS | Usage | Résultat dans TestFlight |
 |---|---|---|
@@ -78,8 +78,8 @@ Pendant la commande : connectez-vous au compte Apple Developer (double authentif
 acceptez la création du **certificat de distribution** et du **profil de provisionnement App
 Store**, puis, pour l’envoi, choisissez l’app « GlassHub Pro » existante dans App Store Connect.
 
-5. Plus tard, pour une version **utilisable**, une fois un serveur https disponible (clé
-   **publique** uniquement) :
+5. Version **utilisable**, reliée au serveur SNOWOLF (clé **publique** uniquement ; détail dans
+   [serveur-snowolf.md](serveur-snowolf.md)) :
 
 ```powershell
 npx eas-cli@latest env:create --environment production --name EXPO_PUBLIC_SUPABASE_URL --value "https://<projet>.supabase.co" --visibility plaintext

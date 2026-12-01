@@ -6,6 +6,13 @@ autre projet de l’organisation, qui ne sont jamais modifiés).
 `<REF_DU_PROJET_SNOWOLF>` : identifiant du projet, visible dans l’adresse du tableau de bord Supabase
 (`supabase.com/dashboard/project/<identifiant>`). Il n’est volontairement pas écrit dans ce dépôt public.
 
+État vérifié avant installation (lecture seule) : projet vide — aucun compte, aucun fichier, aucune
+migration, aucune table — et Postgres 17.6, identique à la base locale.
+
+**Gagner du temps** : l’étape 6 (compilation, environ 20 min chez EAS puis traitement Apple) ne
+dépend que de l’adresse et de la clé publique, déjà connues. Elle peut être lancée **en premier**,
+pendant que les étapes 1 à 5 sont faites.
+
 Pourquoi ces étapes se font depuis votre PC : les migrations doivent être appliquées à l’identique
 depuis le dépôt (outil officiel `supabase db push`), et le catalogue fournisseur (1,7 Mo, confidentiel)
 se trouve sur votre PC. Rien de tout cela ne passe par le dépôt public.

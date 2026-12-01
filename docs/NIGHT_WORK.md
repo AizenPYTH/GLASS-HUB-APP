@@ -180,8 +180,20 @@ activation 8/8, boutique 13/13, équipe/SNOWOLF **15/15**, par clics **21/21**, 
 - Contrôle de compilation `scripts/build/check-build-env.cjs` (hook `eas-build-pre-install`) : refuse
   toute clé secrète dans une variable publique ; exige un serveur https hors réseau local pour les
   builds App Store (6 tests).
-- Aucun build lancé : le projet EAS n’existe pas encore (création par `eas init` depuis votre
-  compte) ; procédure dans `docs/testflight.md`.
+- Premier build TestFlight (profil `testflight-sans-serveur`) compilé, envoyé et installé par
+  l’utilisateur : chaîne signature → App Store Connect → iPhone validée ; l’application affiche
+  « Version de test sans serveur », comme prévu.
+
+## Serveur en ligne SNOWOLF (réactivation approuvée par l’utilisateur)
+
+- Projet Supabase SNOWOLF réactivé à la demande de l’utilisateur (coût accepté) ; les autres projets
+  de l’organisation n’ont pas été consultés ni modifiés.
+- Inspection en lecture seule **avant toute écriture** : aucun compte, aucun fichier, aucune
+  migration, aucune table applicative ; Postgres 17.6 (identique à la base locale) ; le rôle
+  `postgres` a le droit de régler `authenticator` (révocation des sessions).
+- Installation depuis le PC de l’utilisateur avec les outils officiels (`supabase db push`,
+  `config push`, `npm run catalog:load` en mode distant) : `docs/serveur-snowolf.md`. L’identifiant
+  du projet et la clé publique ne sont pas écrits dans le dépôt public.
 
 ## Problèmes restants (connus, non masqués)
 
@@ -192,7 +204,8 @@ activation 8/8, boutique 13/13, équipe/SNOWOLF **15/15**, par clics **21/21**, 
    le PC à confirmer.
 4. Transfert de propriété d'une boutique à écrire (avant de supprimer le compte d'un propriétaire).
 5. Plan physique du présentoir et prix réels : à fournir (écrans prêts).
-6. Projet Supabase distant non utilisé (facturation à régulariser, aucune réactivation faite).
+6. Serveur en ligne SNOWOLF : projet réactivé et vérifié vide ; installation (migrations, catalogue,
+   comptes) en cours depuis le PC de l’utilisateur.
 
 ## Prochaine tâche précise
 
