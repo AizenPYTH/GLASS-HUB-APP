@@ -27,7 +27,7 @@ SNOWOLF est utilisé, réactivé avec votre accord (coût accepté) ; aucun autr
 | Liens universels https, étiquettes QR imprimables | Nom de domaine |
 | Transfert de propriété d’une boutique | Fonction à écrire (nécessaire avant de supprimer un propriétaire) |
 | Essai sur iPhone réel | Procédure prête ([installation-iphone-windows.md](installation-iphone-windows.md)), jamais exécutée |
-| Serveur en ligne SNOWOLF | Réactivé avec votre accord et vérifié vide ; installation en cours ([serveur-snowolf.md](serveur-snowolf.md)) |
+| Serveur en ligne SNOWOLF | Installé (migrations, catalogue, comptes, boutique et présentoir d’essai) ; premier essai réel sur iPhone à faire ([serveur-snowolf.md](serveur-snowolf.md)) |
 
 ## Tests (base reconstruite depuis zéro)
 
@@ -62,8 +62,8 @@ SNOWOLF est utilisé, réactivé avec votre accord (coût accepté) ; aucun autr
 
 Configuration iOS vérifiée (projet natif généré, manifeste de confidentialité, autorisations,
 chiffrement) et profils EAS prêts ; procédure : [testflight.md](testflight.md). Premier build « sans
-serveur » compilé, envoyé et installé : la chaîne de distribution fonctionne. Build utilisable relié
-au serveur SNOWOLF : [serveur-snowolf.md](serveur-snowolf.md).
+serveur » compilé, envoyé et installé : la chaîne de distribution fonctionne. Build n° 3 relié au
+serveur SNOWOLF compilé (contrôle « Configuration conforme ») : [serveur-snowolf.md](serveur-snowolf.md).
 
 ## Installer et tester sur iPhone
 

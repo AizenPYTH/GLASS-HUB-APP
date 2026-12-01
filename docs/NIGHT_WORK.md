@@ -191,9 +191,23 @@ activation 8/8, boutique 13/13, équipe/SNOWOLF **15/15**, par clics **21/21**, 
 - Inspection en lecture seule **avant toute écriture** : aucun compte, aucun fichier, aucune
   migration, aucune table applicative ; Postgres 17.6 (identique à la base locale) ; le rôle
   `postgres` a le droit de régler `authenticator` (révocation des sessions).
-- Installation depuis le PC de l’utilisateur avec les outils officiels (`supabase db push`,
-  `config push`, `npm run catalog:load` en mode distant) : `docs/serveur-snowolf.md`. L’identifiant
-  du projet et la clé publique ne sont pas écrits dans le dépôt public.
+- Installation faite depuis le PC de l’utilisateur (`docs/serveur-snowolf.md`) ; l’identifiant du
+  projet et la clé publique ne sont pas écrits dans le dépôt public. État vérifié ensuite :
+  - 9 migrations appliquées par `supabase db push` ; réglages d’authentification poussés
+    (`config push`) ; révocation des sessions active (`pgrst.db_pre_request`) ;
+  - catalogue : même empreinte de fichier que l’import local, 1 474 lignes brutes, 77 références
+    (73 actives, 3 annulées, 1 sans numéro), 1 368 modèles, 1 380 compatibilités dont 42 signalées
+    **non validées** (décision humaine en attente), 39 anomalies ;
+  - 2 comptes (administrateur SNOWOLF, propriétaire de la boutique d’essai), boutique active ;
+  - présentoir GH-001 créé et attribué par les fonctions de l’application (`admin_create_display`,
+    `admin_assign_display`), au nom de l’administrateur, journal d’activité renseigné ; 73 lignes de
+    stock à 0, aucun mouvement (le stock initial se saisit dans l’application).
+- Audit de sécurité Supabase : fonctions `SECURITY DEFINER` appelables par les comptes connectés
+  (conçu ainsi : chaque fonction vérifie elle-même les droits) ; `resolve_display_token` ouverte
+  aux visiteurs non connectés volontairement (scan du QR avant connexion, ne renvoie qu’un statut) ;
+  à activer dans le tableau de bord : protection contre les mots de passe divulgués.
+- Build TestFlight n° 3 (profil `production`) compilé ; contrôle de compilation : « Configuration
+  conforme » (serveur https et clé publique présents).
 
 ## Problèmes restants (connus, non masqués)
 
@@ -204,8 +218,9 @@ activation 8/8, boutique 13/13, équipe/SNOWOLF **15/15**, par clics **21/21**, 
    le PC à confirmer.
 4. Transfert de propriété d'une boutique à écrire (avant de supprimer le compte d'un propriétaire).
 5. Plan physique du présentoir et prix réels : à fournir (écrans prêts).
-6. Serveur en ligne SNOWOLF : projet réactivé et vérifié vide ; installation (migrations, catalogue,
-   comptes) en cours depuis le PC de l’utilisateur.
+6. Serveur en ligne SNOWOLF installé ; restent à faire par l’utilisateur : renouveler le mot de passe
+   de la base après l’installation, activer la protection contre les mots de passe divulgués, envoyer
+   le build n° 3 vers TestFlight et faire le premier essai réel.
 
 ## Prochaine tâche précise
 
