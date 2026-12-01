@@ -99,7 +99,8 @@ select lives_ok($q$select public.admin_review_compatibility('93f00000-0000-0000-
   'Revue : une compatibilité peut être remise « à vérifier »');
 select is((select flag_reasons from public.compatibilities where id = '93f00000-0000-0000-0000-000000000002'),
   array['manual_review'], 'Revue : motif « revue manuelle » ajouté');
-select is((select count(*)::int from public.audit_log where action = 'catalog.compatibility_reviewed'),
+select is((select count(*)::int from public.audit_log where action = 'catalog.compatibility_reviewed'
+            and entity_id in ('93f00000-0000-0000-0000-000000000001', '93f00000-0000-0000-0000-000000000002')),
   2, 'Revue : chaque décision est journalisée');
 select set_config('request.jwt.claims', '{"sub":"93000000-0000-0000-0000-0000000000a1","role":"authenticated"}', true);
 select throws_ok($q$select public.admin_review_compatibility('93f00000-0000-0000-0000-000000000002', 'rejected', 'Je ne suis pas SNOWOLF')$q$,
@@ -143,14 +144,14 @@ select isnt(public.request_account_deletion('Je quitte la boutique'), null, 'Sup
 select is(jsonb_array_length(public.get_my_context() -> 'memberships'), 0, 'Suppression : accès aux boutiques coupés immédiatement');
 select is((select count(*)::int from public.account_deletion_requests where status = 'pending'),
   1, 'Suppression : une seule demande en cours (visible par son auteur)');
-select is(public.request_account_deletion(null), (select id from public.account_deletion_requests where status = 'pending'),
+select is(public.request_account_deletion(null), (select id from public.account_deletion_requests where status = 'pending' and user_id = '93000000-0000-0000-0000-0000000000a3'),
   'Suppression : une nouvelle demande renvoie la demande existante');
 select set_config('request.jwt.claims', '{"sub":"93000000-0000-0000-0000-0000000000a2","role":"authenticated"}', true);
 select is((select count(*)::int from public.account_deletion_requests), 0, 'Suppression : invisible pour un autre utilisateur');
-select throws_ok($q$select public.admin_complete_account_deletion((select id from public.account_deletion_requests limit 1), null)$q$,
+select throws_ok($q$select public.admin_complete_account_deletion('00000000-0000-0000-0000-000000000000', null)$q$,
   '42501', 'GH_FORBIDDEN', 'Suppression : clôture réservée à SNOWOLF');
 select set_config('request.jwt.claims', '{"sub":"93000000-0000-0000-0000-0000000000e1","role":"authenticated"}', true);
-select lives_ok($q$select public.admin_complete_account_deletion((select id from public.account_deletion_requests where status = 'pending' limit 1), 'Traitée')$q$,
+select lives_ok($q$select public.admin_complete_account_deletion((select id from public.account_deletion_requests where status = 'pending' and user_id = '93000000-0000-0000-0000-0000000000a3'), 'Traitée')$q$,
   'Suppression : clôturée par SNOWOLF');
 reset role;
 select is((select coalesce(full_name, '∅') || '/' || coalesce(email, '∅') from public.profiles where id = '93000000-0000-0000-0000-0000000000a3')

@@ -5,6 +5,8 @@ export type Database = {
     Tables: {
       account_deletion_requests: {
         Row: {
+          auth_deleted_at: string | null;
+          auth_deleted_by: string | null;
           email: string | null;
           id: string;
           note: string | null;
@@ -13,10 +15,12 @@ export type Database = {
           reason: string | null;
           requested_at: string;
           status: string;
-          user_id: string;
+          user_id: string | null;
         };
         ComputedFields: never;
         Insert: {
+          auth_deleted_at?: string | null;
+          auth_deleted_by?: string | null;
           email?: string | null;
           id?: string;
           note?: string | null;
@@ -25,9 +29,11 @@ export type Database = {
           reason?: string | null;
           requested_at?: string;
           status?: string;
-          user_id: string;
+          user_id?: string | null;
         };
         Update: {
+          auth_deleted_at?: string | null;
+          auth_deleted_by?: string | null;
           email?: string | null;
           id?: string;
           note?: string | null;
@@ -36,7 +42,7 @@ export type Database = {
           reason?: string | null;
           requested_at?: string;
           status?: string;
-          user_id?: string;
+          user_id?: string | null;
         };
         Relationships: [];
       };
@@ -1190,6 +1196,10 @@ export type Database = {
           p_postal_code?: string;
         };
         Returns: string;
+      };
+      admin_delete_auth_account: {
+        Args: { p_confirmation: string; p_request_id: string };
+        Returns: undefined;
       };
       admin_get_overview: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_record_initial_stock: {

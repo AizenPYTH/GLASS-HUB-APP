@@ -172,7 +172,7 @@ export default function AccountScreen() {
         visible={confirm === 'signout'}
         onClose={() => setConfirm(null)}
         title="Se déconnecter ?"
-        message="Vous devrez saisir à nouveau votre mot de passe sur cet iPhone."
+        message="Vous devrez saisir à nouveau votre mot de passe sur cet iPhone. Vos autres appareils restent connectés."
         icon={LogOut}
         tone="danger"
         confirmLabel="Se déconnecter"
@@ -182,7 +182,7 @@ export default function AccountScreen() {
         visible={confirm === 'everywhere'}
         onClose={() => setConfirm(null)}
         title="Déconnecter tous les appareils ?"
-        message="Toutes les sessions de votre compte seront fermées, y compris celle-ci. Les autres membres de l’équipe ne sont pas concernés."
+        message="Toutes les sessions de votre compte sont fermées immédiatement, y compris celle-ci : chaque appareil devra se reconnecter. Les autres membres de l’équipe ne sont pas concernés."
         icon={MonitorSmartphone}
         tone="danger"
         confirmLabel="Tout déconnecter"

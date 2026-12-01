@@ -5,6 +5,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 
+import { SessionRevokedWatcher } from '@/features/auth/session-revoked-watcher';
 import { SessionProvider, useSession } from '@/features/auth/session-provider';
 import { ConfigurationRequired } from '@/features/system/configuration-required';
 import { env } from '@/lib/env';
@@ -67,36 +68,41 @@ function RootNavigator() {
     if (!booting) void SplashScreen.hideAsync();
   }, [booting]);
 
-  if (!booted) return null;
+  // La surveillance des sessions révoquées est active dès le démarrage : au démarrage à froid,
+  // c'est souvent la première requête (contexte) qui apprend que la session a été fermée.
+  if (!booted) return <SessionRevokedWatcher />;
 
   return (
-    <Stack
-      screenOptions={{
-        headerShown: false,
-        contentStyle: { backgroundColor: colors.background },
-        animation: 'fade',
-      }}>
-      {/* Redirections explicites : on ne dépend jamais du « premier écran disponible ». */}
-      <Stack.Protected guard={!signedIn} redirectTo="/">
-        <Stack.Screen name="(auth)" />
-      </Stack.Protected>
+    <>
+      <SessionRevokedWatcher />
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: colors.background },
+          animation: 'fade',
+        }}>
+        {/* Redirections explicites : on ne dépend jamais du « premier écran disponible ». */}
+        <Stack.Protected guard={!signedIn} redirectTo="/">
+          <Stack.Screen name="(auth)" />
+        </Stack.Protected>
 
-      <Stack.Protected guard={workspaceReady} redirectTo={signedIn ? '/pending' : '/welcome'}>
-        <Stack.Screen name="(app)" />
-      </Stack.Protected>
+        <Stack.Protected guard={workspaceReady} redirectTo={signedIn ? '/pending' : '/welcome'}>
+          <Stack.Screen name="(app)" />
+        </Stack.Protected>
 
-      <Stack.Protected guard={signedIn && !workspaceReady} redirectTo="/">
-        <Stack.Screen name="pending" />
-      </Stack.Protected>
+        <Stack.Protected guard={signedIn && !workspaceReady} redirectTo="/">
+          <Stack.Screen name="pending" />
+        </Stack.Protected>
 
-      {/* Toujours accessibles : scan de présentoir, liens reçus par e-mail, mot de passe. */}
-      <Stack.Screen
-        name="scan"
-        options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }}
-      />
-      <Stack.Screen name="d/[token]" />
-      <Stack.Screen name="auth/callback" />
-      <Stack.Screen name="set-password" options={{ animation: 'slide_from_right' }} />
-    </Stack>
+        {/* Toujours accessibles : scan de présentoir, liens reçus par e-mail, mot de passe. */}
+        <Stack.Screen
+          name="scan"
+          options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }}
+        />
+        <Stack.Screen name="d/[token]" />
+        <Stack.Screen name="auth/callback" />
+        <Stack.Screen name="set-password" options={{ animation: 'slide_from_right' }} />
+      </Stack>
+    </>
   );
 }

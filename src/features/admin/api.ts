@@ -360,7 +360,7 @@ export function useDeletionRequests() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('account_deletion_requests')
-        .select('id, email, reason, status, requested_at, processed_at, note')
+        .select('id, email, reason, status, requested_at, processed_at, note, auth_deleted_at')
         .order('requested_at', { ascending: false })
         .limit(100);
       if (error) throw error;
@@ -376,6 +376,24 @@ export function useCompleteAccountDeletion() {
       const { error } = await supabase.rpc('admin_complete_account_deletion', {
         p_request_id: input.requestId,
         p_note: input.note,
+      });
+      if (error) throw error;
+    },
+    onSettled: invalidate,
+  });
+}
+
+/**
+ * Étape 2 de la suppression : suppression effective du compte d'authentification (sessions fermées,
+ * profil et adhésions supprimés, historique anonymisé). Confirmation « SUPPRIMER » vérifiée côté serveur.
+ */
+export function useDeleteAuthAccount() {
+  const invalidate = useInvalidateAdmin();
+  return useMutation({
+    mutationFn: async (input: { requestId: string; confirmation: string }) => {
+      const { error } = await supabase.rpc('admin_delete_auth_account', {
+        p_request_id: input.requestId,
+        p_confirmation: input.confirmation,
       });
       if (error) throw error;
     },
@@ -420,7 +438,8 @@ export const auditActionLabels: Record<string, string> = {
   'member.disabled': 'Accès désactivé',
   'member.enabled': 'Accès réactivé',
   'member.deletion_requested': 'Suppression de compte demandée',
-  'account.deletion_completed': 'Compte anonymisé',
+  'account.deletion_completed': 'Profil anonymisé',
+  'account.auth_deleted': 'Compte supprimé définitivement',
   'shop.created': 'Boutique préparée',
   'display.created': 'Présentoir créé',
   'display.assigned': 'Présentoir attribué',

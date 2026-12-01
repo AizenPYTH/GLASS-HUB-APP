@@ -119,8 +119,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     await queryClient.invalidateQueries({ queryKey: ['my-context'] });
   }
 
+  /** Déconnexion de CET appareil uniquement (les autres appareils restent connectés). */
   async function signOut() {
-    await supabase.auth.signOut();
+    await supabase.auth.signOut({ scope: 'local' });
     await writeSelection(null);
     setSelectedDisplayId(null);
     queryClient.clear();

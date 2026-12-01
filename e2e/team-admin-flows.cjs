@@ -216,20 +216,42 @@ if (!process.env.ONLY || process.env.ONLY === 'delete') {
     log('Suppression de compte', false, String(e).split('\n')[0]);
     await shot(page, 'zz-suppression');
   }
-  await ctx.close();
+  // La session du compte reste ouverte sur son appareil : elle doit être coupée à l'étape 2.
   const staff = await session('snowolf.admin@glasshub.test');
+  const userId = created.data.user.id;
   try {
     await go(staff.page, '/admin/accounts');
-    await staff.page.getByText(email).click();
+    await staff.page.getByTestId(`deletion-anonymize-${email}`).click();
     await staff.page.getByRole('button', { name: 'Anonymiser le profil' }).click();
     await toast(staff.page, 'Profil anonymisé');
-    await shot(staff.page, '14-suppression-cloturee');
-    const prof = sql(`select coalesce(full_name,'∅') || '/' || coalesce(email,'∅') from profiles where id='${created.data.user.id}'`);
-    log('SNOWOLF clôture : profil anonymisé, historique conservé', prof === '∅/∅', prof);
+    await shot(staff.page, '14-suppression-etape-1');
+    const prof = sql(`select coalesce(full_name,'∅') || '/' || coalesce(email,'∅') from profiles where id='${userId}'`);
+    log('SNOWOLF étape 1 : profil anonymisé', prof === '∅/∅', prof);
+
+    await staff.page.getByTestId(`deletion-delete-${email}`).click();
+    const locked = await staff.page.getByTestId('deletion-delete-confirm').isDisabled();
+    await staff.page.getByTestId('deletion-delete-word').fill('SUPPRIMER');
+    await shot(staff.page, '15-suppression-etape-2');
+    await staff.page.getByTestId('deletion-delete-confirm').click();
+    await toast(staff.page, 'Compte supprimé définitivement');
+    const gone = sql(`select (select count(*) from auth.users where id='${userId}') || '/' || (select count(*) from auth.sessions where user_id='${userId}') || '/' || (select count(*) from account_deletion_requests where auth_deleted_at is not null and user_id is null and email is null)`);
+    log('SNOWOLF étape 2 : compte de connexion et sessions supprimés, demande conservée sans donnée personnelle', locked && gone.startsWith('0/0/') && !gone.endsWith('/0'), `comptes/sessions/demandes = ${gone}`);
   } catch (e) {
-    log('Clôture SNOWOLF', false, String(e).split('\n')[0]);
+    log('Suppression SNOWOLF', false, String(e).split('\n')[0]);
+    await shot(staff.page, 'zz-suppression-snowolf');
   }
   await staff.ctx.close();
+
+  try {
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.getByTestId('welcome-sign-in').waitFor({ timeout: 30000 });
+    await shot(page, '16-appareil-du-compte-supprime');
+    log('Appareil du compte supprimé : déconnecté immédiatement', true);
+  } catch (e) {
+    log('Appareil du compte supprimé : déconnecté immédiatement', false, String(e).split('\n')[0]);
+    await shot(page, 'zz-appareil-supprime');
+  }
+  await ctx.close();
 }
 
 // ─── Employé : pas d'administration ───

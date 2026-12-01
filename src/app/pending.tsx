@@ -33,7 +33,7 @@ export default function PendingScreen() {
         <EmptyState
           icon={UserX}
           title="Suppression du compte demandée"
-          message="Vos accès aux boutiques sont désactivés. SNOWOLF finalise la suppression de vos données personnelles sous 30 jours. Vous pouvez vous déconnecter."
+          message="Vos accès aux boutiques sont désactivés. SNOWOLF supprime définitivement votre compte et vos données personnelles sous 30 jours. Vous pouvez vous déconnecter."
         />
       ) : hasInvitations ? (
         <>

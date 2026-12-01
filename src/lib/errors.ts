@@ -38,6 +38,12 @@ const messages: Record<string, string> = {
   GH_INVALID_PRICE: 'Prix invalide : saisissez un montant entre 0 et 1 000 € (ou laissez vide).',
   GH_INVALID_DECISION: 'Décision invalide : choisissez « Valider », « Rejeter » ou « À vérifier ».',
   GH_REVIEW_NOTE_REQUIRED: 'Indiquez un motif (au moins 5 caractères) pour tracer la décision.',
+  GH_SESSION_REVOKED: 'Votre session a été fermée. Reconnectez-vous.',
+  GH_CONFIRMATION_REQUIRED: 'Confirmation manquante : saisissez SUPPRIMER pour confirmer.',
+  GH_ACCOUNT_PROTECTED: 'Ce compte ne peut pas être supprimé ici (compte SNOWOLF ou votre propre compte).',
+  GH_ACCOUNT_STILL_ACTIVE: 'Ce compte a encore un accès actif à une boutique : clôturez d’abord la demande.',
+  GH_DELETION_INVALID_STATUS:
+    'Suppression impossible à cette étape : anonymisez d’abord le profil (la suppression ne se fait qu’une fois).',
   GH_INITIAL_STOCK_NOT_ALLOWED:
     'Le stock initial ne peut être saisi qu’une fois, sur un présentoir sans aucun mouvement. Utilisez une entrée de stock.',
 };

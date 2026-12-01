@@ -24,7 +24,7 @@ const CONFIRM_WORD = 'SUPPRIMER';
 
 /**
  * Suppression de compte initiée depuis l'application (exigence App Store 5.1.1 v).
- * Les accès sont coupés immédiatement ; SNOWOLF finalise (anonymisation) sous 30 jours.
+ * Les accès sont coupés immédiatement ; SNOWOLF anonymise puis supprime le compte sous 30 jours.
  * L'historique des ventes et du stock des boutiques est conservé, sans données personnelles.
  */
 export default function DeleteAccountScreen() {
@@ -73,7 +73,7 @@ export default function DeleteAccountScreen() {
             • Vos accès à toutes les boutiques sont coupés immédiatement.
           </Text>
           <Text variant="callout" color="textSecondary">
-            • SNOWOLF supprime vos données personnelles (nom, e-mail, téléphone) sous 30 jours.
+            • Sous 30 jours, SNOWOLF supprime définitivement votre compte et vos données personnelles (nom, e-mail, téléphone).
           </Text>
           <Text variant="callout" color="textSecondary">
             • L’historique des ventes et du stock de la boutique est conservé, sans votre nom.
