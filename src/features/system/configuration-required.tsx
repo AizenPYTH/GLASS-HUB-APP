@@ -6,7 +6,9 @@ import { Card, Logo, Notice, Screen, Text, spacing } from '@/ui';
 
 /**
  * Écran affiché lorsque la configuration Supabase est absente ou invalide.
- * Ne peut apparaître qu'en développement : les builds EAS reçoivent leurs variables publiques.
+ * En développement : instructions pour relier l'application à un serveur.
+ * Dans une version compilée (TestFlight) : message clair pour le testeur, sans détail technique
+ * (cas d'une version de validation compilée volontairement sans serveur).
  */
 export function ConfigurationRequired({ onReady }: { onReady: () => void }) {
   useEffect(onReady, [onReady]);
@@ -16,9 +18,13 @@ export function ConfigurationRequired({ onReady }: { onReady: () => void }) {
       <View style={styles.header}>
         <Logo />
       </View>
-      <Text variant="title1">Configuration requise</Text>
+      <Text variant="title1">
+        {__DEV__ ? 'Configuration requise' : 'Version de test sans serveur'}
+      </Text>
       <Text variant="callout" color="textSecondary">
-        L’application n’est pas encore reliée à son serveur Supabase.
+        {__DEV__
+          ? 'L’application n’est pas encore reliée à son serveur Supabase.'
+          : 'Cette version sert uniquement à vérifier l’installation de GlassHub Pro. Elle n’est reliée à aucun serveur : la connexion, la recherche et le stock ne sont pas disponibles. Une version complète vous sera envoyée dans TestFlight.'}
       </Text>
       {env.usesSecretKeyByMistake ? (
         <Notice
@@ -27,12 +33,14 @@ export function ConfigurationRequired({ onReady }: { onReady: () => void }) {
           message="La variable EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY contient une clé secrète. Remplacez-la immédiatement par la clé publique (publishable) et révoquez la clé secrète."
         />
       ) : null}
-      <Card>
-        <Text variant="subhead" color="textSecondary">
-          1. Copier .env.example en .env.local{'\n'}2. Renseigner EXPO_PUBLIC_SUPABASE_URL et
-          EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY{'\n'}3. Relancer « npm start »
-        </Text>
-      </Card>
+      {__DEV__ ? (
+        <Card>
+          <Text variant="subhead" color="textSecondary">
+            1. Copier .env.example en .env.local{'\n'}2. Renseigner EXPO_PUBLIC_SUPABASE_URL et
+            EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY{'\n'}3. Relancer « npm start »
+          </Text>
+        </Card>
+      ) : null}
     </Screen>
   );
 }
