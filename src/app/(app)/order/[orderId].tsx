@@ -1,7 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 import { Ban, CircleCheck, PackageCheck, PackageOpen, Send, Truck } from 'lucide-react-native';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useSession } from '@/features/auth/session-provider';
 import {
@@ -12,6 +12,7 @@ import {
   useReceiveOrder,
   type OrderStatus,
 } from '@/features/orders/api';
+import { orderStatusTone } from '@/features/orders/status-tone';
 import { toUserMessage } from '@/lib/errors';
 import { formatDateTime, formatPrice } from '@/lib/format';
 import {
@@ -29,22 +30,12 @@ import {
   Stepper,
   Text,
   TextField,
-  colors,
+  makeStyles,
   radius,
   spacing,
-  tones,
+  useTheme,
   useToast,
-  type BadgeTone,
 } from '@/ui';
-
-const statusTone: Record<string, BadgeTone> = {
-  draft: 'neutral',
-  submitted: 'accent',
-  confirmed: 'accent',
-  shipped: 'warning',
-  received: 'success',
-  cancelled: 'danger',
-};
 
 const steps: {
   status: OrderStatus;
@@ -60,6 +51,9 @@ const steps: {
 type Action = 'receive_all' | 'receive_partial' | 'cancel' | 'confirm' | 'ship' | null;
 
 export default function OrderScreen() {
+  const theme = useTheme();
+  const { colors } = theme;
+  const styles = useStyles();
   const { orderId } = useLocalSearchParams<{ orderId: string }>();
   const { context, isPlatformAdmin } = useSession();
   const order = useOrder(orderId);
@@ -141,11 +135,7 @@ export default function OrderScreen() {
           {data.reference ?? 'Brouillon'}
         </Text>
         <View style={styles.badges}>
-          <Badge
-            label={orderStatusLabels[status] ?? status}
-            tone={statusTone[status] ?? 'neutral'}
-            dot
-          />
+          <Badge label={orderStatusLabels[status] ?? status} tone={orderStatusTone(status)} dot />
           {data.displays?.code ? (
             <Badge label={`Présentoir ${data.displays.code}`} tone="neutral" />
           ) : null}
@@ -163,7 +153,7 @@ export default function OrderScreen() {
         <Card>
           {steps.map((step, index) => {
             const done = reached(step.field);
-            const tone = tones[done ? 'success' : 'neutral'];
+            const tone = theme.tones[done ? 'success' : 'neutral'];
             return (
               <View
                 key={step.status}
@@ -179,7 +169,9 @@ export default function OrderScreen() {
                         borderColor: tone.border,
                       },
                     ]}>
-                    {done ? <CircleCheck size={14} color={colors.background} /> : null}
+                    {done ? (
+                      <CircleCheck size={14} color={colors.textOnAccent} strokeWidth={2.6} />
+                    ) : null}
                   </View>
                   {index < steps.length - 1 ? (
                     <View
@@ -440,11 +432,11 @@ export default function OrderScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ colors, isDark }) => ({
   flex: { flex: 1 },
   loading: { gap: spacing.lg, marginTop: spacing.lg },
   hero: { gap: spacing.sm },
-  reference: { fontSize: 28, lineHeight: 34 },
+  reference: { fontSize: 30, lineHeight: 36 },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   step: { flexDirection: 'row', gap: spacing.md },
   stepRail: { alignItems: 'center', width: 22 },
@@ -460,4 +452,4 @@ const styles = StyleSheet.create({
   stepTexts: { flex: 1, paddingBottom: spacing.md, gap: 2 },
   actions: { gap: spacing.sm },
   receiveRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-});
+}));

@@ -9,7 +9,7 @@ import {
 import { StyleSheet, View } from 'react-native';
 
 import { formatDateTime, formatRelative } from '@/lib/format';
-import { Text, colors, radius, spacing, tones, type Tone } from '@/ui';
+import { Text, radius, spacing, useTheme, type Tone } from '@/ui';
 
 import { movementLabels, type StockMovement } from './api';
 
@@ -37,7 +37,8 @@ export function MovementRow({
   movement: StockMovement;
   showProduct?: boolean;
 }) {
-  const tone = tones[toneFor(movement)];
+  const theme = useTheme();
+  const tone = theme.tones[toneFor(movement)];
   const Icon = icons[movement.movement_type] ?? PackageCheck;
   const delta =
     movement.quantity_delta > 0 ? `+${movement.quantity_delta}` : String(movement.quantity_delta);
@@ -51,7 +52,7 @@ export function MovementRow({
         movement.performed_at,
       )}${movement.reason ? `, motif : ${movement.reason}` : ''}`}>
       <View style={[styles.icon, { backgroundColor: tone.soft }]}>
-        <Icon size={17} color={colors[tone.foreground]} />
+        <Icon size={17} color={theme.colors[tone.foreground]} strokeWidth={2.1} />
       </View>
       <View style={styles.texts}>
         <Text variant="bodyStrong" numberOfLines={1}>
@@ -63,7 +64,7 @@ export function MovementRow({
         </Text>
       </View>
       <View style={styles.numbers}>
-        <Text variant="bodyStrong" color={tone.foreground} style={styles.tabular}>
+        <Text variant="code" color={tone.foreground}>
           {delta}
         </Text>
         <Text variant="footnote" color="textTertiary" style={styles.tabular}>
@@ -84,9 +85,9 @@ const styles = StyleSheet.create({
     minHeight: 60,
   },
   icon: {
-    width: 34,
-    height: 34,
-    borderRadius: radius.sm + 2,
+    width: 36,
+    height: 36,
+    borderRadius: radius.md - 1,
     alignItems: 'center',
     justifyContent: 'center',
   },

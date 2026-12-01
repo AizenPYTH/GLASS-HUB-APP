@@ -7,7 +7,9 @@ import { toUserMessage } from '@/lib/errors';
 import { resolveDisplayToken } from './api';
 import { extractDisplayToken, resolutionMessages } from './qr';
 
-type LinkState = { status: 'idle' | 'resolving' } | { status: 'message'; tone: 'info' | 'warning' | 'danger'; message: string };
+type LinkState =
+  | { status: 'idle' | 'resolving' }
+  | { status: 'message'; tone: 'info' | 'warning' | 'danger'; message: string };
 
 /**
  * Traite un jeton de présentoir (QR scanné ou lien universel) :
@@ -34,7 +36,10 @@ export function useDisplayLink() {
           return;
         }
         if (result.status === 'login_required' && authStatus !== 'signedIn') {
-          router.replace({ pathname: '/sign-in', params: { notice: resolutionMessages.login_required } });
+          router.replace({
+            pathname: '/sign-in',
+            params: { notice: resolutionMessages.login_required },
+          });
           return;
         }
         setState({

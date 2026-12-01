@@ -12,6 +12,7 @@ import {
   useSetCartItem,
   useSubmitOrder,
 } from '@/features/orders/api';
+import { orderStatusTone } from '@/features/orders/status-tone';
 import { cartTotals } from '@/features/orders/totals';
 import { useStockLevels, type StockLine } from '@/features/stock/api';
 import { getStockStatus, stockStatusLabel, stockStatusTone } from '@/features/stock/stock-status';
@@ -37,20 +38,13 @@ import {
   Stepper,
   Text,
   TextField,
-  colors,
+  HeroCard,
+  makeStyles,
   radius,
   spacing,
+  useTheme,
   useToast,
-  type BadgeTone,
 } from '@/ui';
-
-const statusTone: Record<string, BadgeTone> = {
-  submitted: 'accent',
-  confirmed: 'accent',
-  shipped: 'warning',
-  received: 'success',
-  cancelled: 'neutral',
-};
 
 /** Quantité suggérée : remonter à la quantité cible, sinon au double du seuil d'alerte (minimum 1). */
 function suggestedQuantity(line: StockLine) {
@@ -59,6 +53,8 @@ function suggestedQuantity(line: StockLine) {
 }
 
 export default function OrdersScreen() {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { display, can } = useSession();
   const orders = useOrders(display?.id);
   const levels = useStockLevels(display?.id);
@@ -174,10 +170,10 @@ export default function OrdersScreen() {
       {orders.isLoading ? (
         <SkeletonList rows={3} />
       ) : (
-        <Card>
+        <HeroCard style={styles.cart}>
           <View style={styles.cartHeader}>
             <View style={styles.cartIcon}>
-              <ShoppingCart size={20} color={colors.accentText} />
+              <ShoppingCart size={20} color={colors.textOnAccent} />
             </View>
             <View style={styles.flex}>
               <Text variant="title3">Panier</Text>
@@ -251,7 +247,7 @@ export default function OrdersScreen() {
               Ajoutez des références depuis les suggestions ou le catalogue du présentoir.
             </Text>
           )}
-        </Card>
+        </HeroCard>
       )}
 
       {suggestions.length > 0 ? (
@@ -303,7 +299,7 @@ export default function OrdersScreen() {
                 trailing={
                   <Badge
                     label={orderStatusLabels[order.status] ?? order.status}
-                    tone={statusTone[order.status] ?? 'neutral'}
+                    tone={orderStatusTone(order.status)}
                   />
                 }
                 onPress={() =>
@@ -335,7 +331,7 @@ export default function OrdersScreen() {
               trailing={
                 <Badge
                   label={orderStatusLabels[order.status] ?? order.status}
-                  tone={statusTone[order.status] ?? 'neutral'}
+                  tone={orderStatusTone(order.status)}
                 />
               }
               onPress={() =>
@@ -458,7 +454,6 @@ function AddReferenceSheet({
                   <Badge
                     label={stockStatusLabel(status, line.quantity)}
                     tone={stockStatusTone[status]}
-                    dot
                   />
                 }
                 onPress={() => onAdd(line)}
@@ -471,9 +466,10 @@ function AddReferenceSheet({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ colors, isDark }) => ({
   flex: { flex: 1 },
   mt: { marginTop: spacing.md },
+  cart: { gap: 0 },
   cartHeader: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -481,10 +477,10 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   cartIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: radius.md,
-    backgroundColor: colors.accentSoft,
+    width: 44,
+    height: 44,
+    borderRadius: radius.md + 2,
+    backgroundColor: colors.accent,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -499,7 +495,7 @@ const styles = StyleSheet.create({
   cartActions: { marginVertical: spacing.md },
   recap: {
     paddingHorizontal: spacing.md,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    backgroundColor: isDark ? colors.surface : colors.background,
   },
-});
+}));

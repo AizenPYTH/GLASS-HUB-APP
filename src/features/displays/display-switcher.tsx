@@ -1,12 +1,24 @@
-import { ChevronDown, LayoutGrid } from 'lucide-react-native';
+import { Check, ChevronDown, LayoutGrid } from 'lucide-react-native';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useSession } from '@/features/auth/session-provider';
-import { Button, PressableScale, Sheet, Text, colors, radius, spacing } from '@/ui';
+import {
+  ListGroup,
+  ListRow,
+  PressableScale,
+  Sheet,
+  Text,
+  makeStyles,
+  radius,
+  spacing,
+  useTheme,
+} from '@/ui';
 
 /** Pastille du présentoir actif ; permet d'en changer lorsque la boutique en possède plusieurs. */
 export function DisplaySwitcher() {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { shop, display, selectDisplay } = useSession();
   const [open, setOpen] = useState(false);
   const displays = shop?.displays ?? [];
@@ -14,6 +26,7 @@ export function DisplaySwitcher() {
 
   const content = (
     <>
+      <View style={styles.dot} />
       <LayoutGrid size={14} color={colors.accentText} />
       <Text variant="code" style={styles.code}>
         {display.code}
@@ -39,33 +52,40 @@ export function DisplaySwitcher() {
         {content}
       </PressableScale>
       <Sheet visible={open} onClose={() => setOpen(false)} title="Choisir le présentoir">
-        {displays.map((d) => (
-          <Button
-            key={d.id}
-            label={d.name ? `${d.code} · ${d.name}` : d.code}
-            variant={d.id === display.id ? 'primary' : 'secondary'}
-            onPress={() => {
-              selectDisplay(d.id);
-              setOpen(false);
-            }}
-          />
-        ))}
+        <ListGroup>
+          {displays.map((d) => (
+            <ListRow
+              key={d.id}
+              icon={LayoutGrid}
+              title={d.code}
+              subtitle={d.name ?? undefined}
+              showChevron={false}
+              trailing={d.id === display.id ? <Check size={18} color={colors.accentText} /> : null}
+              onPress={() => {
+                selectDisplay(d.id);
+                setOpen(false);
+              }}
+            />
+          ))}
+        </ListGroup>
       </Sheet>
     </>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ colors, shadows, isDark }) => ({
   pill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs + 2,
     paddingHorizontal: spacing.md,
-    minHeight: 34,
+    minHeight: 36,
     borderRadius: radius.pill,
     backgroundColor: colors.surface,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: isDark ? StyleSheet.hairlineWidth : 1,
     borderColor: colors.accentBorder,
+    ...shadows.card,
   },
+  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.success },
   code: { fontSize: 13 },
-});
+}));

@@ -1,7 +1,16 @@
 /**
- * Design tokens GlassHub — source unique des couleurs, espacements, rayons et typographies.
- * Direction artistique : noir profond, bleu électrique, blanc, gris anthracite.
- * Thème sombre uniquement en v1 (cf. docs/decisions/0004-design-system.md).
+ * Design tokens GlassHub « Porcelain » — source unique des couleurs, espacements, rayons et
+ * typographies.
+ *
+ * Deux thèmes aux clés identiques :
+ *   - clair (par défaut) : surfaces porcelaine, cartes blanches à ombre douce, bleu électrique ;
+ *   - sombre : noir profond et anthracite (reprend `palette`).
+ * Le thème actif est fourni par `ThemeProvider` / `useTheme()` (voir theme.tsx) : aucun composant
+ * n'importe de couleur statique.
+ *
+ * Accessibilité : chaque couleur de texte atteint un contraste ≥ 4,5:1 sur les fonds du même thème
+ * (vérifié par src/ui/theme/__tests__/contrast.test.ts). Les teintes du handoff qui n'y parvenaient
+ * pas en clair (texte tertiaire, vert, orange, rouge, violet) ont été légèrement foncées.
  */
 
 export const palette = {
@@ -16,31 +25,45 @@ export const palette = {
   silver: '#A3A9B5',
   mist: '#D5D9E0',
   white: '#FFFFFF',
+  porcelain: '#F5F6F9',
+  porcelain2: '#ECEEF3',
+  porcelain3: '#E3E6EC',
   electric: '#2F6BFF',
   electricPressed: '#2558D6',
   electricLight: '#7BA3FF',
+  electricDeep: '#2257E0',
   emerald: '#22C38E',
   amber: '#F5A524',
   crimson: '#FF4D5E',
+  violet: '#6A5CF5',
+  violetLight: '#9A90FF',
 } as const;
 
-export const colors = {
+export type ColorScheme = 'light' | 'dark';
+
+const darkColors = {
   background: palette.black,
   surface: palette.ink800,
   surfaceRaised: palette.ink700,
   surfacePressed: palette.ink600,
-  border: palette.ink500,
-  borderStrong: palette.ink400,
-  text: palette.white,
+  border: 'rgba(255, 255, 255, 0.08)',
+  borderStrong: 'rgba(255, 255, 255, 0.14)',
+  text: '#F4F6FA',
   textSecondary: palette.silver,
   textTertiary: palette.graphite,
   textOnAccent: palette.white,
   accent: palette.electric,
+  /** Fond bleu portant du texte blanc (puces, compteurs) : contraste ≥ 4,5:1. */
+  accentSolid: '#2A63F5',
   accentPressed: palette.electricPressed,
   accentText: palette.electricLight,
   accentSoft: 'rgba(47, 107, 255, 0.14)',
   accentBorder: 'rgba(47, 107, 255, 0.45)',
   accentSurface: '#0F1524',
+  gradientFrom: '#3B74FF',
+  gradientTo: '#2457E6',
+  adminGradientFrom: '#7B6EFF',
+  adminGradientTo: '#5546E0',
   success: palette.emerald,
   successSoft: 'rgba(34, 195, 142, 0.14)',
   successBorder: 'rgba(34, 195, 142, 0.42)',
@@ -50,65 +73,149 @@ export const colors = {
   danger: palette.crimson,
   dangerSoft: 'rgba(255, 77, 94, 0.14)',
   dangerBorder: 'rgba(255, 77, 94, 0.42)',
-  overlay: 'rgba(7, 8, 10, 0.72)',
-  tabBar: '#0A0B0E',
+  admin: palette.violetLight,
+  adminText: palette.violetLight,
+  adminSolid: palette.violet,
+  adminSoft: 'rgba(154, 144, 255, 0.16)',
+  adminBorder: 'rgba(154, 144, 255, 0.45)',
+  overlay: 'rgba(3, 4, 6, 0.72)',
+  tabBar: 'rgba(17, 19, 24, 0.80)',
+  tabBarBorder: 'rgba(255, 255, 255, 0.10)',
+  shadow: '#000000',
+  /** Fond du QR code : toujours blanc (lisibilité des lecteurs). */
+  qrBackground: palette.white,
 } as const;
 
-export type ColorToken = keyof typeof colors;
+export type ColorToken = keyof typeof darkColors;
+export type ThemeColors = Record<ColorToken, string>;
+
+export const themeColors: Record<ColorScheme, ThemeColors> = {
+  dark: darkColors,
+  light: {
+    background: palette.porcelain,
+    surface: palette.white,
+    surfaceRaised: palette.porcelain2,
+    surfacePressed: palette.porcelain3,
+    border: 'rgba(14, 20, 36, 0.09)',
+    borderStrong: 'rgba(14, 20, 36, 0.16)',
+    text: '#0B0D12',
+    textSecondary: '#545C6B',
+    textTertiary: '#656C7B',
+    textOnAccent: palette.white,
+    accent: palette.electric,
+    accentSolid: '#2A63F5',
+    accentPressed: palette.electricPressed,
+    accentText: palette.electricDeep,
+    accentSoft: 'rgba(47, 107, 255, 0.10)',
+    accentBorder: 'rgba(47, 107, 255, 0.32)',
+    accentSurface: '#EEF3FF',
+    gradientFrom: '#3B74FF',
+    gradientTo: '#2457E6',
+    adminGradientFrom: '#7B6EFF',
+    adminGradientTo: '#5546E0',
+    success: '#077A55',
+    successSoft: 'rgba(7, 122, 85, 0.10)',
+    successBorder: 'rgba(7, 122, 85, 0.30)',
+    warning: '#975800',
+    warningSoft: 'rgba(168, 99, 0, 0.10)',
+    warningBorder: 'rgba(168, 99, 0, 0.30)',
+    danger: '#C42638',
+    dangerSoft: 'rgba(196, 38, 56, 0.08)',
+    dangerBorder: 'rgba(196, 38, 56, 0.30)',
+    admin: palette.violet,
+    adminText: '#5546E0',
+    adminSolid: palette.violet,
+    adminSoft: 'rgba(106, 92, 245, 0.10)',
+    adminBorder: 'rgba(106, 92, 245, 0.32)',
+    overlay: 'rgba(11, 13, 18, 0.36)',
+    tabBar: 'rgba(255, 255, 255, 0.78)',
+    tabBarBorder: 'rgba(14, 20, 36, 0.08)',
+    shadow: '#0E1424',
+    qrBackground: palette.white,
+  },
+};
 
 /**
  * Tons fonctionnels — signification constante dans toute l'application :
  * vert = stock disponible / succès, orange = stock faible / attention,
- * rouge = rupture / problème, bleu = action principale / information.
+ * rouge = rupture / problème, bleu = action principale / information, violet = SNOWOLF.
  */
-export type Tone = 'neutral' | 'accent' | 'success' | 'warning' | 'danger';
+export type Tone = 'neutral' | 'accent' | 'success' | 'warning' | 'danger' | 'admin';
 
-export const tones: Record<
-  Tone,
-  { foreground: ColorToken; soft: string; border: string; solid: string }
-> = {
-  neutral: {
-    foreground: 'textSecondary',
-    soft: colors.surfacePressed,
-    border: colors.borderStrong,
-    solid: colors.textTertiary,
-  },
-  accent: {
-    foreground: 'accentText',
-    soft: colors.accentSoft,
-    border: colors.accentBorder,
-    solid: colors.accent,
-  },
-  success: {
-    foreground: 'success',
-    soft: colors.successSoft,
-    border: colors.successBorder,
-    solid: colors.success,
-  },
-  warning: {
-    foreground: 'warning',
-    soft: colors.warningSoft,
-    border: colors.warningBorder,
-    solid: colors.warning,
-  },
-  danger: {
-    foreground: 'danger',
-    soft: colors.dangerSoft,
-    border: colors.dangerBorder,
-    solid: colors.danger,
-  },
+export type ToneColors = { foreground: ColorToken; soft: string; border: string; solid: string };
+
+export function buildTones(c: ThemeColors): Record<Tone, ToneColors> {
+  return {
+    neutral: {
+      foreground: 'textSecondary',
+      soft: c.surfaceRaised,
+      border: c.borderStrong,
+      solid: c.textTertiary,
+    },
+    accent: {
+      foreground: 'accentText',
+      soft: c.accentSoft,
+      border: c.accentBorder,
+      solid: c.accent,
+    },
+    success: {
+      foreground: 'success',
+      soft: c.successSoft,
+      border: c.successBorder,
+      solid: c.success,
+    },
+    warning: {
+      foreground: 'warning',
+      soft: c.warningSoft,
+      border: c.warningBorder,
+      solid: c.warning,
+    },
+    danger: { foreground: 'danger', soft: c.dangerSoft, border: c.dangerBorder, solid: c.danger },
+    admin: {
+      foreground: 'adminText',
+      soft: c.adminSoft,
+      border: c.adminBorder,
+      solid: c.adminSolid,
+    },
+  };
+}
+
+/** Ombre au format CSS `boxShadow` (pris en charge par React Native 0.88 et le web). */
+export type ShadowStyle = { boxShadow?: string };
+
+export type ThemeShadows = {
+  /** Cartes posées sur le fond. */
+  card: ShadowStyle;
+  /** Éléments flottants : toasts, barre d'onglets, panneau de case. */
+  floating: ShadowStyle;
+  /** Bouton principal (ombre colorée). */
+  accent: ShadowStyle;
+  /** Bouton d'administration SNOWOLF. */
+  admin: ShadowStyle;
 };
 
-/** Ombres discrètes (iOS) : uniquement pour les éléments flottants (toasts, barre d'action). */
-export const shadows = {
-  floating: {
-    shadowColor: '#000000',
-    shadowOpacity: 0.45,
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 12,
-  },
-} as const;
+/**
+ * Ombres : douces en clair (cartes posées sur la porcelaine) ; en sombre, les cartes se détachent
+ * par une bordure fine et seules les surfaces flottantes portent une ombre.
+ */
+export function buildShadows(scheme: ColorScheme): ThemeShadows {
+  if (scheme === 'light') {
+    return {
+      card: {
+        boxShadow: '0px 1px 2px rgba(14, 20, 36, 0.04), 0px 6px 16px rgba(14, 20, 36, 0.06)',
+      },
+      floating: { boxShadow: '0px 12px 32px rgba(14, 20, 36, 0.14)' },
+      accent: { boxShadow: '0px 8px 18px rgba(47, 107, 255, 0.30)' },
+      admin: { boxShadow: '0px 8px 18px rgba(106, 92, 245, 0.28)' },
+    };
+  }
+  return {
+    card: {},
+    floating: { boxShadow: '0px 14px 36px rgba(0, 0, 0, 0.55)' },
+    accent: { boxShadow: '0px 8px 20px rgba(47, 107, 255, 0.35)' },
+    admin: { boxShadow: '0px 8px 20px rgba(106, 92, 245, 0.35)' },
+  };
+}
 
 export const spacing = {
   xxs: 2,
@@ -129,8 +236,24 @@ export const radius = {
   sm: 8,
   md: 12,
   lg: 16,
+  /** Boutons principaux. */
+  button: 16,
+  /** Groupes de lignes, champs de recherche. */
+  card: 20,
   xl: 22,
+  /** Panneaux flottants (case sélectionnée du présentoir). */
+  panel: 26,
+  /** Cartes héros, barre d'onglets, feuilles modales. */
+  xxl: 28,
   pill: 999,
+} as const;
+
+/** Barre d'onglets flottante (verre givré). */
+export const tabBarMetrics = {
+  height: 66,
+  sideMargin: 16,
+  /** Espace laissé sous le contenu défilant pour qu'il ne passe jamais sous la barre. */
+  contentInset: 110,
 } as const;
 
 export const fontFamily = {
@@ -143,10 +266,12 @@ export const fontFamily = {
 } as const;
 
 export const typography = {
-  display: { fontFamily: fontFamily.bold, fontSize: 32, lineHeight: 38, letterSpacing: -0.6 },
-  title1: { fontFamily: fontFamily.semibold, fontSize: 26, lineHeight: 32, letterSpacing: -0.4 },
-  title2: { fontFamily: fontFamily.semibold, fontSize: 20, lineHeight: 26, letterSpacing: -0.2 },
-  title3: { fontFamily: fontFamily.semibold, fontSize: 17, lineHeight: 22, letterSpacing: -0.1 },
+  /** Titre de l'écran de connexion. */
+  hero: { fontFamily: fontFamily.bold, fontSize: 38, lineHeight: 44, letterSpacing: -1 },
+  display: { fontFamily: fontFamily.bold, fontSize: 34, lineHeight: 40, letterSpacing: -0.8 },
+  title1: { fontFamily: fontFamily.semibold, fontSize: 30, lineHeight: 36, letterSpacing: -0.6 },
+  title2: { fontFamily: fontFamily.semibold, fontSize: 20, lineHeight: 26, letterSpacing: -0.3 },
+  title3: { fontFamily: fontFamily.semibold, fontSize: 17, lineHeight: 22, letterSpacing: -0.2 },
   body: { fontFamily: fontFamily.regular, fontSize: 16, lineHeight: 22 },
   bodyStrong: { fontFamily: fontFamily.medium, fontSize: 16, lineHeight: 22 },
   callout: { fontFamily: fontFamily.regular, fontSize: 15, lineHeight: 20 },
@@ -159,8 +284,28 @@ export const typography = {
     letterSpacing: 0.8,
     textTransform: 'uppercase' as const,
   },
-  code: { fontFamily: fontFamily.monoBold, fontSize: 15, lineHeight: 20, letterSpacing: 0.2 },
-  codeLarge: { fontFamily: fontFamily.monoBold, fontSize: 34, lineHeight: 40, letterSpacing: -0.5 },
+  code: {
+    fontFamily: fontFamily.monoBold,
+    fontSize: 15,
+    lineHeight: 20,
+    letterSpacing: 0.2,
+    fontVariant: ['tabular-nums' as const],
+  },
+  /** Valeurs des indicateurs (StatTile). */
+  stat: {
+    fontFamily: fontFamily.monoBold,
+    fontSize: 30,
+    lineHeight: 36,
+    letterSpacing: -0.8,
+    fontVariant: ['tabular-nums' as const],
+  },
+  codeLarge: {
+    fontFamily: fontFamily.monoBold,
+    fontSize: 34,
+    lineHeight: 40,
+    letterSpacing: -0.5,
+    fontVariant: ['tabular-nums' as const],
+  },
 } as const;
 
 export type TypographyVariant = keyof typeof typography;
@@ -169,6 +314,8 @@ export const motion = {
   fast: 140,
   normal: 220,
   slow: 320,
+  /** Décalage entre deux éléments d'une liste animée en cascade. */
+  stagger: 30,
   /** Durée d'affichage d'un message de confirmation (toast). */
   toast: 3200,
 } as const;

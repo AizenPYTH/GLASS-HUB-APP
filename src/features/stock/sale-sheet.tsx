@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { toUserMessage } from '@/lib/errors';
-import { ConfirmSheet, Stepper, Text, colors, radius, spacing, useToast } from '@/ui';
+import { ConfirmSheet, Stepper, Text, makeStyles, radius, spacing, useToast } from '@/ui';
 
 import { useRecordSale } from './api';
 
@@ -21,6 +21,7 @@ export type SaleTarget = {
  * Le serveur reste seul juge : la vente est refusée si le stock est insuffisant.
  */
 export function SaleSheet({ target, onClose }: { target: SaleTarget | null; onClose: () => void }) {
+  const styles = useStyles();
   const [quantity, setQuantity] = useState(1);
   const [error, setError] = useState<string | null>(null);
   const sale = useRecordSale();
@@ -99,15 +100,15 @@ export function SaleSheet({ target, onClose }: { target: SaleTarget | null; onCl
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ colors, isDark }) => ({
   box: {
     gap: spacing.md,
     padding: spacing.lg,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface,
+    borderRadius: radius.card,
+    backgroundColor: isDark ? colors.surface : colors.background,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
   },
   after: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   tabular: { fontVariant: ['tabular-nums'] },
-});
+}));

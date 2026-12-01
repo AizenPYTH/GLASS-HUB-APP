@@ -1,7 +1,8 @@
 import { Minus, Plus } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 
-import { colors, radius, spacing } from '../theme/tokens';
+import { makeStyles, useTheme } from '../theme/theme';
+import { radius, spacing } from '../theme/tokens';
 import { PressableScale } from './pressable-scale';
 import { Text } from './text';
 
@@ -24,6 +25,8 @@ export function Stepper({
   label,
   disabled = false,
 }: StepperProps) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   return (
     <View
       style={styles.row}
@@ -43,7 +46,7 @@ export function Stepper({
         style={styles.button}>
         <Minus size={20} color={colors.text} />
       </PressableScale>
-      <Text variant="title1" style={styles.value} accessibilityLiveRegion="polite">
+      <Text variant="stat" style={styles.value} accessibilityLiveRegion="polite">
         {value}
       </Text>
       <PressableScale
@@ -57,17 +60,18 @@ export function Stepper({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ colors, shadows, isDark }) => ({
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xl },
   button: {
-    width: 48,
-    height: 48,
-    borderRadius: radius.md,
-    backgroundColor: colors.surfacePressed,
-    borderWidth: StyleSheet.hairlineWidth,
+    width: 52,
+    height: 52,
+    borderRadius: radius.lg,
+    backgroundColor: isDark ? colors.surfacePressed : colors.surface,
+    borderWidth: isDark ? StyleSheet.hairlineWidth : 1,
     borderColor: colors.borderStrong,
     alignItems: 'center',
     justifyContent: 'center',
+    ...shadows.card,
   },
-  value: { minWidth: 64, textAlign: 'center', fontVariant: ['tabular-nums'] },
-});
+  value: { minWidth: 72, textAlign: 'center', fontVariant: ['tabular-nums'] },
+}));

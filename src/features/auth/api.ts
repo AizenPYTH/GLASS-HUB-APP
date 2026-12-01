@@ -18,7 +18,10 @@ export const passwordSchema = z
   .regex(/[0-9]/, 'Ajoutez au moins un chiffre.');
 
 export async function signInWithPassword(email: string, password: string) {
-  const { error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
+  const { error } = await supabase.auth.signInWithPassword({
+    email: email.trim().toLowerCase(),
+    password,
+  });
   if (error) throw error;
 }
 
@@ -36,7 +39,14 @@ export async function updatePassword(password: string) {
 }
 
 type EmailOtpType = 'invite' | 'recovery' | 'magiclink' | 'email' | 'email_change' | 'signup';
-const otpTypes: readonly EmailOtpType[] = ['invite', 'recovery', 'magiclink', 'email', 'email_change', 'signup'];
+const otpTypes: readonly EmailOtpType[] = [
+  'invite',
+  'recovery',
+  'magiclink',
+  'email',
+  'email_change',
+  'signup',
+];
 
 /**
  * Finalise un lien reçu par e-mail (activation, invitation, réinitialisation).
@@ -71,7 +81,10 @@ export async function completeAuthLink(url: string): Promise<EmailOtpType | null
   const accessToken = fragment.get('access_token');
   const refreshToken = fragment.get('refresh_token');
   if (accessToken && refreshToken) {
-    const { error } = await supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
+    const { error } = await supabase.auth.setSession({
+      access_token: accessToken,
+      refresh_token: refreshToken,
+    });
     if (error) throw error;
     return type;
   }

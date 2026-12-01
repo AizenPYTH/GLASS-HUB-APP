@@ -2,7 +2,10 @@ import type { BadgeTone } from '@/ui';
 
 export type StockStatus = 'unknown' | 'out' | 'low' | 'ok';
 
-export function getStockStatus(quantity: number | null | undefined, alertThreshold: number | null | undefined): StockStatus {
+export function getStockStatus(
+  quantity: number | null | undefined,
+  alertThreshold: number | null | undefined,
+): StockStatus {
   if (quantity === null || quantity === undefined) return 'unknown';
   if (quantity <= 0) return 'out';
   if (quantity <= (alertThreshold ?? 0)) return 'low';

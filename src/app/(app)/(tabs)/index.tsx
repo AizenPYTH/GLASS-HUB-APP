@@ -1,5 +1,7 @@
 import { router } from 'expo-router';
 import {
+  ArrowRight,
+  ChevronRight,
   PackageCheck,
   ScanQrCode,
   Search,
@@ -9,12 +11,13 @@ import {
   Truck,
 } from 'lucide-react-native';
 import type { LucideIcon } from 'lucide-react-native';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { useSession } from '@/features/auth/session-provider';
 import { DisplaySwitcher } from '@/features/displays/display-switcher';
 import { InvitationList } from '@/features/invitations/invitation-list';
 import { orderStatusLabels, useOrders } from '@/features/orders/api';
+import { orderStatusTone } from '@/features/orders/status-tone';
 import { useDisplayOverview, useStockLevels, useStockMovements } from '@/features/stock/api';
 import { MovementRow } from '@/features/stock/movement-row';
 import { getStockStatus, stockStatusLabel, stockStatusTone } from '@/features/stock/stock-status';
@@ -26,6 +29,7 @@ import {
   Card,
   EmptyState,
   ErrorState,
+  HeroCard,
   ListGroup,
   ListRow,
   PressableScale,
@@ -36,9 +40,11 @@ import {
   SkeletonTiles,
   StatTile,
   Text,
-  colors,
+  Enter,
+  makeStyles,
   radius,
   spacing,
+  useTheme,
 } from '@/ui';
 
 function greeting(fullName: string | null | undefined) {
@@ -51,6 +57,8 @@ function greeting(fullName: string | null | undefined) {
 const OPEN_ORDER_STATUSES = new Set(['submitted', 'confirmed', 'shipped']);
 
 export default function HomeScreen() {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { context, shop, display, can, isPlatformStaff } = useSession();
   const canOrder = can('order.manage');
   const overview = useDisplayOverview(display?.id);
@@ -74,32 +82,39 @@ export default function HomeScreen() {
 
   return (
     <Screen refreshing={refreshing} onRefresh={display ? onRefresh : undefined}>
-      <ScreenHeader
-        eyebrow={shop?.shop_name ?? 'SNOWOLF'}
-        title={greeting(context?.profile?.full_name)}
-        accessory={<DisplaySwitcher />}
-      />
+      <Enter index={0}>
+        <ScreenHeader
+          eyebrow={shop?.shop_name ?? 'SNOWOLF'}
+          title={greeting(context?.profile?.full_name)}
+          accessory={<DisplaySwitcher />}
+        />
+      </Enter>
 
       <InvitationList />
 
       {!display ? (
         isPlatformStaff && !shop ? (
-          <Card highlighted>
-            <View style={styles.adminCard}>
-              <ShieldCheck size={22} color={colors.accentText} />
-              <View style={styles.flex}>
-                <Text variant="title3">Espace SNOWOLF</Text>
-                <Text variant="footnote" color="textSecondary">
-                  Boutiques, présentoirs, catalogue fournisseur et commandes.
-                </Text>
+          <Enter index={1}>
+            <HeroCard tone="admin">
+              <View style={layout.row}>
+                <View style={styles.adminIcon}>
+                  <ShieldCheck size={22} color={colors.adminText} />
+                </View>
+                <View style={layout.flex}>
+                  <Text variant="title3">Espace SNOWOLF</Text>
+                  <Text variant="footnote" color="textSecondary">
+                    Boutiques, présentoirs, catalogue fournisseur et commandes.
+                  </Text>
+                </View>
               </View>
-            </View>
-            <Button
-              label="Ouvrir l’administration"
-              onPress={() => router.push('/admin')}
-              style={styles.mt}
-            />
-          </Card>
+              <Button
+                label="Ouvrir l’administration"
+                variant="admin"
+                icon={ArrowRight}
+                onPress={() => router.push('/admin')}
+              />
+            </HeroCard>
+          </Enter>
         ) : (
           <EmptyState
             icon={ScanQrCode}
@@ -116,24 +131,36 @@ export default function HomeScreen() {
         )
       ) : (
         <>
-          <PressableScale
-            onPress={() => router.navigate('/search')}
-            accessibilityLabel="Trouver une protection"
-            accessibilityHint="Ouvre la recherche par modèle de téléphone"
-            style={styles.searchCta}
-            testID="home-search">
-            <View style={styles.searchIcon}>
-              <Search size={22} color={colors.textOnAccent} />
-            </View>
-            <View style={styles.flex}>
-              <Text variant="title3">Trouver une protection</Text>
-              <Text variant="footnote" color="textSecondary">
-                Modèle du client → référence AI, case et stock
-              </Text>
-            </View>
-          </PressableScale>
+          <Enter index={1}>
+            <HeroCard
+              onPress={() => router.navigate('/search')}
+              accessibilityLabel="Trouver une protection"
+              testID="home-search">
+              <View style={layout.row}>
+                <View style={layout.flex}>
+                  <Text variant="caption" color="accentText">
+                    Recherche
+                  </Text>
+                  <Text variant="title2">Trouver une protection</Text>
+                  <Text variant="footnote" color="textSecondary">
+                    Modèle du client → référence AI, case et stock
+                  </Text>
+                </View>
+                <View style={styles.heroIcon}>
+                  <Search size={24} color={colors.textOnAccent} strokeWidth={2.3} />
+                </View>
+              </View>
+              <View style={styles.fakeSearch} pointerEvents="none">
+                <Search size={17} color={colors.textTertiary} />
+                <Text variant="callout" color="textTertiary" style={layout.flex} numberOfLines={1}>
+                  Marque ou modèle du téléphone
+                </Text>
+                <ArrowRight size={17} color={colors.accentText} />
+              </View>
+            </HeroCard>
+          </Enter>
 
-          <View style={styles.actions}>
+          <Enter index={2} style={layout.actions}>
             <QuickAction
               icon={PackageCheck}
               label="Vente rapide"
@@ -146,7 +173,7 @@ export default function HomeScreen() {
               hint="QR présentoir"
               onPress={() => router.push('/scan')}
             />
-          </View>
+          </Enter>
 
           {overview.error ? (
             <ErrorState
@@ -157,8 +184,8 @@ export default function HomeScreen() {
           ) : !overview.data ? (
             <SkeletonTiles count={4} />
           ) : (
-            <View style={styles.tiles}>
-              <View style={styles.grid}>
+            <Enter index={3} style={layout.tiles}>
+              <View style={layout.grid}>
                 <StatTile
                   label="Unités en stock"
                   value={formatCount(overview.data.units_total)}
@@ -173,7 +200,7 @@ export default function HomeScreen() {
                   }
                 />
               </View>
-              <View style={styles.grid}>
+              <View style={layout.grid}>
                 <StatTile
                   label="Ruptures"
                   value={formatCount(overview.data.out_of_stock)}
@@ -187,11 +214,11 @@ export default function HomeScreen() {
                   caption="sous le seuil d’alerte"
                 />
               </View>
-            </View>
+            </Enter>
           )}
 
           {canOrder && (openOrders.length > 0 || cart) ? (
-            <>
+            <Enter index={4} style={layout.section}>
               <SectionHeader
                 title="Commandes en cours"
                 action={{ label: 'Gérer', onPress: () => router.navigate('/orders') }}
@@ -218,7 +245,7 @@ export default function HomeScreen() {
                     trailing={
                       <Badge
                         label={orderStatusLabels[order.status] ?? order.status}
-                        tone={order.status === 'shipped' ? 'warning' : 'accent'}
+                        tone={orderStatusTone(order.status)}
                       />
                     }
                     onPress={() =>
@@ -227,11 +254,11 @@ export default function HomeScreen() {
                   />
                 ))}
               </ListGroup>
-            </>
+            </Enter>
           ) : null}
 
           {alerts.length > 0 ? (
-            <>
+            <Enter index={5} style={layout.section}>
               <SectionHeader
                 title="Alertes de stock"
                 count={alerts.length}
@@ -257,7 +284,6 @@ export default function HomeScreen() {
                         <Badge
                           label={stockStatusLabel(status, line.quantity)}
                           tone={stockStatusTone[status]}
-                          dot
                         />
                       }
                       accessibilityLabel={`${line.code ?? 'Référence'}, ${stockStatusLabel(status, line.quantity)}`}
@@ -271,39 +297,49 @@ export default function HomeScreen() {
                   );
                 })}
               </ListGroup>
-            </>
+            </Enter>
           ) : null}
 
-          <SectionHeader
-            title="Activité récente"
-            action={{ label: 'Historique', onPress: () => router.push('/history') }}
-          />
-          {activity.isLoading ? (
-            <SkeletonList rows={3} />
-          ) : (activity.data?.length ?? 0) === 0 ? (
-            <Card>
-              <Text variant="footnote" color="textSecondary">
-                Aucune vente ni mouvement de stock pour l’instant.
-              </Text>
-            </Card>
-          ) : (
-            <View style={styles.group}>
-              {(activity.data ?? []).map((movement, index) => (
-                <View key={movement.id} style={index > 0 ? styles.separator : null}>
-                  <MovementRow movement={movement} />
-                </View>
-              ))}
-            </View>
-          )}
+          <Enter index={6} style={layout.section}>
+            <SectionHeader
+              title="Activité récente"
+              action={{ label: 'Historique', onPress: () => router.push('/history') }}
+            />
+            {activity.isLoading ? (
+              <SkeletonList rows={3} />
+            ) : (activity.data?.length ?? 0) === 0 ? (
+              <Card>
+                <Text variant="footnote" color="textSecondary">
+                  Aucune vente ni mouvement de stock pour l’instant.
+                </Text>
+              </Card>
+            ) : (
+              <View style={styles.group}>
+                {(activity.data ?? []).map((movement, index) => (
+                  <View key={movement.id} style={index > 0 ? styles.separator : null}>
+                    <MovementRow movement={movement} />
+                  </View>
+                ))}
+              </View>
+            )}
+          </Enter>
 
           {isPlatformStaff ? (
-            <ListGroup>
-              <ListRow
-                icon={ShieldCheck}
-                title="Administration SNOWOLF"
-                onPress={() => router.push('/admin')}
-              />
-            </ListGroup>
+            <PressableScale
+              onPress={() => router.push('/admin')}
+              accessibilityLabel="Administration SNOWOLF"
+              style={styles.adminRow}>
+              <View style={styles.adminIcon}>
+                <ShieldCheck size={18} color={colors.adminText} />
+              </View>
+              <View style={layout.flex}>
+                <Text variant="bodyStrong">Administration SNOWOLF</Text>
+                <Text variant="footnote" color="textSecondary">
+                  Boutiques, présentoirs, catalogue, commandes
+                </Text>
+              </View>
+              <ChevronRight size={18} color={colors.textTertiary} />
+            </PressableScale>
           ) : null}
         </>
       )}
@@ -322,15 +358,23 @@ function QuickAction({
   hint: string;
   onPress: () => void;
 }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
+  // Petits écrans : pictogramme au-dessus du texte pour ne pas tronquer le libellé.
+  const compact = useWindowDimensions().width < 400;
   return (
     <PressableScale
       onPress={onPress}
       accessibilityLabel={label}
       accessibilityHint={hint}
-      style={styles.quick}>
-      <Icon size={22} color={colors.accentText} />
-      <View style={styles.flex}>
-        <Text variant="bodyStrong">{label}</Text>
+      style={[styles.quick, compact ? styles.quickCompact : null]}>
+      <View style={styles.quickIcon}>
+        <Icon size={20} color={colors.accentText} strokeWidth={2.1} />
+      </View>
+      <View style={layout.flex}>
+        <Text variant="bodyStrong" numberOfLines={1}>
+          {label}
+        </Text>
         <Text variant="footnote" color="textTertiary" numberOfLines={1}>
           {hint}
         </Text>
@@ -339,50 +383,90 @@ function QuickAction({
   );
 }
 
-const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  mt: { marginTop: spacing.lg },
-  adminCard: { flexDirection: 'row', gap: spacing.md, alignItems: 'center' },
+const layout = StyleSheet.create({
+  flex: { flex: 1, gap: 2 },
+  row: { flexDirection: 'row', gap: spacing.md, alignItems: 'center' },
   tiles: { gap: spacing.md },
   grid: { flexDirection: 'row', gap: spacing.md },
   actions: { flexDirection: 'row', gap: spacing.md },
+  section: { gap: spacing.md },
+});
+
+const useStyles = makeStyles(({ colors, shadows, isDark }) => ({
+  heroIcon: {
+    width: 52,
+    height: 52,
+    borderRadius: radius.lg,
+    backgroundColor: colors.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...shadows.accent,
+  },
+  fakeSearch: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    minHeight: 48,
+    paddingHorizontal: spacing.md + 2,
+    borderRadius: radius.lg,
+    backgroundColor: isDark ? colors.surfaceRaised : colors.background,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+  },
   quick: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    minHeight: 64,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radius.lg,
+    minHeight: 68,
+    paddingHorizontal: spacing.md + 2,
+    borderRadius: radius.card,
     backgroundColor: colors.surface,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
     borderColor: colors.border,
+    ...shadows.card,
   },
-  searchCta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.lg,
-    padding: spacing.lg,
-    minHeight: 84,
-    borderRadius: radius.lg,
-    backgroundColor: colors.accentSurface,
-    borderWidth: 1,
-    borderColor: colors.accentBorder,
+  quickCompact: {
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+    gap: spacing.sm,
+    paddingVertical: spacing.md,
   },
-  searchIcon: {
-    width: 48,
-    height: 48,
+  quickIcon: {
+    width: 40,
+    height: 40,
     borderRadius: radius.md,
-    backgroundColor: colors.accent,
+    backgroundColor: colors.accentSoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  adminIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.md,
+    backgroundColor: colors.adminSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  adminRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    minHeight: 64,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radius.card,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.adminBorder,
+    ...shadows.card,
+  },
   group: {
     backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: radius.card,
+    borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
     borderColor: colors.border,
     overflow: 'hidden',
+    ...shadows.card,
   },
   separator: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
-});
+}));

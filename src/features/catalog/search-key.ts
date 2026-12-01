@@ -6,5 +6,9 @@
 const REMOVED_CHARACTERS = /[-_/\\().,;:'’"【】[\]]/g;
 
 export function compactSearchKey(value: string | null | undefined): string {
-  return (value ?? '').normalize('NFKC').toUpperCase().replace(/\s+/g, '').replace(REMOVED_CHARACTERS, '');
+  return (value ?? '')
+    .normalize('NFKC')
+    .toUpperCase()
+    .replace(/\s+/g, '')
+    .replace(REMOVED_CHARACTERS, '');
 }

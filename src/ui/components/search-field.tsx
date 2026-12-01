@@ -1,8 +1,9 @@
 import { Search, X } from 'lucide-react-native';
 import { useState } from 'react';
-import { Platform, StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
+import { Platform, TextInput, View, type TextInputProps } from 'react-native';
 
-import { colors, fontFamily, radius, spacing } from '../theme/tokens';
+import { makeStyles, useTheme } from '../theme/theme';
+import { fontFamily, radius, spacing } from '../theme/tokens';
 import { IconButton } from './icon-button';
 
 export type SearchFieldProps = Omit<TextInputProps, 'style' | 'value' | 'onChangeText'> & {
@@ -10,11 +11,14 @@ export type SearchFieldProps = Omit<TextInputProps, 'style' | 'value' | 'onChang
   onChangeText: (value: string) => void;
   /** Libellé lu par VoiceOver (le texte indicatif ne suffit pas). */
   accessibilityLabel: string;
-  /** Champ principal (recherche du modèle) : plus haut et souligné en bleu. */
+  /** Champ principal (recherche du modèle) : plus haut et plus contrasté. */
   prominent?: boolean;
 };
 
-/** Champ de recherche unique de l'application : loupe, saisie, bouton « effacer », focus visible. */
+/**
+ * Champ de recherche unique de l'application : loupe, saisie, bouton « effacer ». Au focus, la
+ * bordure passe au bleu électrique avec un halo de 4 pt (remplace le contour du navigateur).
+ */
 export function SearchField({
   value,
   onChangeText,
@@ -24,21 +28,24 @@ export function SearchField({
   onBlur,
   ...inputProps
 }: SearchFieldProps) {
-  // Le focus est signalé par la bordure bleue du champ entier (remplace le contour du navigateur).
+  const theme = useTheme();
+  const styles = useStyles();
   const [focused, setFocused] = useState(false);
   return (
-    <View style={[styles.field, prominent ? styles.prominent : null, focused ? styles.focused : null]}>
+    <View
+      style={[styles.field, prominent ? styles.prominent : null, focused ? styles.focused : null]}>
       <Search
         size={prominent ? 20 : 18}
-        color={focused ? colors.accentText : prominent ? colors.textSecondary : colors.textTertiary}
+        color={focused ? theme.colors.accentText : theme.colors.textTertiary}
         style={styles.icon}
+        strokeWidth={2.2}
       />
       <TextInput
         value={value}
         onChangeText={onChangeText}
-        placeholderTextColor={colors.textTertiary}
-        selectionColor={colors.accent}
-        keyboardAppearance="dark"
+        placeholderTextColor={theme.colors.textTertiary}
+        selectionColor={theme.colors.accent}
+        keyboardAppearance={theme.keyboardAppearance}
         autoCorrect={false}
         clearButtonMode="never"
         accessibilityLabel={accessibilityLabel}
@@ -54,27 +61,36 @@ export function SearchField({
         }}
       />
       {value ? (
-        <IconButton icon={X} variant="plain" accessibilityLabel="Effacer" onPress={() => onChangeText('')} />
+        <IconButton
+          icon={X}
+          variant="plain"
+          accessibilityLabel="Effacer"
+          onPress={() => onChangeText('')}
+        />
       ) : null}
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ colors, shadows, isDark }) => ({
   field: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    minHeight: 48,
-    paddingLeft: spacing.md,
+    minHeight: 50,
+    paddingLeft: spacing.md + 2,
     paddingRight: spacing.xxs,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: isDark ? colors.border : 'transparent',
+    ...shadows.card,
   },
-  prominent: { minHeight: 56, paddingLeft: spacing.lg, borderColor: colors.accentBorder },
-  focused: { borderColor: colors.accent },
+  prominent: { minHeight: 58, paddingLeft: spacing.lg, borderRadius: radius.card },
+  focused: {
+    borderColor: colors.accent,
+    boxShadow: `0px 0px 0px 4px ${colors.accentSoft}`,
+  },
   icon: { flexShrink: 0 },
   input: {
     flex: 1,
@@ -83,7 +99,7 @@ const styles = StyleSheet.create({
     fontFamily: fontFamily.medium,
     fontSize: 16,
     paddingVertical: spacing.sm,
-    ...(Platform.OS === 'web' ? { outlineWidth: 0 } : null),
+    ...(Platform.OS === 'web' ? { outlineStyle: 'solid', outlineWidth: 0 } : null),
   },
   inputProminent: { fontSize: 17 },
-});
+}));

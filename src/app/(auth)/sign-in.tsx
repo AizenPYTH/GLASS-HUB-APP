@@ -1,13 +1,26 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { ArrowLeft, Lock, Mail } from 'lucide-react-native';
+import { ChevronLeft, Lock, Mail, ShieldCheck } from 'lucide-react-native';
 import { useRef, useState } from 'react';
 import { StyleSheet, View, type TextInputInstance } from 'react-native';
 
 import { emailSchema, signInWithPassword } from '@/features/auth/api';
 import { toUserMessage } from '@/lib/errors';
-import { Button, Logo, Notice, PressableScale, Screen, Text, TextField, colors, spacing } from '@/ui';
+import {
+  Button,
+  Halo,
+  IconButton,
+  LogoMark,
+  Notice,
+  Screen,
+  Text,
+  TextField,
+  Enter,
+  spacing,
+  useTheme,
+} from '@/ui';
 
 export default function SignInScreen() {
+  const { colors } = useTheme();
   const params = useLocalSearchParams<{ notice?: string }>();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -40,25 +53,32 @@ export default function SignInScreen() {
   }
 
   return (
-    <Screen keyboardAware edges={['top', 'bottom']}>
-      <PressableScale
-        onPress={() => (router.canGoBack() ? router.back() : router.replace('/welcome'))}
+    <Screen keyboardAware edges={['top', 'bottom']} backdrop={<Halo />}>
+      <IconButton
+        icon={ChevronLeft}
         accessibilityLabel="Retour"
-        style={styles.back}>
-        <ArrowLeft size={22} color={colors.text} />
-      </PressableScale>
+        onPress={() => (router.canGoBack() ? router.back() : router.replace('/welcome'))}
+        style={styles.back}
+      />
 
-      <View style={styles.header}>
-        <Logo size={36} />
-        <Text variant="title1">Connexion</Text>
-        <Text variant="callout" color="textSecondary">
-          Accédez à l’espace de votre boutique.
-        </Text>
-      </View>
+      <Enter index={0} style={styles.header}>
+        <LogoMark size={64} />
+        <View style={styles.titles}>
+          <Text variant="caption" color="accentText">
+            GlassHub Pro
+          </Text>
+          <Text variant="hero" accessibilityRole="header">
+            Connexion
+          </Text>
+          <Text variant="callout" color="textSecondary">
+            Accédez à l’espace de votre boutique.
+          </Text>
+        </View>
+      </Enter>
 
       {params.notice ? <Notice tone="info" message={params.notice} /> : null}
 
-      <View style={styles.form}>
+      <Enter index={1} style={styles.form}>
         <TextField
           label="Adresse e-mail"
           icon={Mail}
@@ -88,15 +108,37 @@ export default function SignInScreen() {
           testID="sign-in-password"
         />
         {formError ? <Notice tone="danger" message={formError} /> : null}
-        <Button label="Se connecter" onPress={submit} loading={loading} testID="sign-in-submit" />
-        <Button label="Mot de passe oublié ?" variant="ghost" onPress={() => router.push('/forgot-password')} />
-      </View>
+        <View style={styles.actions}>
+          <Button label="Se connecter" onPress={submit} loading={loading} testID="sign-in-submit" />
+          <Button
+            label="Mot de passe oublié ?"
+            variant="ghost"
+            onPress={() => router.push('/forgot-password')}
+          />
+        </View>
+      </Enter>
+
+      <Enter index={2} style={styles.trust}>
+        <ShieldCheck size={14} color={colors.textTertiary} />
+        <Text variant="footnote" color="textTertiary">
+          Connexion chiffrée · session conservée dans le trousseau
+        </Text>
+      </Enter>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  back: { width: 44, height: 44, justifyContent: 'center', marginTop: spacing.sm },
-  header: { gap: spacing.md, marginTop: spacing.md, marginBottom: spacing.md },
-  form: { gap: spacing.lg },
+  back: { marginTop: spacing.sm },
+  header: { gap: spacing.xl, marginTop: spacing.lg, marginBottom: spacing.sm },
+  titles: { gap: spacing.sm },
+  form: { gap: spacing.md },
+  actions: { gap: spacing.xs, marginTop: spacing.sm },
+  trust: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs + 2,
+    marginTop: spacing.lg,
+  },
 });

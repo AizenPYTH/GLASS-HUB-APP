@@ -1,11 +1,11 @@
 import { router } from 'expo-router';
-import { ArrowLeft, Mail } from 'lucide-react-native';
+import { ChevronLeft, Mail } from 'lucide-react-native';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { emailSchema, requestPasswordReset } from '@/features/auth/api';
 import { toUserMessage } from '@/lib/errors';
-import { Button, Notice, PressableScale, Screen, Text, TextField, colors, spacing } from '@/ui';
+import { Button, Halo, IconButton, Notice, Screen, Text, TextField, Enter, spacing } from '@/ui';
 
 export default function ForgotPasswordScreen() {
   const [email, setEmail] = useState('');
@@ -32,17 +32,22 @@ export default function ForgotPasswordScreen() {
   }
 
   return (
-    <Screen keyboardAware edges={['top', 'bottom']}>
-      <PressableScale onPress={() => router.back()} accessibilityLabel="Retour" style={styles.back}>
-        <ArrowLeft size={22} color={colors.text} />
-      </PressableScale>
-      <View style={styles.header}>
-        <Text variant="title1">Mot de passe oublié</Text>
-        <Text variant="callout" color="textSecondary">
-          Saisissez l’adresse e-mail de votre compte : vous recevrez un lien pour définir un nouveau mot de
-          passe.
+    <Screen keyboardAware edges={['top', 'bottom']} backdrop={<Halo height={320} />}>
+      <IconButton
+        icon={ChevronLeft}
+        accessibilityLabel="Retour"
+        onPress={() => (router.canGoBack() ? router.back() : router.replace('/sign-in'))}
+        style={styles.back}
+      />
+      <Enter index={0} style={styles.header}>
+        <Text variant="display" accessibilityRole="header">
+          Mot de passe oublié
         </Text>
-      </View>
+        <Text variant="callout" color="textSecondary">
+          Saisissez l’adresse e-mail de votre compte : vous recevrez un lien pour définir un nouveau
+          mot de passe.
+        </Text>
+      </Enter>
       {sent ? (
         <Notice
           tone="info"
@@ -50,7 +55,7 @@ export default function ForgotPasswordScreen() {
           message="Si un compte existe pour cette adresse, un lien de réinitialisation vient d’être envoyé. Ouvrez-le depuis cet iPhone."
         />
       ) : (
-        <View style={styles.form}>
+        <Enter index={1} style={styles.form}>
           <TextField
             label="Adresse e-mail"
             icon={Mail}
@@ -64,14 +69,14 @@ export default function ForgotPasswordScreen() {
             onSubmitEditing={submit}
           />
           <Button label="Envoyer le lien" onPress={submit} loading={loading} />
-        </View>
+        </Enter>
       )}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  back: { width: 44, height: 44, justifyContent: 'center', marginTop: spacing.sm },
-  header: { gap: spacing.md, marginTop: spacing.md, marginBottom: spacing.md },
+  back: { marginTop: spacing.sm },
+  header: { gap: spacing.md, marginTop: spacing.lg, marginBottom: spacing.md },
   form: { gap: spacing.lg },
 });

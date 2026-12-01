@@ -5,13 +5,16 @@ export { Chip } from './components/chip';
 export { ConfirmSheet } from './components/confirm-sheet';
 export { DataRow } from './components/data-row';
 export { EmptyState, ErrorState, LoadingState, Notice } from './components/feedback';
+export { GlassTabBar, useGlassTabBarInset, type GlassTabItem } from './components/glass-tab-bar';
+export { Halo } from './components/halo';
+export { HeroCard } from './components/hero-card';
 export { IconButton } from './components/icon-button';
 export { ListGroup, ListRow } from './components/list-row';
 export { Logo, LogoMark } from './components/logo';
 export { NavBar } from './components/nav-bar';
-export { PressableScale } from './components/pressable-scale';
+export { lightHaptic, PressableScale, selectionHaptic } from './components/pressable-scale';
 export { QrCode } from './components/qr-code';
-export { Screen } from './components/screen';
+export { FloatingBarInsetProvider, Screen, useFloatingBarInset } from './components/screen';
 export { SearchField } from './components/search-field';
 export { ScreenHeader } from './components/screen-header';
 export { SectionHeader } from './components/section-header';
@@ -23,4 +26,14 @@ export { Stepper } from './components/stepper';
 export { Text } from './components/text';
 export { TextField } from './components/text-field';
 export { ToastProvider, useToast, type ToastInput } from './components/toast';
+export { Enter, type EnterProps } from './components/enter';
+export {
+  makeStyles,
+  ThemeProvider,
+  themes,
+  useTheme,
+  useThemePreference,
+  type Theme,
+  type ThemePreference,
+} from './theme/theme';
 export * from './theme/tokens';

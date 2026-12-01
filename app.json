@@ -6,8 +6,8 @@
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "glasshub",
-    "userInterfaceStyle": "dark",
-    "backgroundColor": "#07080A",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#F5F6F9",
     "ios": {
       "bundleIdentifier": "com.snowolf.glasshubpro",
       "supportsTablet": false,
@@ -65,9 +65,13 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#07080A",
+          "backgroundColor": "#F5F6F9",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 96
+          "imageWidth": 96,
+          "dark": {
+            "backgroundColor": "#07080A",
+            "image": "./assets/images/splash-icon.png"
+          }
         }
       ],
       [

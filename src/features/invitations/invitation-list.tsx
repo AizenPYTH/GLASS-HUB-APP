@@ -1,12 +1,28 @@
 import { Mail } from 'lucide-react-native';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
 import { roleLabels } from '@/features/auth/permissions';
 import { toUserMessage } from '@/lib/errors';
-import { Badge, Button, Card, Notice, Sheet, Text, colors, radius, spacing } from '@/ui';
+import {
+  Badge,
+  Button,
+  Card,
+  Notice,
+  Sheet,
+  Text,
+  makeStyles,
+  radius,
+  spacing,
+  useTheme,
+} from '@/ui';
 
-import { useAcceptInvitation, useDeclineInvitation, useMyInvitations, type Invitation } from './api';
+import {
+  useAcceptInvitation,
+  useDeclineInvitation,
+  useMyInvitations,
+  type Invitation,
+} from './api';
 
 const dateFormat = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium' });
 
@@ -15,6 +31,8 @@ const dateFormat = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium' });
  * N'affiche rien s'il n'y a aucune invitation.
  */
 export function InvitationList() {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const invitations = useMyInvitations();
   const accept = useAcceptInvitation();
   const decline = useDeclineInvitation();
@@ -22,7 +40,9 @@ export function InvitationList() {
   const [error, setError] = useState<string | null>(null);
 
   if (!invitations.data || invitations.data.length === 0) {
-    return invitations.error ? <Notice tone="danger" message={toUserMessage(invitations.error)} /> : null;
+    return invitations.error ? (
+      <Notice tone="danger" message={toUserMessage(invitations.error)} />
+    ) : null;
   }
 
   async function run(action: () => Promise<unknown>) {
@@ -49,15 +69,23 @@ export function InvitationList() {
             <View style={styles.texts}>
               <Text variant="title3">{invitation.shopName}</Text>
               <Text variant="footnote" color="textSecondary">
-                {[invitation.shopCity, invitation.invitedByName ? `invité par ${invitation.invitedByName}` : null]
+                {[
+                  invitation.shopCity,
+                  invitation.invitedByName ? `invité par ${invitation.invitedByName}` : null,
+                ]
                   .filter(Boolean)
                   .join(' · ') || 'Invitation à rejoindre la boutique'}
               </Text>
             </View>
           </View>
           <View style={styles.badges}>
-            <Badge label={invitation.isOwner ? 'Propriétaire' : roleLabels[invitation.role]} tone="accent" />
-            <Badge label={`Valable jusqu’au ${dateFormat.format(new Date(invitation.expiresAt))}`} />
+            <Badge
+              label={invitation.isOwner ? 'Propriétaire' : roleLabels[invitation.role]}
+              tone="accent"
+            />
+            <Badge
+              label={`Valable jusqu’au ${dateFormat.format(new Date(invitation.expiresAt))}`}
+            />
           </View>
           <View style={styles.actions}>
             <Button
@@ -75,7 +103,11 @@ export function InvitationList() {
         visible={!!declining}
         onClose={() => setDeclining(null)}
         title="Refuser l’invitation ?"
-        subtitle={declining ? `Vous ne rejoindrez pas « ${declining.shopName} ». La boutique devra vous inviter à nouveau.` : undefined}>
+        subtitle={
+          declining
+            ? `Vous ne rejoindrez pas « ${declining.shopName} ». La boutique devra vous inviter à nouveau.`
+            : undefined
+        }>
         <Button
           label="Refuser l’invitation"
           variant="danger"
@@ -93,7 +125,7 @@ export function InvitationList() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ colors }) => ({
   list: { gap: spacing.md },
   header: { flexDirection: 'row', gap: spacing.md, alignItems: 'center' },
   icon: {
@@ -107,4 +139,4 @@ const styles = StyleSheet.create({
   texts: { flex: 1, gap: spacing.xxs },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.md },
   actions: { gap: spacing.xs, marginTop: spacing.lg },
-});
+}));

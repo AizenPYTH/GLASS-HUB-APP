@@ -11,7 +11,6 @@ import {
 } from 'lucide-react-native';
 import { useState, type ReactElement } from 'react';
 import { FlatList, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useSession } from '@/features/auth/session-provider';
 import { DisplaySwitcher } from '@/features/displays/display-switcher';
@@ -47,11 +46,13 @@ import {
   Skeleton,
   SkeletonList,
   Text,
-  colors,
+  Enter,
+  makeStyles,
   radius,
   screenPadding,
-  shadows,
   spacing,
+  useFloatingBarInset,
+  useTheme,
 } from '@/ui';
 
 type View_ = 'map' | 'list' | 'history';
@@ -84,7 +85,10 @@ export default function StockScreen() {
   const [saleTarget, setSaleTarget] = useState<SaleTarget | null>(null);
   const levels = useStockLevels(display?.id);
   const plan = useDisplayPlan(display?.id);
-  const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
+  const styles = useStyles();
+  const barInset = useFloatingBarInset();
+  const bottomSpace = { paddingBottom: Math.max(spacing.huge, barInset) };
 
   if (!display) {
     return (
@@ -173,7 +177,8 @@ export default function StockScreen() {
         <FlatList
           data={levels.isLoading ? [] : filtered}
           keyExtractor={(line) => line.productId}
-          contentContainerStyle={styles.flatList}
+          contentContainerStyle={[styles.flatList, bottomSpace]}
+          scrollIndicatorInsets={{ bottom: barInset }}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           refreshControl={
@@ -222,7 +227,6 @@ export default function StockScreen() {
                     <Badge
                       label={stockStatusLabel(status, item.quantity)}
                       tone={stockStatusTone[status]}
-                      dot
                     />
                   }
                   accessibilityLabel={`${item.code ?? 'Référence'}, ${stockStatusLabel(status, item.quantity)}, case ${
@@ -259,7 +263,7 @@ export default function StockScreen() {
             slot={selectedSlot}
             line={selectedLine}
             canSell={can('sale.declare')}
-            bottomInset={insets.bottom}
+            bottomOffset={barInset}
             onClose={() => setSelectedSlot(null)}
             onOpen={() => selectedLine && openProduct(selectedLine.productId)}
             onSell={() =>
@@ -277,7 +281,12 @@ export default function StockScreen() {
         ) : null
       }>
       <ScrollView
-        contentContainerStyle={[styles.list, selectedSlot ? styles.withPanel : null]}
+        contentContainerStyle={[
+          styles.list,
+          bottomSpace,
+          selectedSlot ? { paddingBottom: barInset + 190 } : null,
+        ]}
+        scrollIndicatorInsets={{ bottom: barInset }}
         refreshControl={
           <RefreshControl
             refreshing={levels.isRefetching}
@@ -287,9 +296,9 @@ export default function StockScreen() {
         }>
         {header}
         <View style={styles.legend}>
-          <Badge label={`En stock · ${counts.ok}`} tone="success" dot />
-          <Badge label={`Faible · ${counts.low}`} tone="warning" dot />
-          <Badge label={`Rupture · ${counts.out}`} tone="danger" dot />
+          <Badge label={`En stock · ${counts.ok}`} tone="success" />
+          <Badge label={`Faible · ${counts.low}`} tone="warning" />
+          <Badge label={`Rupture · ${counts.out}`} tone="danger" />
         </View>
         {plan.data && levels.data ? (
           <DisplayMap
@@ -323,7 +332,7 @@ function SlotPanel({
   slot,
   line,
   canSell,
-  bottomInset,
+  bottomOffset,
   onClose,
   onOpen,
   onSell,
@@ -331,15 +340,18 @@ function SlotPanel({
   slot: PlanSlot;
   line: StockLine | undefined;
   canSell: boolean;
-  bottomInset: number;
+  /** Espace occupé en bas par la barre d'onglets flottante. */
+  bottomOffset: number;
   onClose: () => void;
   onOpen: () => void;
   onSell: () => void;
 }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const status = getStockStatus(line?.quantity, line?.alertThreshold);
   return (
-    <View
-      style={[styles.panel, { paddingBottom: spacing.md + Math.min(bottomInset, 12) }]}
+    <Enter
+      style={[styles.panel, { bottom: Math.max(spacing.md, bottomOffset - spacing.sm) }]}
       testID="slot-panel">
       <View style={styles.panelTop}>
         <PressableScale
@@ -360,11 +372,7 @@ function SlotPanel({
           </View>
         </PressableScale>
         {line ? (
-          <Badge
-            label={stockStatusLabel(status, line.quantity)}
-            tone={stockStatusTone[status]}
-            dot
-          />
+          <Badge label={stockStatusLabel(status, line.quantity)} tone={stockStatusTone[status]} />
         ) : null}
         <IconButton icon={X} variant="plain" accessibilityLabel="Fermer" onPress={onClose} />
       </View>
@@ -385,52 +393,50 @@ function SlotPanel({
             : 'Aucune référence n’est attribuée à cette case.'}
         </Text>
       )}
-    </View>
+    </Enter>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ colors, shadows, isDark }) => ({
   header: { gap: spacing.lg },
-  list: { paddingHorizontal: screenPadding, paddingBottom: spacing.huge, gap: spacing.lg },
-  flatList: { paddingHorizontal: screenPadding, paddingBottom: spacing.huge },
-  withPanel: { paddingBottom: 180 },
+  list: { paddingHorizontal: screenPadding, gap: spacing.lg },
+  flatList: { paddingHorizontal: screenPadding },
   listHeader: { gap: spacing.lg, marginBottom: spacing.lg },
   legend: { flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' },
   mapSkeleton: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   note: { marginTop: -spacing.xs },
   row: {
     backgroundColor: colors.surface,
-    borderLeftWidth: StyleSheet.hairlineWidth,
-    borderRightWidth: StyleSheet.hairlineWidth,
+    borderLeftWidth: isDark ? StyleSheet.hairlineWidth : 0,
+    borderRightWidth: isDark ? StyleSheet.hairlineWidth : 0,
     borderColor: colors.border,
   },
   first: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopLeftRadius: radius.lg,
-    borderTopRightRadius: radius.lg,
+    borderTopWidth: isDark ? StyleSheet.hairlineWidth : 0,
+    borderTopLeftRadius: radius.card,
+    borderTopRightRadius: radius.card,
   },
   last: {
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomLeftRadius: radius.lg,
-    borderBottomRightRadius: radius.lg,
+    borderBottomWidth: isDark ? StyleSheet.hairlineWidth : 0,
+    borderBottomLeftRadius: radius.card,
+    borderBottomRightRadius: radius.card,
   },
   separator: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   panel: {
     position: 'absolute',
     left: spacing.md,
     right: spacing.md,
-    bottom: spacing.md,
     gap: spacing.md,
     padding: spacing.lg,
     paddingTop: spacing.md,
-    borderRadius: radius.xl,
-    backgroundColor: colors.surfaceRaised,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.borderStrong,
+    borderRadius: radius.panel,
+    backgroundColor: isDark ? colors.surfaceRaised : colors.surface,
+    borderWidth: isDark ? StyleSheet.hairlineWidth : 1,
+    borderColor: isDark ? colors.borderStrong : colors.border,
     ...shadows.floating,
   },
   panelTop: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   panelInfo: { flex: 1, gap: 2 },
   panelCode: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  panelCodeText: { fontSize: 22, lineHeight: 28, color: colors.text },
-});
+  panelCodeText: { fontSize: 24, lineHeight: 30, color: colors.text },
+}));

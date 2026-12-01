@@ -2,7 +2,7 @@ import { CircleCheck, TriangleAlert } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 
 import { getStockStatus, stockStatusLabel, stockStatusTone } from '@/features/stock/stock-status';
-import { Badge, Card, Text, colors, radius, spacing, tones } from '@/ui';
+import { Badge, Card, Text, makeStyles, radius, spacing, useTheme } from '@/ui';
 
 import type { CatalogHit } from './api';
 import { describeFlagReasons } from './flag-reasons';
@@ -20,11 +20,13 @@ export function CatalogHitCard({
   onPress: () => void;
   showStock: boolean;
 }) {
+  const theme = useTheme();
+  const styles = useStyles();
   const status = getStockStatus(hit.stockQuantity, hit.alertThreshold);
   const flagged = hit.compatibilityStatus === 'flagged';
   const validated = hit.compatibilityStatus === 'validated';
   const reference = hit.productCode ?? 'Sans n°';
-  const stockTone = tones[stockStatusTone[status]];
+  const stockTone = theme.tones[stockStatusTone[status]];
   const supplierName =
     hit.supplierName && hit.supplierName !== hit.modelName ? hit.supplierName : null;
 
@@ -63,6 +65,9 @@ export function CatalogHitCard({
             styles.reference,
             showStock ? { borderColor: stockTone.border, backgroundColor: stockTone.soft } : null,
           ]}>
+          <Text variant="caption" color="textTertiary">
+            Réf.
+          </Text>
           <Text variant="code" style={styles.code}>
             {reference}
           </Text>
@@ -82,7 +87,7 @@ export function CatalogHitCard({
       </View>
       {flagged ? (
         <View style={styles.flag}>
-          <TriangleAlert size={16} color={colors.warning} />
+          <TriangleAlert size={16} color={theme.colors.warning} />
           <View style={styles.flagTexts}>
             <Text variant="subhead" color="warning">
               Compatibilité à vérifier avant la pose
@@ -95,7 +100,7 @@ export function CatalogHitCard({
       ) : null}
       {validated ? (
         <View style={styles.validated}>
-          <CircleCheck size={14} color={colors.success} />
+          <CircleCheck size={14} color={theme.colors.success} />
           <Text variant="footnote" color="textSecondary">
             Compatibilité confirmée par SNOWOLF
           </Text>
@@ -105,33 +110,35 @@ export function CatalogHitCard({
   );
 }
 
-const styles = StyleSheet.create({
-  flaggedCard: { borderColor: colors.warningBorder },
+const useStyles = makeStyles(({ colors }) => ({
+  flaggedCard: { borderWidth: 1, borderColor: colors.warningBorder },
   row: { flexDirection: 'row', gap: spacing.md },
   model: { flex: 1, gap: spacing.xs },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   reference: {
-    minWidth: 96,
+    minWidth: 100,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 2,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: radius.md,
-    borderWidth: StyleSheet.hairlineWidth,
+    paddingVertical: spacing.sm + 2,
+    borderRadius: radius.lg,
+    borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surfaceRaised,
   },
-  code: { fontSize: 20, lineHeight: 26, color: colors.text },
+  code: { fontSize: 22, lineHeight: 28, color: colors.text },
   stock: { fontVariant: ['tabular-nums'] },
   flag: {
     flexDirection: 'row',
     gap: spacing.sm,
     marginTop: spacing.md,
     padding: spacing.md,
-    borderRadius: radius.md,
+    borderRadius: radius.md + 2,
     backgroundColor: colors.warningSoft,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.warningBorder,
   },
   flagTexts: { flex: 1, gap: 2 },
   validated: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginTop: spacing.md },
-});
+}));

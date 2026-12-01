@@ -41,14 +41,16 @@ import {
   Skeleton,
   SkeletonList,
   Text,
-  colors,
+  makeStyles,
   radius,
   screenPadding,
   spacing,
-  tones,
+  useTheme,
 } from '@/ui';
 
 export default function ProductScreen() {
+  const theme = useTheme();
+  const styles = useStyles();
   const { productId } = useLocalSearchParams<{ productId: string }>();
   const { display, can } = useSession();
   const product = useProduct(productId);
@@ -68,7 +70,7 @@ export default function ProductScreen() {
   const rows = (data?.compatibilities ?? []) as CompatibilityRow[];
   const counts = countVisible(rows);
   const sections = buildCompatibilitySections(rows, { filter, flaggedOnly: scope === 'flagged' });
-  const statusTone = tones[stockStatusTone[status]];
+  const statusTone = theme.tones[stockStatusTone[status]];
 
   if (product.error) {
     return (
@@ -367,6 +369,8 @@ function CompatibilityItem({
   first: boolean;
   last: boolean;
 }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const model = row.device_models;
   const flagged = row.status === 'flagged';
   const validated = row.status === 'validated';
@@ -418,7 +422,7 @@ function CompatibilityItem({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ colors, shadows, isDark }) => ({
   flex: { flex: 1 },
   loading: { gap: spacing.lg, marginTop: spacing.lg },
   list: { paddingHorizontal: screenPadding, paddingBottom: spacing.huge },
@@ -427,15 +431,22 @@ const styles = StyleSheet.create({
   badges: { flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' },
   stockCard: { gap: spacing.md },
   stockTop: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.lg },
-  bigNumber: { fontSize: 44, lineHeight: 50, fontVariant: ['tabular-nums'] },
+  bigNumber: {
+    fontSize: 48,
+    lineHeight: 54,
+    fontFamily: 'JetBrainsMono_700Bold',
+    letterSpacing: -1.5,
+    fontVariant: ['tabular-nums'],
+  },
   thresholds: { alignItems: 'flex-end', gap: 2, paddingBottom: spacing.sm },
   secondaryActions: { flexDirection: 'row', gap: spacing.sm },
   group: {
     backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: radius.card,
+    borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
     borderColor: colors.border,
     overflow: 'hidden',
+    ...shadows.card,
   },
   separatorTop: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   brand: { marginTop: spacing.lg, marginBottom: spacing.sm, paddingHorizontal: spacing.xs },
@@ -446,28 +457,28 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
     backgroundColor: colors.surface,
-    borderLeftWidth: StyleSheet.hairlineWidth,
-    borderRightWidth: StyleSheet.hairlineWidth,
+    borderLeftWidth: isDark ? StyleSheet.hairlineWidth : 0,
+    borderRightWidth: isDark ? StyleSheet.hairlineWidth : 0,
     borderColor: colors.border,
   },
   itemFirst: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopLeftRadius: radius.lg,
-    borderTopRightRadius: radius.lg,
+    borderTopWidth: isDark ? StyleSheet.hairlineWidth : 0,
+    borderTopLeftRadius: radius.card,
+    borderTopRightRadius: radius.card,
   },
   itemLast: {
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomLeftRadius: radius.lg,
-    borderBottomRightRadius: radius.lg,
+    borderBottomWidth: isDark ? StyleSheet.hairlineWidth : 0,
+    borderBottomLeftRadius: radius.card,
+    borderBottomRightRadius: radius.card,
   },
   itemIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: radius.sm + 2,
+    width: 34,
+    height: 34,
+    borderRadius: radius.md - 2,
     backgroundColor: colors.accentSoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
   empty: { paddingVertical: spacing.xl },
   footer: { marginTop: spacing.xl },
-});
+}));

@@ -6,7 +6,7 @@ import { useSession } from '@/features/auth/session-provider';
 import { useMyInvitations } from '@/features/invitations/api';
 import { InvitationList } from '@/features/invitations/invitation-list';
 import { toUserMessage } from '@/lib/errors';
-import { Button, EmptyState, LoadingState, Notice, Screen, ScreenHeader } from '@/ui';
+import { Button, EmptyState, Halo, LoadingState, Notice, Screen, ScreenHeader } from '@/ui';
 
 /**
  * Utilisateur connecté sans boutique active : invitations à accepter explicitement,
@@ -27,7 +27,7 @@ export default function PendingScreen() {
   }
 
   return (
-    <Screen edges={['top', 'bottom']}>
+    <Screen edges={['top', 'bottom']} backdrop={<Halo height={360} />}>
       {contextError ? <Notice tone="danger" message={toUserMessage(contextError)} /> : null}
       {deletion.data ? (
         <EmptyState

@@ -27,6 +27,8 @@ export const env = {
   supabaseUrl,
   supabasePublishableKey,
   isSupabaseConfigured:
-    isValidUrl(supabaseUrl) && supabasePublishableKey.length > 20 && !looksLikeSecretKey(supabasePublishableKey),
+    isValidUrl(supabaseUrl) &&
+    supabasePublishableKey.length > 20 &&
+    !looksLikeSecretKey(supabasePublishableKey),
   usesSecretKeyByMistake: looksLikeSecretKey(supabasePublishableKey),
 } as const;

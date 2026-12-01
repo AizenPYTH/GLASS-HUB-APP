@@ -11,7 +11,8 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, radius, spacing, tones, type Tone } from '../theme/tokens';
+import { makeStyles, useTheme } from '../theme/theme';
+import { radius, spacing, type Tone } from '../theme/tokens';
 import { Text } from './text';
 
 export type SheetProps = {
@@ -27,7 +28,7 @@ export type SheetProps = {
   scrollable?: boolean;
 };
 
-/** Feuille modale ancrée en bas d'écran (confirmations, saisies rapides). */
+/** Feuille modale ancrée en bas d'écran (rayon 28) : confirmations, saisies rapides. */
 export function Sheet({
   visible,
   onClose,
@@ -39,7 +40,9 @@ export function Sheet({
   scrollable,
 }: SheetProps) {
   const insets = useSafeAreaInsets();
-  const t = tones[tone];
+  const theme = useTheme();
+  const styles = useStyles();
+  const t = theme.tones[tone];
   const body = <View style={styles.content}>{children}</View>;
   return (
     <Modal
@@ -59,7 +62,7 @@ export function Sheet({
           <View style={styles.header}>
             {Icon ? (
               <View style={[styles.icon, { backgroundColor: t.soft, borderColor: t.border }]}>
-                <Icon size={20} color={colors[t.foreground]} />
+                <Icon size={20} color={theme.colors[t.foreground]} />
               </View>
             ) : null}
             <View style={styles.headerTexts}>
@@ -89,37 +92,38 @@ export function Sheet({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ colors, shadows, isDark }) => ({
   flex: { flex: 1, justifyContent: 'flex-end' },
   backdrop: { ...StyleSheet.absoluteFill, backgroundColor: colors.overlay },
   sheet: {
     maxHeight: '92%',
-    backgroundColor: colors.surfaceRaised,
-    borderTopLeftRadius: radius.xl,
-    borderTopRightRadius: radius.xl,
-    borderWidth: StyleSheet.hairlineWidth,
+    backgroundColor: isDark ? colors.surfaceRaised : colors.surface,
+    borderTopLeftRadius: radius.xxl,
+    borderTopRightRadius: radius.xxl,
+    borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
     borderColor: colors.borderStrong,
     paddingHorizontal: spacing.xl,
     paddingTop: spacing.md,
+    ...shadows.floating,
   },
   handle: {
     alignSelf: 'center',
     width: 40,
-    height: 4,
-    borderRadius: 2,
+    height: 5,
+    borderRadius: 3,
     backgroundColor: colors.borderStrong,
     marginBottom: spacing.lg,
   },
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
   headerTexts: { flex: 1, gap: spacing.xs },
   icon: {
-    width: 40,
-    height: 40,
-    borderRadius: radius.md,
+    width: 42,
+    height: 42,
+    borderRadius: radius.md + 2,
     borderWidth: StyleSheet.hairlineWidth,
     alignItems: 'center',
     justifyContent: 'center',
   },
   scroll: { flexGrow: 0 },
   content: { marginTop: spacing.lg, gap: spacing.md },
-});
+}));

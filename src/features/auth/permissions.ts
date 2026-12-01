@@ -20,7 +20,14 @@ export type ShopRole = 'admin' | 'manager' | 'employee';
 
 const matrix: Record<ShopRole, readonly Permission[]> = {
   admin: PERMISSIONS,
-  manager: ['catalog.read', 'stock.read', 'sale.declare', 'stock.adjust', 'stock.thresholds', 'order.manage'],
+  manager: [
+    'catalog.read',
+    'stock.read',
+    'sale.declare',
+    'stock.adjust',
+    'stock.thresholds',
+    'order.manage',
+  ],
   employee: ['catalog.read', 'stock.read', 'sale.declare'],
 };
 

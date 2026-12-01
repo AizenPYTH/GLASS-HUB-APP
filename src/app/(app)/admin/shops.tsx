@@ -2,11 +2,23 @@ import { Mail, MapPin, Plus, Store } from 'lucide-react-native';
 import { useState } from 'react';
 
 import { AdminHeader } from '@/features/admin/admin-header';
+import { InitialsAvatar } from '@/features/admin/initials-avatar';
 import { shopStatusLabels, useAdminShops, useCreateShop } from '@/features/admin/api';
 import { emailSchema } from '@/features/auth/api';
 import { useSession } from '@/features/auth/session-provider';
 import { toUserMessage } from '@/lib/errors';
-import { Badge, Button, EmptyState, ListGroup, ListRow, LoadingState, Notice, Screen, Sheet, TextField } from '@/ui';
+import {
+  Badge,
+  Button,
+  EmptyState,
+  ListGroup,
+  ListRow,
+  LoadingState,
+  Notice,
+  Screen,
+  Sheet,
+  TextField,
+} from '@/ui';
 
 export default function AdminShopsScreen() {
   const { isPlatformAdmin } = useSession();
@@ -31,8 +43,14 @@ export default function AdminShopsScreen() {
       return;
     }
     try {
-      await createShop.mutateAsync({ name: name.trim(), ownerEmail: email.data, city: city.trim() || undefined });
-      setSuccess(`Boutique « ${name.trim()} » préparée. L’invitation du propriétaire est enregistrée.`);
+      await createShop.mutateAsync({
+        name: name.trim(),
+        ownerEmail: email.data,
+        city: city.trim() || undefined,
+      });
+      setSuccess(
+        `Boutique « ${name.trim()} » préparée. L’invitation du propriétaire est enregistrée.`,
+      );
       setName('');
       setOwnerEmail('');
       setCity('');
@@ -46,24 +64,46 @@ export default function AdminShopsScreen() {
     <Screen refreshing={shops.isRefetching} onRefresh={() => void shops.refetch()}>
       <AdminHeader title="Boutiques" subtitle={`${shops.data?.length ?? 0} boutique(s)`} />
       {success ? <Notice tone="info" message={success} /> : null}
-      {isPlatformAdmin ? <Button label="Préparer une boutique" icon={Plus} onPress={() => setOpen(true)} /> : null}
+      {isPlatformAdmin ? (
+        <Button
+          label="Préparer une boutique"
+          variant="admin"
+          icon={Plus}
+          onPress={() => setOpen(true)}
+        />
+      ) : null}
       {shops.isLoading ? <LoadingState /> : null}
       {shops.error ? <Notice tone="danger" message={toUserMessage(shops.error)} /> : null}
       {shops.data && shops.data.length === 0 ? (
-        <EmptyState icon={Store} title="Aucune boutique" message="Préparez la première boutique avant la livraison de son présentoir." />
+        <EmptyState
+          icon={Store}
+          title="Aucune boutique"
+          message="Préparez la première boutique avant la livraison de son présentoir."
+        />
       ) : null}
       {shops.data && shops.data.length > 0 ? (
         <ListGroup>
           {shops.data.map((shop) => (
             <ListRow
               key={shop.id}
-              icon={Store}
+              leading={<InitialsAvatar name={shop.name} />}
               title={shop.name}
-              subtitle={[shop.city, shop.displays.map((d) => d.code).join(', ') || 'Aucun présentoir'].filter(Boolean).join(' · ')}
+              subtitle={[
+                shop.city,
+                shop.displays.map((d) => d.code).join(', ') || 'Aucun présentoir',
+              ]
+                .filter(Boolean)
+                .join(' · ')}
               trailing={
                 <Badge
                   label={shopStatusLabels[shop.status] ?? shop.status}
-                  tone={shop.status === 'active' ? 'success' : shop.status === 'suspended' ? 'danger' : 'warning'}
+                  tone={
+                    shop.status === 'active'
+                      ? 'success'
+                      : shop.status === 'suspended'
+                        ? 'danger'
+                        : 'warning'
+                  }
                 />
               }
             />
@@ -75,8 +115,16 @@ export default function AdminShopsScreen() {
         visible={open}
         onClose={() => setOpen(false)}
         title="Préparer une boutique"
+        icon={Store}
+        tone="admin"
         subtitle="Le propriétaire recevra son invitation d’activation et définira lui-même son mot de passe.">
-        <TextField label="Nom de la boutique" icon={Store} value={name} onChangeText={setName} maxLength={120} />
+        <TextField
+          label="Nom de la boutique"
+          icon={Store}
+          value={name}
+          onChangeText={setName}
+          maxLength={120}
+        />
         <TextField
           label="E-mail du propriétaire"
           icon={Mail}
@@ -87,7 +135,12 @@ export default function AdminShopsScreen() {
         />
         <TextField label="Ville" icon={MapPin} value={city} onChangeText={setCity} maxLength={80} />
         {error ? <Notice tone="danger" message={error} /> : null}
-        <Button label="Créer la boutique" onPress={submit} loading={createShop.isPending} />
+        <Button
+          label="Créer la boutique"
+          variant="admin"
+          onPress={submit}
+          loading={createShop.isPending}
+        />
       </Sheet>
     </Screen>
   );

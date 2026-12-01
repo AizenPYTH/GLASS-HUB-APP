@@ -5,7 +5,7 @@ import {
   SlidersHorizontal,
 } from 'lucide-react-native';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
 import { toUserMessage } from '@/lib/errors';
 import {
@@ -14,7 +14,7 @@ import {
   Stepper,
   Text,
   TextField,
-  colors,
+  makeStyles,
   radius,
   spacing,
   useToast,
@@ -53,6 +53,7 @@ export function MovementSheet({
 }
 
 function MovementForm({ target, onClose }: { target: MovementTarget; onClose: () => void }) {
+  const styles = useStyles();
   const [type, setType] = useState<ManualMovementType>('manual_in');
   const [quantity, setQuantity] = useState(1);
   const [reason, setReason] = useState('');
@@ -147,15 +148,15 @@ function MovementForm({ target, onClose }: { target: MovementTarget; onClose: ()
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ colors, isDark }) => ({
   preview: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    backgroundColor: isDark ? colors.surface : colors.background,
   },
   tabular: { fontVariant: ['tabular-nums'] },
-});
+}));

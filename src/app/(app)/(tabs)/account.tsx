@@ -4,33 +4,48 @@ import {
   LayoutGrid,
   LogOut,
   MonitorSmartphone,
+  Moon,
   ScanQrCode,
+  Smartphone,
+  Sun,
   ShieldCheck,
   Store,
   Trash2,
   Users,
 } from 'lucide-react-native';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
 import { roleLabels } from '@/features/auth/permissions';
 import { signOutEverywhere } from '@/features/account/api';
 import { useSession } from '@/features/auth/session-provider';
 import { toUserMessage } from '@/lib/errors';
+
 import {
   Badge,
   Card,
   ConfirmSheet,
+  HeroCard,
   ListGroup,
   ListRow,
   Screen,
   ScreenHeader,
+  SegmentedControl,
   Text,
-  colors,
+  Enter,
+  makeStyles,
   radius,
   spacing,
+  useThemePreference,
   useToast,
+  type ThemePreference,
 } from '@/ui';
+
+const themeOptions = [
+  { value: 'system', label: 'Système', icon: Smartphone },
+  { value: 'light', label: 'Clair', icon: Sun },
+  { value: 'dark', label: 'Sombre', icon: Moon },
+] as const satisfies readonly { value: ThemePreference; label: string; icon: typeof Sun }[];
 
 const shopStatus: Record<string, string> = {
   provisioned: 'En attente',
@@ -44,6 +59,8 @@ export default function AccountScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const toast = useToast();
+  const styles = useStyles();
+  const { preference, setPreference } = useThemePreference();
   const name = context?.profile?.full_name ?? context?.profile?.email ?? 'Mon compte';
   const initials = name
     .split(/[\s@.]+/)
@@ -56,34 +73,36 @@ export default function AccountScreen() {
     <Screen>
       <ScreenHeader title="Compte" />
 
-      <Card>
-        <View style={styles.profile}>
-          <View style={styles.avatar}>
-            <Text variant="title3" color="accentText">
-              {initials || 'GH'}
-            </Text>
-          </View>
-          <View style={styles.flex}>
-            <Text variant="title3" numberOfLines={1}>
-              {name}
-            </Text>
-            {context?.profile?.email ? (
-              <Text variant="footnote" color="textSecondary" numberOfLines={1}>
-                {context.profile.email}
+      <Enter index={0}>
+        <HeroCard>
+          <View style={styles.profile}>
+            <View style={styles.avatar}>
+              <Text variant="code" color="textOnAccent" style={styles.initials}>
+                {initials || 'GH'}
               </Text>
-            ) : null}
-            <View style={styles.badges}>
-              {shop ? (
-                <Badge
-                  label={shop.is_owner ? 'Propriétaire' : roleLabels[shop.role]}
-                  tone="accent"
-                />
+            </View>
+            <View style={styles.flex}>
+              <Text variant="title3" numberOfLines={1}>
+                {name}
+              </Text>
+              {context?.profile?.email ? (
+                <Text variant="footnote" color="textSecondary" numberOfLines={1}>
+                  {context.profile.email}
+                </Text>
               ) : null}
-              {isPlatformStaff ? <Badge label="Équipe SNOWOLF" tone="success" /> : null}
+              <View style={styles.badges}>
+                {shop ? (
+                  <Badge
+                    label={shop.is_owner ? 'Propriétaire' : roleLabels[shop.role]}
+                    tone="accent"
+                  />
+                ) : null}
+                {isPlatformStaff ? <Badge label="Équipe SNOWOLF" tone="admin" /> : null}
+              </View>
             </View>
           </View>
-        </View>
-      </Card>
+        </HeroCard>
+      </Enter>
 
       {shop ? (
         <ListGroup title="Ma boutique">
@@ -99,9 +118,7 @@ export default function AccountScreen() {
               title={d.name ? `${d.code} · ${d.name}` : d.code}
               subtitle={d.id === display?.id ? 'Présentoir actif' : 'Toucher pour l’utiliser'}
               onPress={d.id === display?.id ? undefined : () => selectDisplay(d.id)}
-              trailing={
-                d.id === display?.id ? <Badge label="Actif" tone="success" dot /> : undefined
-              }
+              trailing={d.id === display?.id ? <Badge label="Actif" tone="success" /> : undefined}
             />
           ))}
           <ListRow
@@ -119,6 +136,29 @@ export default function AccountScreen() {
           ) : null}
         </ListGroup>
       ) : null}
+
+      <View style={styles.section}>
+        <Text
+          variant="caption"
+          color="textTertiary"
+          style={styles.sectionTitle}
+          accessibilityRole="header">
+          Apparence
+        </Text>
+        <Card>
+          <SegmentedControl
+            options={themeOptions}
+            value={preference}
+            onChange={setPreference}
+            accessibilityLabel="Thème de l’application"
+          />
+          <Text variant="footnote" color="textTertiary" style={styles.themeHint}>
+            {preference === 'system'
+              ? 'Suit le réglage d’apparence de votre iPhone.'
+              : 'Choix mémorisé sur cet appareil uniquement.'}
+          </Text>
+        </Card>
+      </View>
 
       <ListGroup title="Sécurité">
         <ListRow
@@ -141,6 +181,7 @@ export default function AccountScreen() {
         <ListGroup title="SNOWOLF">
           <ListRow
             icon={ShieldCheck}
+            tone="admin"
             title="Administration"
             subtitle="Boutiques, présentoirs, catalogue, commandes"
             onPress={() => router.push('/admin')}
@@ -207,18 +248,21 @@ export default function AccountScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ colors, shadows }) => ({
   flex: { flex: 1, gap: spacing.xxs },
   profile: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
   avatar: {
-    width: 56,
-    height: 56,
-    borderRadius: radius.lg,
-    backgroundColor: colors.accentSoft,
-    borderWidth: 1,
-    borderColor: colors.accentBorder,
+    width: 60,
+    height: 60,
+    borderRadius: radius.xl,
+    backgroundColor: colors.accent,
     alignItems: 'center',
     justifyContent: 'center',
+    ...shadows.accent,
   },
+  initials: { fontSize: 20, lineHeight: 26 },
   badges: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.xs, flexWrap: 'wrap' },
-});
+  section: { gap: spacing.sm },
+  sectionTitle: { paddingHorizontal: spacing.xs },
+  themeHint: { marginTop: spacing.sm, paddingHorizontal: spacing.xs },
+}));

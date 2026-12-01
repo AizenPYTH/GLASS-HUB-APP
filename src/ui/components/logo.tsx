@@ -1,36 +1,55 @@
-import { StyleSheet, View } from 'react-native';
+import { useId } from 'react';
+import { View } from 'react-native';
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
-import { colors, spacing } from '../theme/tokens';
+import { makeStyles } from '../theme/theme';
+import { spacing } from '../theme/tokens';
 import { Text } from './text';
 
 /** Emblème GlassHub (identique à l'icône de l'app) : une protection de verre au liseré bleu électrique. */
 export function LogoMark({ size = 40 }: { size?: number }) {
+  // Identifiants uniques : un même id répété (ou défini dans un écran masqué) n'est pas rendu par
+  // certains navigateurs.
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const bg = `gh-bg-${uid}`;
+  const frame = `gh-frame-${uid}`;
+  const shine = `gh-shine-${uid}`;
   return (
     <Svg width={size} height={size} viewBox="0 0 48 48" accessibilityLabel="GlassHub">
       <Defs>
-        <LinearGradient id="gh-bg" x1="0" y1="0" x2="0" y2="1">
+        <LinearGradient id={bg} x1="0" y1="0" x2="0" y2="1">
           <Stop offset="0" stopColor="#14254F" />
           <Stop offset="1" stopColor="#07080A" />
         </LinearGradient>
-        <LinearGradient id="gh-frame" x1="0" y1="0" x2="1" y2="1">
+        <LinearGradient id={frame} x1="0" y1="0" x2="1" y2="1">
           <Stop offset="0" stopColor="#5A8CFF" />
           <Stop offset="1" stopColor="#2347D9" />
         </LinearGradient>
-        <LinearGradient id="gh-shine" x1="0" y1="0" x2="1" y2="1">
+        <LinearGradient id={shine} x1="0" y1="0" x2="1" y2="1">
           <Stop offset="0" stopColor="#FFFFFF" stopOpacity="0.85" />
           <Stop offset="1" stopColor="#FFFFFF" stopOpacity="0.1" />
         </LinearGradient>
       </Defs>
-      <Rect x="0" y="0" width="48" height="48" rx="12" fill="url(#gh-bg)" />
-      <Rect x="14" y="8.5" width="20" height="31" rx="4.5" fill="#2F6BFF" fillOpacity="0.22" stroke="url(#gh-frame)" strokeWidth="2.2" />
-      <Path d="M16.5 14 L19 11 L31.5 32 L29.5 35.5 Z" fill="url(#gh-shine)" />
+      <Rect x="0" y="0" width="48" height="48" rx="12" fill={`url(#${bg})`} />
+      <Rect
+        x="14"
+        y="8.5"
+        width="20"
+        height="31"
+        rx="4.5"
+        fill="#2F6BFF"
+        fillOpacity="0.22"
+        stroke={`url(#${frame})`}
+        strokeWidth="2.2"
+      />
+      <Path d="M16.5 14 L19 11 L31.5 32 L29.5 35.5 Z" fill={`url(#${shine})`} />
     </Svg>
   );
 }
 
 /** Logo complet : emblème + « GlassHub » + mention PRO. */
 export function Logo({ size = 40, showPro = true }: { size?: number; showPro?: boolean }) {
+  const styles = useStyles();
   return (
     <View style={styles.row} accessible accessibilityLabel="GlassHub Pro">
       <LogoMark size={size} />
@@ -48,13 +67,14 @@ export function Logo({ size = 40, showPro = true }: { size?: number; showPro?: b
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ colors }) => ({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm + 2 },
   pro: {
     borderWidth: 1,
     borderColor: colors.accentBorder,
+    backgroundColor: colors.accentSoft,
     borderRadius: 6,
     paddingHorizontal: 6,
     paddingVertical: 2,
   },
-});
+}));

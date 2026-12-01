@@ -6,7 +6,12 @@ import { Platform } from 'react-native';
 
 import { supabase } from '@/lib/supabase/client';
 
-import { myContextSchema, type DisplaySummary, type Membership, type MyContext } from './context-schema';
+import {
+  myContextSchema,
+  type DisplaySummary,
+  type Membership,
+  type MyContext,
+} from './context-schema';
 import type { Permission } from './permissions';
 
 type AuthStatus = 'loading' | 'signedOut' | 'signedIn';

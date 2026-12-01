@@ -1,14 +1,15 @@
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 
 import {
   PressableScale,
   Text,
-  colors,
   fontFamily,
+  makeStyles,
   radius,
   screenPadding,
+  selectionHaptic,
   spacing,
-  tones,
+  useTheme,
 } from '@/ui';
 
 import type { PlanSlot, StockLine } from './api';
@@ -31,6 +32,8 @@ export function DisplayMap({
   selectedSlot: number | null;
   onSelect: (slot: PlanSlot) => void;
 }) {
+  const theme = useTheme();
+  const styles = useStyles();
   const { width } = useWindowDimensions();
   const gap = columns > 6 ? spacing.xs : spacing.sm;
   const available = Math.min(width, 640) - screenPadding * 2;
@@ -43,7 +46,7 @@ export function DisplayMap({
       {slots.map((slot) => {
         const line = slot.product_id ? byProduct.get(slot.product_id) : undefined;
         const status = line ? getStockStatus(line.quantity, line.alertThreshold) : null;
-        const tone = status ? tones[stockStatusTone[status]] : null;
+        const tone = status ? theme.tones[stockStatusTone[status]] : null;
         const selected = selectedSlot === slot.slot_number;
         const label = line
           ? `Case ${slot.slot_number}, ${line.code ?? 'référence'}, quantité ${line.quantity}`
@@ -51,7 +54,10 @@ export function DisplayMap({
         return (
           <PressableScale
             key={slot.slot_number}
-            onPress={() => onSelect(slot)}
+            onPress={() => {
+              selectionHaptic();
+              onSelect(slot);
+            }}
             pressedScale={0.94}
             accessibilityLabel={label}
             accessibilityState={{ selected }}
@@ -59,16 +65,14 @@ export function DisplayMap({
             style={[
               styles.tile,
               { width: tileWidth, height: tileHeight },
-              tone
-                ? { borderColor: tone.border, backgroundColor: tone.soft }
-                : { borderColor: colors.border, borderStyle: 'dashed' },
+              tone ? { borderColor: tone.border, backgroundColor: tone.soft } : styles.empty,
               selected ? styles.selected : null,
             ]}>
             <Text style={styles.code} numberOfLines={1}>
               {line?.code ?? String(slot.slot_number).padStart(2, '0')}
             </Text>
             <Text
-              variant="title2"
+              variant="code"
               color={tone ? tone.foreground : 'textTertiary'}
               style={styles.quantity}>
               {line ? line.quantity : slot.needs_review ? '?' : '—'}
@@ -80,7 +84,7 @@ export function DisplayMap({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ colors }) => ({
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   tile: {
     borderRadius: radius.md,
@@ -89,7 +93,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 2,
   },
-  selected: { borderColor: colors.accent, borderWidth: 2, backgroundColor: colors.accentSurface },
+  empty: {
+    borderColor: colors.borderStrong,
+    borderStyle: 'dashed',
+    backgroundColor: colors.surface,
+  },
+  selected: {
+    borderColor: colors.accent,
+    borderWidth: 2,
+    backgroundColor: colors.accentSurface,
+    boxShadow: `0px 0px 0px 3px ${colors.accentSoft}`,
+  },
   code: {
     fontFamily: fontFamily.mono,
     fontSize: 11,
@@ -97,5 +111,5 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     letterSpacing: 0.3,
   },
-  quantity: { fontVariant: ['tabular-nums'] },
-});
+  quantity: { fontSize: 20, lineHeight: 24 },
+}));

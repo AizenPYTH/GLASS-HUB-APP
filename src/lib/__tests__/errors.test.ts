@@ -7,13 +7,17 @@ describe('toUserMessage', () => {
   });
 
   it("traduit les erreurs d'authentification", () => {
-    expect(toUserMessage({ code: 'invalid_credentials', message: 'Invalid login credentials' })).toBe(
-      'E-mail ou mot de passe incorrect.',
-    );
+    expect(
+      toUserMessage({ code: 'invalid_credentials', message: 'Invalid login credentials' }),
+    ).toBe('E-mail ou mot de passe incorrect.');
   });
 
   it('ne montre jamais un message technique brut', () => {
-    expect(toUserMessage({ message: 'relation "x" does not exist' })).toBe('Une erreur est survenue. Réessayez.');
-    expect(toUserMessage(new TypeError('Network request failed'))).toBe('Connexion impossible. Vérifiez votre réseau.');
+    expect(toUserMessage({ message: 'relation "x" does not exist' })).toBe(
+      'Une erreur est survenue. Réessayez.',
+    );
+    expect(toUserMessage(new TypeError('Network request failed'))).toBe(
+      'Connexion impossible. Vérifiez votre réseau.',
+    );
   });
 });

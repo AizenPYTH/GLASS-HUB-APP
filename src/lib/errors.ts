@@ -4,7 +4,8 @@
  * l'application ne montre jamais un message technique brut.
  */
 const messages: Record<string, string> = {
-  GH_STOCK_INSUFFICIENT: 'Stock insuffisant : la vente est bloquée. Faites une entrée de stock si nécessaire.',
+  GH_STOCK_INSUFFICIENT:
+    'Stock insuffisant : la vente est bloquée. Faites une entrée de stock si nécessaire.',
   GH_FORBIDDEN: "Vous n'avez pas les droits nécessaires pour cette action.",
   GH_DISPLAY_NOT_FOUND: 'Présentoir introuvable ou inactif.',
   GH_DISPLAY_NOT_AVAILABLE: 'Ce présentoir est déjà attribué.',
@@ -25,23 +26,30 @@ const messages: Record<string, string> = {
   GH_NOT_FOUND: 'Élément introuvable.',
   GH_NOT_AUTHENTICATED: 'Votre session a expiré. Reconnectez-vous.',
   GH_IMMUTABLE_RECORD: 'Cet enregistrement ne peut pas être modifié.',
-  GH_REVIEW_REQUIRES_REVIEWER: 'Une compatibilité ne peut être validée ou rejetée que par une personne identifiée.',
+  GH_REVIEW_REQUIRES_REVIEWER:
+    'Une compatibilité ne peut être validée ou rejetée que par une personne identifiée.',
   GH_INVITATION_NOT_FOUND: 'Invitation introuvable.',
-  GH_INVITATION_EXPIRED: 'Cette invitation n’est plus valable (déjà utilisée, refusée, révoquée ou expirée).',
+  GH_INVITATION_EXPIRED:
+    'Cette invitation n’est plus valable (déjà utilisée, refusée, révoquée ou expirée).',
   GH_EMAIL_NOT_CONFIRMED: 'Confirmez d’abord votre adresse e-mail via le lien reçu.',
   GH_REQUEST_ID_CONFLICT: 'Cette action a déjà été utilisée pour une autre opération. Réessayez.',
-  GH_DISPLAY_HAS_STOCK: 'Ce présentoir contient encore du stock : videz-le avant de le changer de boutique.',
-  GH_DISPLAY_HAS_OPEN_ORDERS: 'Une commande est en cours pour ce présentoir : terminez-la ou annulez-la d’abord.',
+  GH_DISPLAY_HAS_STOCK:
+    'Ce présentoir contient encore du stock : videz-le avant de le changer de boutique.',
+  GH_DISPLAY_HAS_OPEN_ORDERS:
+    'Une commande est en cours pour ce présentoir : terminez-la ou annulez-la d’abord.',
   GH_STOCK_SHOP_MISMATCH: 'Incohérence entre le stock et la boutique du présentoir.',
   GH_RECEIVED_EXCEEDS_ORDERED: 'La quantité reçue ne peut pas dépasser la quantité commandée.',
-  GH_INVALID_RECEPTION: 'Réception incomplète ou invalide : indiquez la quantité reçue pour chaque référence.',
+  GH_INVALID_RECEPTION:
+    'Réception incomplète ou invalide : indiquez la quantité reçue pour chaque référence.',
   GH_INVALID_PRICE: 'Prix invalide : saisissez un montant entre 0 et 1 000 € (ou laissez vide).',
   GH_INVALID_DECISION: 'Décision invalide : choisissez « Valider », « Rejeter » ou « À vérifier ».',
   GH_REVIEW_NOTE_REQUIRED: 'Indiquez un motif (au moins 5 caractères) pour tracer la décision.',
   GH_SESSION_REVOKED: 'Votre session a été fermée. Reconnectez-vous.',
   GH_CONFIRMATION_REQUIRED: 'Confirmation manquante : saisissez SUPPRIMER pour confirmer.',
-  GH_ACCOUNT_PROTECTED: 'Ce compte ne peut pas être supprimé ici (compte SNOWOLF ou votre propre compte).',
-  GH_ACCOUNT_STILL_ACTIVE: 'Ce compte a encore un accès actif à une boutique : clôturez d’abord la demande.',
+  GH_ACCOUNT_PROTECTED:
+    'Ce compte ne peut pas être supprimé ici (compte SNOWOLF ou votre propre compte).',
+  GH_ACCOUNT_STILL_ACTIVE:
+    'Ce compte a encore un accès actif à une boutique : clôturez d’abord la demande.',
   GH_DELETION_INVALID_STATUS:
     'Suppression impossible à cette étape : anonymisez d’abord le profil (la suppression ne se fait qu’une fois).',
   GH_INITIAL_STOCK_NOT_ALLOWED:
@@ -65,7 +73,10 @@ const authMessages: Record<string, string> = {
 
 type ErrorLike = { message?: string; code?: string; name?: string; status?: number };
 
-export function toUserMessage(error: unknown, fallback = 'Une erreur est survenue. Réessayez.'): string {
+export function toUserMessage(
+  error: unknown,
+  fallback = 'Une erreur est survenue. Réessayez.',
+): string {
   if (!error) return fallback;
   const e = error as ErrorLike;
   const raw = e.message ?? String(error);

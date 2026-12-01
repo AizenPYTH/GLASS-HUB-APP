@@ -9,10 +9,12 @@ import {
   ErrorState,
   SegmentedControl,
   SkeletonList,
-  colors,
+  makeStyles,
   radius,
   screenPadding,
   spacing,
+  useFloatingBarInset,
+  useTheme,
 } from '@/ui';
 
 import { useStockMovements, type MovementType } from './api';
@@ -49,6 +51,9 @@ export function MovementHistory({
   productId?: string;
   header?: ReactElement;
 }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
+  const barInset = useFloatingBarInset();
   const [filter, setFilter] = useState<Filter>('all');
   const [limit, setLimit] = useState(PAGE);
   const movements = useStockMovements(displayId, { productId, types: filterTypes[filter], limit });
@@ -74,7 +79,8 @@ export function MovementHistory({
       data={data}
       keyExtractor={(movement) => String(movement.id)}
       ListHeaderComponent={listHeader}
-      contentContainerStyle={styles.list}
+      contentContainerStyle={[styles.list, { paddingBottom: Math.max(spacing.huge, barInset) }]}
+      scrollIndicatorInsets={{ bottom: barInset }}
       refreshControl={
         <RefreshControl
           refreshing={movements.isRefetching}
@@ -125,25 +131,25 @@ export function MovementHistory({
   );
 }
 
-const styles = StyleSheet.create({
-  list: { paddingHorizontal: screenPadding, paddingBottom: spacing.huge },
+const useStyles = makeStyles(({ colors, isDark }) => ({
+  list: { paddingHorizontal: screenPadding },
   header: { gap: spacing.lg, marginBottom: spacing.lg },
   item: {
     backgroundColor: colors.surface,
-    borderLeftWidth: StyleSheet.hairlineWidth,
-    borderRightWidth: StyleSheet.hairlineWidth,
+    borderLeftWidth: isDark ? StyleSheet.hairlineWidth : 0,
+    borderRightWidth: isDark ? StyleSheet.hairlineWidth : 0,
     borderColor: colors.border,
   },
   first: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopLeftRadius: radius.lg,
-    borderTopRightRadius: radius.lg,
+    borderTopWidth: isDark ? StyleSheet.hairlineWidth : 0,
+    borderTopLeftRadius: radius.card,
+    borderTopRightRadius: radius.card,
   },
   last: {
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomLeftRadius: radius.lg,
-    borderBottomRightRadius: radius.lg,
+    borderBottomWidth: isDark ? StyleSheet.hairlineWidth : 0,
+    borderBottomLeftRadius: radius.card,
+    borderBottomRightRadius: radius.card,
   },
   separator: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   more: { marginTop: spacing.lg },
-});
+}));

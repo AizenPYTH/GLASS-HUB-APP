@@ -10,7 +10,9 @@ const TOKEN_PATTERN = /^[A-Za-z0-9_-]{16,64}$/;
 export function extractDisplayToken(raw: string | null | undefined): string | null {
   if (!raw) return null;
   const value = raw.trim();
-  const match = value.match(/^(?:https:\/\/[^/\s]+|glasshub:\/\/)\/?d\/([^/?#\s]+)\/?(?:[?#].*)?$/i);
+  const match = value.match(
+    /^(?:https:\/\/[^/\s]+|glasshub:\/\/)\/?d\/([^/?#\s]+)\/?(?:[?#].*)?$/i,
+  );
   const token = match?.[1] ?? null;
   return token && TOKEN_PATTERN.test(token) ? token : null;
 }

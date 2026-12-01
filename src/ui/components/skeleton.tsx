@@ -14,7 +14,8 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { colors, radius as radii, spacing } from '../theme/tokens';
+import { makeStyles, useTheme } from '../theme/theme';
+import { radius as radii, spacing } from '../theme/tokens';
 
 export type SkeletonProps = {
   width?: DimensionValue;
@@ -25,6 +26,7 @@ export type SkeletonProps = {
 
 /** Bloc de chargement à la forme du contenu attendu (pulsation lente, désactivée si « Réduire les animations »). */
 export function Skeleton({ width = '100%', height = 16, radius = radii.sm, style }: SkeletonProps) {
+  const { colors, isDark } = useTheme();
   const reduceMotion = useReducedMotion();
   const opacity = useSharedValue(1);
   useEffect(() => {
@@ -37,7 +39,12 @@ export function Skeleton({ width = '100%', height = 16, radius = radii.sm, style
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       style={[
-        { width, height, borderRadius: radius, backgroundColor: colors.surfacePressed },
+        {
+          width,
+          height,
+          borderRadius: radius,
+          backgroundColor: isDark ? colors.surfacePressed : colors.surfaceRaised,
+        },
         animatedStyle,
         style,
       ]}
@@ -53,11 +60,12 @@ export function SkeletonList({
   rows?: number;
   label?: string;
 }) {
+  const styles = useStyles();
   return (
     <View style={styles.card} accessible accessibilityLabel={label} accessibilityRole="progressbar">
       {Array.from({ length: rows }, (_, index) => (
         <View key={index} style={[styles.row, index > 0 ? styles.separator : null]}>
-          <Skeleton width={34} height={34} radius={radii.sm + 2} />
+          <Skeleton width={36} height={36} radius={radii.md - 1} />
           <View style={styles.texts}>
             <Skeleton width="45%" height={14} />
             <Skeleton width="70%" height={12} />
@@ -70,6 +78,7 @@ export function SkeletonList({
 
 /** Grille d'indicateurs en cours de chargement. */
 export function SkeletonTiles({ count = 4 }: { count?: number }) {
+  const styles = useStyles();
   return (
     <View
       style={styles.tiles}
@@ -79,7 +88,7 @@ export function SkeletonTiles({ count = 4 }: { count?: number }) {
       {Array.from({ length: count }, (_, index) => (
         <View key={index} style={styles.tile}>
           <Skeleton width="55%" height={10} />
-          <Skeleton width="35%" height={26} radius={6} />
+          <Skeleton width="35%" height={28} radius={6} />
           <Skeleton width="70%" height={12} />
         </View>
       ))}
@@ -87,20 +96,21 @@ export function SkeletonTiles({ count = 4 }: { count?: number }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ colors, shadows, isDark }) => ({
   card: {
     backgroundColor: colors.surface,
-    borderRadius: radii.lg,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: radii.card,
+    borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
     borderColor: colors.border,
     overflow: 'hidden',
+    ...shadows.card,
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
     padding: spacing.lg,
-    minHeight: 56,
+    minHeight: 58,
   },
   separator: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   texts: { flex: 1, gap: spacing.sm },
@@ -110,9 +120,10 @@ const styles = StyleSheet.create({
     flexBasis: '45%',
     gap: spacing.sm,
     padding: spacing.lg,
-    borderRadius: radii.lg,
+    borderRadius: radii.card,
     backgroundColor: colors.surface,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
     borderColor: colors.border,
+    ...shadows.card,
   },
-});
+}));

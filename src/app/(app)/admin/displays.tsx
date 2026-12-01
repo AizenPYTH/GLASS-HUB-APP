@@ -8,6 +8,7 @@ import { useSession } from '@/features/auth/session-provider';
 import { toUserMessage } from '@/lib/errors';
 import {
   Badge,
+  Button,
   ConfirmSheet,
   EmptyState,
   ErrorState,
@@ -67,6 +68,7 @@ export default function AdminDisplaysScreen() {
             <ListRow
               key={d.id}
               icon={LayoutGrid}
+              tone="admin"
               title={d.code}
               subtitle={d.shops?.name ?? 'Non attribué'}
               onPress={() =>
@@ -75,7 +77,13 @@ export default function AdminDisplaysScreen() {
               trailing={
                 <Badge
                   label={displayStatusLabels[d.status] ?? d.status}
-                  tone={d.status === 'in_stock' ? 'accent' : 'success'}
+                  tone={
+                    d.status === 'in_stock'
+                      ? 'admin'
+                      : d.status === 'retired'
+                        ? 'neutral'
+                        : 'success'
+                  }
                 />
               }
               testID={`admin-display-${d.code}`}
@@ -105,14 +113,13 @@ export default function AdminDisplaysScreen() {
 
 function ConfirmCreateButton({ onPress }: { onPress: () => void }) {
   return (
-    <ListGroup>
-      <ListRow
-        icon={Plus}
-        title="Créer un présentoir"
-        subtitle="Code et QR code générés par le serveur"
-        onPress={onPress}
-        testID="admin-create-display"
-      />
-    </ListGroup>
+    <Button
+      label="Créer un présentoir"
+      variant="admin"
+      icon={Plus}
+      onPress={onPress}
+      accessibilityHint="Code et QR code générés par le serveur"
+      testID="admin-create-display"
+    />
   );
 }

@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { env } from '@/lib/env';
-import { Card, Logo, Notice, Screen, Text, spacing } from '@/ui';
+import { Card, Halo, Logo, Notice, Screen, Text, spacing } from '@/ui';
 
 /**
  * Écran affiché lorsque la configuration Supabase est absente ou invalide.
@@ -14,11 +14,11 @@ export function ConfigurationRequired({ onReady }: { onReady: () => void }) {
   useEffect(onReady, [onReady]);
 
   return (
-    <Screen edges={['top', 'bottom']}>
+    <Screen edges={['top', 'bottom']} backdrop={<Halo />}>
       <View style={styles.header}>
         <Logo />
       </View>
-      <Text variant="title1">
+      <Text variant="display">
         {__DEV__ ? 'Configuration requise' : 'Version de test sans serveur'}
       </Text>
       <Text variant="callout" color="textSecondary">

@@ -1,12 +1,13 @@
 import { Stack } from 'expo-router';
 
 import { useSession } from '@/features/auth/session-provider';
-import { colors } from '@/ui';
+import { useTheme } from '@/ui';
 
 export const unstable_settings = { anchor: '(tabs)' };
 
 export default function AppLayout() {
   const { isPlatformStaff } = useSession();
+  const { colors } = useTheme();
 
   return (
     <Stack

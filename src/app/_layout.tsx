@@ -1,6 +1,11 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
-import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
+import {
+  DarkTheme,
+  DefaultTheme,
+  Stack,
+  ThemeProvider as NavigationThemeProvider,
+} from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
@@ -10,23 +15,27 @@ import { SessionProvider, useSession } from '@/features/auth/session-provider';
 import { ConfigurationRequired } from '@/features/system/configuration-required';
 import { env } from '@/lib/env';
 import { queryClient } from '@/lib/query-client';
-import { colors, ToastProvider } from '@/ui';
+import { ThemeProvider, ToastProvider, useTheme, type Theme } from '@/ui';
 import { appFonts } from '@/ui/theme/fonts';
 
 void SplashScreen.preventAutoHideAsync();
 
-const navigationTheme = {
-  ...DarkTheme,
-  colors: {
-    ...DarkTheme.colors,
-    primary: colors.accent,
-    background: colors.background,
-    card: colors.surface,
-    text: colors.text,
-    border: colors.border,
-    notification: colors.danger,
-  },
-};
+/** Thème des écrans de navigation (fonds pendant les transitions), assorti au thème actif. */
+function navigationTheme(theme: Theme) {
+  const base = theme.isDark ? DarkTheme : DefaultTheme;
+  return {
+    ...base,
+    colors: {
+      ...base.colors,
+      primary: theme.colors.accent,
+      background: theme.colors.background,
+      card: theme.colors.surface,
+      text: theme.colors.text,
+      border: theme.colors.border,
+      notification: theme.colors.danger,
+    },
+  };
+}
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(appFonts);
@@ -35,8 +44,17 @@ export default function RootLayout() {
   if (!ready) return null;
 
   return (
-    <ThemeProvider value={navigationTheme}>
-      <StatusBar style="light" />
+    <ThemeProvider>
+      <ThemedRoot />
+    </ThemeProvider>
+  );
+}
+
+function ThemedRoot() {
+  const theme = useTheme();
+  return (
+    <NavigationThemeProvider value={navigationTheme(theme)}>
+      <StatusBar style={theme.isDark ? 'light' : 'dark'} />
       {env.isSupabaseConfigured ? (
         <QueryClientProvider client={queryClient}>
           <SessionProvider>
@@ -48,11 +66,12 @@ export default function RootLayout() {
       ) : (
         <ConfigurationRequired onReady={() => void SplashScreen.hideAsync()} />
       )}
-    </ThemeProvider>
+    </NavigationThemeProvider>
   );
 }
 
 function RootNavigator() {
+  const { colors } = useTheme();
   const { status, context, contextLoading, isPlatformStaff } = useSession();
   const signedIn = status === 'signedIn';
   const hasWorkspace = isPlatformStaff || (context?.memberships.length ?? 0) > 0;

@@ -1,6 +1,17 @@
 import * as Haptics from 'expo-haptics';
-import { Platform, Pressable, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import {
+  Platform,
+  Pressable,
+  type PressableProps,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 
 import { motion } from '../theme/tokens';
 
@@ -10,21 +21,35 @@ export type PressableScaleProps = Omit<PressableProps, 'style'> & {
   style?: StyleProp<ViewStyle>;
   /** Retour haptique léger au toucher (iOS/Android). */
   haptic?: boolean;
-  /** Échelle appliquée pendant l'appui. */
+  /** Échelle appliquée pendant l'appui (0,97 par défaut). */
   pressedScale?: number;
 };
 
-/** Zone pressable avec une légère réduction d'échelle animée — animation discrète et cohérente. */
+/** Retour haptique léger (sans effet sur le web). */
+export function lightHaptic() {
+  if (Platform.OS !== 'web') void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+}
+
+/** Retour haptique de sélection (onglet, case du présentoir). */
+export function selectionHaptic() {
+  if (Platform.OS !== 'web') void Haptics.selectionAsync();
+}
+
+/**
+ * Zone pressable avec une légère réduction d'échelle animée (0,97 en 140 ms) — animation discrète
+ * et cohérente dans toute l'application, supprimée si « Réduire les animations » est activé.
+ */
 export function PressableScale({
   style,
   haptic = false,
-  pressedScale = 0.98,
+  pressedScale = 0.97,
   onPressIn,
   onPressOut,
   onPress,
   disabled,
   ...rest
 }: PressableScaleProps) {
+  const reduceMotion = useReducedMotion();
   const scale = useSharedValue(1);
   const animatedStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
 
@@ -34,7 +59,7 @@ export function PressableScale({
       disabled={disabled}
       {...rest}
       onPressIn={(event) => {
-        scale.set(withTiming(pressedScale, { duration: motion.fast }));
+        if (!reduceMotion) scale.set(withTiming(pressedScale, { duration: motion.fast }));
         onPressIn?.(event);
       }}
       onPressOut={(event) => {
@@ -42,9 +67,7 @@ export function PressableScale({
         onPressOut?.(event);
       }}
       onPress={(event) => {
-        if (haptic && Platform.OS !== 'web') {
-          void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-        }
+        if (haptic) lightHaptic();
         onPress?.(event);
       }}
       style={[style, animatedStyle, disabled ? { opacity: 0.45 } : null]}

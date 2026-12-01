@@ -1,6 +1,6 @@
 # 0004 — Design system maison, thème sombre
 
-- **Statut** : accepté (30/11/2026)
+- **Statut** : accepté (30/11/2026) ; thème : remplacé par l’ADR 0011 (clair par défaut, sombre au choix)
 - **Décision** : composants propres (`src/ui`) plutôt qu’un kit d’interface générique, pour un rendu
   premium cohérent avec la direction artistique (noir profond `#07080A`, bleu électrique `#2F6BFF`,
   anthracite, blanc). Thème sombre uniquement en v1.

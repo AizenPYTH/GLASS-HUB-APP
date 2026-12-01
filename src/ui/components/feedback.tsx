@@ -10,7 +10,8 @@ import {
 import type { ReactNode } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
-import { colors, radius, spacing, tones, type Tone } from '../theme/tokens';
+import { makeStyles, useTheme } from '../theme/theme';
+import { radius, spacing, type Tone } from '../theme/tokens';
 import { Button } from './button';
 import { Text } from './text';
 
@@ -34,15 +35,19 @@ export type NoticeProps = {
 
 /** Bandeau d'information, de succès, d'avertissement ou d'erreur. */
 export function Notice({ tone = 'info', title, message, action, testID }: NoticeProps) {
+  const theme = useTheme();
+  const styles = useStyles();
   const n = noticeTones[tone];
-  const t = tones[n.tone];
+  const t = theme.tones[n.tone];
   const Icon = n.icon;
   return (
     <View
       testID={testID}
       style={[styles.notice, { backgroundColor: t.soft, borderColor: t.border }]}
       accessibilityRole={tone === 'info' || tone === 'success' ? 'text' : 'alert'}>
-      <Icon size={18} color={colors[t.foreground]} />
+      <View style={[styles.noticeIcon, { backgroundColor: t.soft }]}>
+        <Icon size={17} color={theme.colors[t.foreground]} strokeWidth={2.2} />
+      </View>
       <View style={styles.noticeTexts}>
         {title ? (
           <Text variant="subhead" color={t.foreground}>
@@ -79,9 +84,11 @@ export function ErrorState({
   onRetry?: () => void;
   retrying?: boolean;
 }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   return (
     <View style={styles.empty} accessibilityRole="alert" testID="error-state">
-      <View style={[styles.emptyIcon, { backgroundColor: colors.dangerSoft }]}>
+      <View style={[styles.emptyIcon, styles.emptyIconDanger]}>
         <CloudOff size={26} color={colors.danger} />
       </View>
       <Text variant="title3" align="center">
@@ -117,6 +124,8 @@ export function EmptyState({
   message?: string;
   action?: ReactNode;
 }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   return (
     <View style={styles.empty}>
       <View style={styles.emptyIcon}>
@@ -136,6 +145,8 @@ export function EmptyState({
 }
 
 export function LoadingState({ label = 'Chargement…' }: { label?: string }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   return (
     <View style={styles.loading} accessibilityLabel={label}>
       <ActivityIndicator color={colors.accent} />
@@ -146,15 +157,22 @@ export function LoadingState({ label = 'Chargement…' }: { label?: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ colors }) => ({
   notice: {
     flexDirection: 'row',
     gap: spacing.md,
-    padding: spacing.lg,
-    borderRadius: radius.md,
+    padding: spacing.md + 2,
+    borderRadius: radius.lg,
     borderWidth: StyleSheet.hairlineWidth,
   },
-  noticeTexts: { flex: 1, gap: spacing.xxs },
+  noticeIcon: {
+    width: 30,
+    height: 30,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  noticeTexts: { flex: 1, gap: spacing.xxs, paddingTop: 5 },
   noticeAction: { marginTop: spacing.xs, alignSelf: 'flex-start' },
   empty: {
     alignItems: 'center',
@@ -163,14 +181,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
   },
   emptyIcon: {
-    width: 56,
-    height: 56,
-    borderRadius: radius.lg,
+    width: 64,
+    height: 64,
+    borderRadius: radius.xl,
     backgroundColor: colors.accentSoft,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: spacing.xs,
   },
+  emptyIconDanger: { backgroundColor: colors.dangerSoft },
   emptyAction: { marginTop: spacing.md, alignSelf: 'stretch' },
   loading: {
     alignItems: 'center',
@@ -178,4 +197,4 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     paddingVertical: spacing.huge,
   },
-});
+}));

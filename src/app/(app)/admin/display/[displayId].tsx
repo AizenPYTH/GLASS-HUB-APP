@@ -31,7 +31,8 @@ import {
   Skeleton,
   Stepper,
   Text,
-  colors,
+  HeroCard,
+  makeStyles,
   radius,
   spacing,
   useToast,
@@ -41,6 +42,7 @@ type Action = 'assign' | 'release' | 'initial' | null;
 
 /** Détail d'un présentoir côté SNOWOLF : QR code, attribution, libération, stock initial tracé. */
 export default function AdminDisplayScreen() {
+  const styles = useStyles();
   const { displayId } = useLocalSearchParams<{ displayId: string }>();
   const { isPlatformAdmin } = useSession();
   const display = useAdminDisplay(displayId);
@@ -102,15 +104,16 @@ export default function AdminDisplayScreen() {
       <View style={styles.badges}>
         <Badge
           label={displayStatusLabels[d.status] ?? d.status}
-          tone={assigned ? 'success' : 'accent'}
-          dot
+          tone={assigned ? 'success' : 'admin'}
         />
         {d.display_layouts?.name ? <Badge label={d.display_layouts.name} tone="neutral" /> : null}
       </View>
 
-      <Card style={styles.qrCard}>
-        <QrCode value={link} size={220} accessibilityLabel={`QR code du présentoir ${d.code}`} />
-        <Text variant="code" align="center">
+      <HeroCard tone="admin" style={styles.qrCard}>
+        <View style={styles.qrFrame}>
+          <QrCode value={link} size={212} accessibilityLabel={`QR code du présentoir ${d.code}`} />
+        </View>
+        <Text variant="codeLarge" align="center">
           {d.code}
         </Text>
         <Text variant="footnote" color="textSecondary" align="center">
@@ -121,7 +124,7 @@ export default function AdminDisplayScreen() {
           tone="warning"
           message="Lien provisoire (glasshub://). Avant l’impression définitive, il faudra un nom de domaine pour les liens universels (voir docs/roadmap.md)."
         />
-      </Card>
+      </HeroCard>
 
       <Card>
         <DataRow label="Boutique" value={d.shops?.name ?? 'Aucune'} />
@@ -258,10 +261,16 @@ export default function AdminDisplayScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ colors, shadows }) => ({
   flex: { flex: 1 },
   badges: { flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' },
   qrCard: { alignItems: 'center', gap: spacing.md },
+  qrFrame: {
+    padding: spacing.md,
+    borderRadius: radius.xl,
+    backgroundColor: colors.qrBackground,
+    ...shadows.card,
+  },
   actions: { gap: spacing.sm },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   slotRow: {
@@ -272,4 +281,4 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.border,
   },
-});
+}));

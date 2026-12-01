@@ -1,8 +1,9 @@
 import { ChevronRight, type LucideIcon } from 'lucide-react-native';
-import type { ReactNode } from 'react';
+import { Children, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { colors, radius, spacing } from '../theme/tokens';
+import { makeStyles, useTheme } from '../theme/theme';
+import { radius, spacing } from '../theme/tokens';
 import { PressableScale } from './pressable-scale';
 import { Text } from './text';
 
@@ -10,9 +11,13 @@ export type ListRowProps = {
   title: string;
   subtitle?: string;
   icon?: LucideIcon;
+  /** Élément de tête personnalisé (initiales…) à la place du pictogramme. */
+  leading?: ReactNode;
   trailing?: ReactNode;
   onPress?: () => void;
   destructive?: boolean;
+  /** Couleur du pictogramme : bleu (par défaut) ou violet (espace SNOWOLF). */
+  tone?: 'accent' | 'admin';
   showChevron?: boolean;
   /** Libellé VoiceOver ; par défaut titre + sous-titre (préciser si un badge porte l'information). */
   accessibilityLabel?: string;
@@ -23,18 +28,34 @@ export function ListRow({
   title,
   subtitle,
   icon: Icon,
+  leading,
   trailing,
   onPress,
   destructive,
+  tone = 'accent',
   showChevron = !!onPress,
   accessibilityLabel,
   testID,
 }: ListRowProps) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const content = (
     <View style={styles.row}>
-      {Icon ? (
-        <View style={[styles.iconWrap, destructive ? styles.iconDanger : null]}>
-          <Icon size={18} color={destructive ? colors.danger : colors.accentText} />
+      {leading}
+      {!leading && Icon ? (
+        <View
+          style={[
+            styles.iconWrap,
+            tone === 'admin' ? styles.iconAdmin : null,
+            destructive ? styles.iconDanger : null,
+          ]}>
+          <Icon
+            size={18}
+            color={
+              destructive ? colors.danger : tone === 'admin' ? colors.adminText : colors.accentText
+            }
+            strokeWidth={2}
+          />
         </View>
       ) : null}
       <View style={styles.texts}>
@@ -55,7 +76,7 @@ export function ListRow({
   return (
     <PressableScale
       onPress={onPress}
-      pressedScale={0.99}
+      pressedScale={0.985}
       accessibilityLabel={accessibilityLabel ?? (subtitle ? `${title}, ${subtitle}` : title)}
       testID={testID}>
       {content}
@@ -63,13 +84,18 @@ export function ListRow({
   );
 }
 
-/** Groupe de lignes dans une carte, séparées par de fins traits. */
+/** Groupe de lignes dans une carte (rayon 20), séparées par des traits fins. */
 export function ListGroup({ children, title }: { children: ReactNode; title?: string }) {
-  const items = Array.isArray(children) ? children.filter(Boolean) : [children];
+  const styles = useStyles();
+  const items = Children.toArray(children).filter(Boolean);
   return (
     <View style={styles.groupContainer}>
       {title ? (
-        <Text variant="caption" color="textTertiary" style={styles.groupTitle}>
+        <Text
+          variant="caption"
+          color="textTertiary"
+          style={styles.groupTitle}
+          accessibilityRole="header">
           {title}
         </Text>
       ) : null}
@@ -85,33 +111,35 @@ export function ListGroup({ children, title }: { children: ReactNode; title?: st
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ colors, shadows, isDark }) => ({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    minHeight: 56,
+    minHeight: 58,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
   },
   iconWrap: {
-    width: 34,
-    height: 34,
-    borderRadius: radius.sm + 2,
+    width: 36,
+    height: 36,
+    borderRadius: radius.md - 1,
     backgroundColor: colors.accentSoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
   iconDanger: { backgroundColor: colors.dangerSoft },
+  iconAdmin: { backgroundColor: colors.adminSoft },
   texts: { flex: 1, gap: 2 },
   groupContainer: { gap: spacing.sm },
   groupTitle: { paddingHorizontal: spacing.xs },
   group: {
     backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: radius.card,
+    borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
     borderColor: colors.border,
     overflow: 'hidden',
+    ...shadows.card,
   },
-  separator: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border, marginLeft: 62 },
-});
+  separator: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border, marginLeft: 64 },
+}));

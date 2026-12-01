@@ -6,12 +6,21 @@ import { StyleSheet, View } from 'react-native';
 import { passwordSchema, updatePassword } from '@/features/auth/api';
 import { useSession } from '@/features/auth/session-provider';
 import { toUserMessage } from '@/lib/errors';
-import { Button, Logo, Notice, Screen, Text, TextField, spacing } from '@/ui';
+import { Button, Halo, LogoMark, Notice, Screen, Text, TextField, spacing } from '@/ui';
 
 const titles = {
-  invite: { title: 'Activez votre compte', subtitle: 'Choisissez le mot de passe de votre espace GlassHub Pro.' },
-  recovery: { title: 'Nouveau mot de passe', subtitle: 'Définissez un nouveau mot de passe pour votre compte.' },
-  change: { title: 'Modifier le mot de passe', subtitle: 'Votre nouveau mot de passe remplacera l’actuel.' },
+  invite: {
+    title: 'Activez votre compte',
+    subtitle: 'Choisissez le mot de passe de votre espace GlassHub Pro.',
+  },
+  recovery: {
+    title: 'Nouveau mot de passe',
+    subtitle: 'Définissez un nouveau mot de passe pour votre compte.',
+  },
+  change: {
+    title: 'Modifier le mot de passe',
+    subtitle: 'Votre nouveau mot de passe remplacera l’actuel.',
+  },
 } as const;
 
 export default function SetPasswordScreen() {
@@ -48,19 +57,26 @@ export default function SetPasswordScreen() {
 
   if (status !== 'signedIn') {
     return (
-      <Screen edges={['top', 'bottom']}>
-        <Text variant="title1">Session requise</Text>
-        <Notice tone="warning" message="Ouvrez le lien reçu par e-mail depuis cet iPhone pour continuer." />
+      <Screen edges={['top', 'bottom']} backdrop={<Halo height={320} />}>
+        <Text variant="display" style={styles.sessionTitle}>
+          Session requise
+        </Text>
+        <Notice
+          tone="warning"
+          message="Ouvrez le lien reçu par e-mail depuis cet iPhone pour continuer."
+        />
         <Button label="Retour" onPress={() => router.replace('/')} />
       </Screen>
     );
   }
 
   return (
-    <Screen keyboardAware edges={['top', 'bottom']}>
+    <Screen keyboardAware edges={['top', 'bottom']} backdrop={<Halo height={360} />}>
       <View style={styles.header}>
-        <Logo size={36} />
-        <Text variant="title1">{copy.title}</Text>
+        <LogoMark size={56} />
+        <Text variant="display" accessibilityRole="header">
+          {copy.title}
+        </Text>
         <Text variant="callout" color="textSecondary">
           {copy.subtitle}
         </Text>
@@ -89,7 +105,9 @@ export default function SetPasswordScreen() {
         />
         {error ? <Notice tone="danger" message={error} /> : null}
         <Button label="Enregistrer" onPress={submit} loading={loading} />
-        {mode === 'change' ? <Button label="Annuler" variant="ghost" onPress={() => router.back()} /> : null}
+        {mode === 'change' ? (
+          <Button label="Annuler" variant="ghost" onPress={() => router.back()} />
+        ) : null}
       </View>
     </Screen>
   );
@@ -97,5 +115,6 @@ export default function SetPasswordScreen() {
 
 const styles = StyleSheet.create({
   header: { gap: spacing.md, marginTop: spacing.xxl, marginBottom: spacing.md },
+  sessionTitle: { marginTop: spacing.xxl },
   form: { gap: spacing.lg },
 });

@@ -209,6 +209,20 @@ activation 8/8, boutique 13/13, équipe/SNOWOLF **15/15**, par clics **21/21**, 
 - Build TestFlight n° 3 (profil `production`) compilé ; contrôle de compilation : « Configuration
   conforme » (serveur https et clé publique présents).
 
+## Refonte visuelle « Porcelain » (handoff du 01/12)
+
+- Thème clair par défaut, sombre au choix (Compte → Apparence : Système / Clair / Sombre, mémorisé
+  sur l’appareil) ; `app.json` en apparence automatique. ADR 0011.
+- Composants migrés vers `useTheme()` / `makeStyles()` sans changement d’API ; nouveaux :
+  `GlassTabBar` (verre givré, `expo-blur`), `HeroCard`, `Halo`, `Enter`, en-têtes SNOWOLF violets.
+- Écrans : connexion, accueil, recherche, stock (plan / liste / historique, panneau de case),
+  commandes, compte, fiche référence, commande, tableau de bord / boutiques / présentoirs SNOWOLF
+  et barre d’onglets violette ; écrans non maquettés repris par les composants.
+- Contraste ≥ 4,5:1 vérifié par 22 tests ; cinq couleurs du handoff légèrement foncées en clair.
+- Vérifié : captures clair + sombre (SE et 15 Pro Max) sans erreur, parcours e2e inchangés tous
+  verts (8/8, 45/45, 13/13, 15/15, 21/21), TypeScript, ESLint, 78 tests unitaires, bundle iOS.
+- Nouveau build EAS nécessaire (module natif `expo-blur`, apparence automatique).
+
 ## Problèmes restants (connus, non masqués)
 
 1. **Aucun e-mail n'est envoyé** (invitations, activation, mot de passe oublié) : SMTP + fonction Edge

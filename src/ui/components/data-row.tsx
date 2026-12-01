@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { colors, spacing, type ColorToken } from '../theme/tokens';
+import { makeStyles } from '../theme/theme';
+import { spacing, type ColorToken } from '../theme/tokens';
 import { Text } from './text';
 
 export type DataRowProps = {
@@ -23,6 +24,7 @@ export function DataRow({
   mono = false,
   last = false,
 }: DataRowProps) {
+  const styles = useStyles();
   return (
     <View
       style={[styles.row, last ? null : styles.separator]}
@@ -49,9 +51,9 @@ export function DataRow({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ colors }) => ({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.md },
   separator: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   label: { flex: 1, gap: 2 },
   value: { fontVariant: ['tabular-nums'], textAlign: 'right' },
-});
+}));

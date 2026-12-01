@@ -73,7 +73,8 @@ export default function DeleteAccountScreen() {
             • Vos accès à toutes les boutiques sont coupés immédiatement.
           </Text>
           <Text variant="callout" color="textSecondary">
-            • Sous 30 jours, SNOWOLF supprime définitivement votre compte et vos données personnelles (nom, e-mail, téléphone).
+            • Sous 30 jours, SNOWOLF supprime définitivement votre compte et vos données
+            personnelles (nom, e-mail, téléphone).
           </Text>
           <Text variant="callout" color="textSecondary">
             • L’historique des ventes et du stock de la boutique est conservé, sans votre nom.

@@ -11,7 +11,8 @@ import { AccessibilityInfo, Platform, Pressable, StyleSheet, View } from 'react-
 import Animated, { FadeInUp, FadeOutUp } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, motion, radius, shadows, spacing, tones, type Tone } from '../theme/tokens';
+import { makeStyles, useTheme } from '../theme/theme';
+import { motion, radius, spacing, type Tone } from '../theme/tokens';
 import { Text } from './text';
 
 export type ToastTone = 'success' | 'error' | 'warning' | 'info';
@@ -83,9 +84,11 @@ export function useToast() {
 
 function ToastHost({ toast, onDismiss }: { toast: ToastState | null; onDismiss: () => void }) {
   const insets = useSafeAreaInsets();
+  const theme = useTheme();
+  const styles = useStyles();
   if (!toast) return null;
   const style = toastStyles[toast.tone ?? 'success'];
-  const tone = tones[style.tone];
+  const tone = theme.tones[style.tone];
   const Icon = style.icon;
   return (
     <View pointerEvents="box-none" style={[styles.host, { top: insets.top + spacing.sm }]}>
@@ -102,7 +105,7 @@ function ToastHost({ toast, onDismiss }: { toast: ToastState | null; onDismiss: 
           style={styles.content}
           testID="toast">
           <View style={[styles.icon, { backgroundColor: tone.soft }]}>
-            <Icon size={18} color={colors[tone.foreground]} strokeWidth={2.2} />
+            <Icon size={18} color={theme.colors[tone.foreground]} strokeWidth={2.2} />
           </View>
           <View style={styles.texts}>
             <Text variant="subhead" numberOfLines={2}>
@@ -120,7 +123,7 @@ function ToastHost({ toast, onDismiss }: { toast: ToastState | null; onDismiss: 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ colors, shadows, isDark }) => ({
   host: {
     position: 'absolute',
     left: spacing.lg,
@@ -131,18 +134,18 @@ const styles = StyleSheet.create({
   toast: {
     width: '100%',
     maxWidth: 480,
-    borderRadius: radius.lg,
+    borderRadius: radius.card,
     borderWidth: StyleSheet.hairlineWidth,
-    backgroundColor: colors.surfaceRaised,
+    backgroundColor: isDark ? colors.surfaceRaised : colors.surface,
     ...shadows.floating,
   },
   content: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md },
   icon: {
-    width: 34,
-    height: 34,
+    width: 36,
+    height: 36,
     borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },
   texts: { flex: 1, gap: 2 },
-});
+}));

@@ -1,7 +1,8 @@
 import type { LucideIcon } from 'lucide-react-native';
 import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 
-import { colors, hitSlop, radius } from '../theme/tokens';
+import { makeStyles, useTheme } from '../theme/theme';
+import { hitSlop, radius } from '../theme/tokens';
 import { PressableScale } from './pressable-scale';
 
 export type IconButtonProps = {
@@ -25,6 +26,8 @@ export function IconButton({
   testID,
   style,
 }: IconButtonProps) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   return (
     <PressableScale
       onPress={onPress}
@@ -32,27 +35,17 @@ export function IconButton({
       accessibilityLabel={accessibilityLabel}
       testID={testID}
       pressedScale={0.92}
-      style={[styles.base, variantStyles[variant], style]}>
+      style={[styles.base, styles[variant], style]}>
       <Icon
         size={20}
         color={variant === 'accent' ? colors.textOnAccent : colors.text}
-        strokeWidth={2}
+        strokeWidth={2.1}
       />
     </PressableScale>
   );
 }
 
-const variantStyles = StyleSheet.create({
-  plain: { backgroundColor: 'transparent' },
-  filled: {
-    backgroundColor: colors.surface,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-  },
-  accent: { backgroundColor: colors.accent },
-});
-
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ colors, shadows, isDark }) => ({
   base: {
     width: hitSlop,
     height: hitSlop,
@@ -60,4 +53,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-});
+  plain: { backgroundColor: 'transparent' },
+  filled: {
+    backgroundColor: colors.surface,
+    borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
+    borderColor: colors.border,
+    ...shadows.card,
+  },
+  accent: { backgroundColor: colors.accent, ...shadows.accent },
+}));

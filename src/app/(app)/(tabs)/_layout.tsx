@@ -1,77 +1,66 @@
 import { Tabs } from 'expo-router';
-import { Boxes, House, Search, ShoppingCart, User } from 'lucide-react-native';
-import { StyleSheet } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import type { BottomTabBarProps } from 'expo-router/tabs';
+import { Boxes, House, Search, ShoppingCart, User, type LucideIcon } from 'lucide-react-native';
 
 import { useSession } from '@/features/auth/session-provider';
-import { colors, fontFamily } from '@/ui';
+import { FloatingBarInsetProvider, GlassTabBar, useGlassTabBarInset, useTheme } from '@/ui';
+
+const tabIcons: Record<string, LucideIcon> = {
+  index: House,
+  search: Search,
+  stock: Boxes,
+  orders: ShoppingCart,
+  account: User,
+};
+
+/** Barre d'onglets boutique : verre givré flottant, onglet actif en bleu électrique. */
+function ShopTabBar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) {
+  const items = state.routes
+    .map((route, index) => ({ route, index, options: descriptors[route.key]?.options }))
+    .filter(({ options }) => options && !options.hidden)
+    .map(({ route, index, options }) => ({
+      key: route.key,
+      label: options?.title ?? route.name,
+      icon: tabIcons[route.name] ?? House,
+      focused: index === state.index,
+      testID: `tab-${route.name}`,
+      onPress: () => {
+        const event = emitter.emit({
+          type: 'tabPress',
+          target: route.key,
+          canPreventDefault: true,
+        });
+        if (index !== state.index && !event.defaultPrevented) navigateToTab(route.key);
+      },
+      onLongPress: () => emitter.emit({ type: 'tabLongPress', target: route.key }),
+    }));
+  return <GlassTabBar items={items} accessibilityLabel="Navigation principale" />;
+}
 
 export default function TabsLayout() {
   const { can, display } = useSession();
+  const { colors } = useTheme();
   const showOrders = !!display && can('order.manage');
-  const insets = useSafeAreaInsets();
-  // Zone utile d'un onglet : 54 pt (icône 28 + libellé 14 + marges internes 10), hors zones sûres.
-  const bottomPadding = Math.max(insets.bottom, 8);
+  const inset = useGlassTabBarInset();
 
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: colors.accentText,
-        tabBarInactiveTintColor: colors.textTertiary,
-        tabBarStyle: [
-          styles.tabBar,
-          { height: 54 + 4 + bottomPadding, paddingBottom: bottomPadding },
-        ],
-        tabBarLabelStyle: styles.label,
-        sceneStyle: { backgroundColor: colors.background },
-      }}>
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: 'Accueil',
-          tabBarIcon: ({ color, size }) => <House color={color} size={size - 2} />,
-        }}
-      />
-      <Tabs.Screen
-        name="search"
-        options={{
-          title: 'Recherche',
-          tabBarIcon: ({ color, size }) => <Search color={color} size={size - 2} />,
-        }}
-      />
-      <Tabs.Screen
-        name="stock"
-        options={{
-          title: 'Stock',
-          tabBarIcon: ({ color, size }) => <Boxes color={color} size={size - 2} />,
-        }}
-      />
-      <Tabs.Screen
-        name="orders"
-        options={{
-          title: 'Commandes',
-          href: showOrders ? undefined : null,
-          tabBarIcon: ({ color, size }) => <ShoppingCart color={color} size={size - 2} />,
-        }}
-      />
-      <Tabs.Screen
-        name="account"
-        options={{
-          title: 'Compte',
-          tabBarIcon: ({ color, size }) => <User color={color} size={size - 2} />,
-        }}
-      />
-    </Tabs>
+    <FloatingBarInsetProvider inset={inset}>
+      <Tabs
+        tabBar={(props) => <ShopTabBar {...props} />}
+        screenOptions={{
+          headerShown: false,
+          sceneStyle: { backgroundColor: colors.background },
+          animation: 'fade',
+        }}>
+        <Tabs.Screen name="index" options={{ title: 'Accueil' }} />
+        <Tabs.Screen name="search" options={{ title: 'Recherche' }} />
+        <Tabs.Screen name="stock" options={{ title: 'Stock' }} />
+        <Tabs.Screen
+          name="orders"
+          options={{ title: 'Commandes', href: showOrders ? undefined : null }}
+        />
+        <Tabs.Screen name="account" options={{ title: 'Compte' }} />
+      </Tabs>
+    </FloatingBarInsetProvider>
   );
 }
-
-const styles = StyleSheet.create({
-  tabBar: {
-    backgroundColor: colors.tabBar,
-    borderTopColor: colors.border,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    paddingTop: 4,
-  },
-  label: { fontFamily: fontFamily.medium, fontSize: 11, lineHeight: 14 },
-});

@@ -19,8 +19,10 @@ import {
   SearchField,
   SkeletonList,
   Text,
+  Enter,
   screenPadding,
   spacing,
+  useFloatingBarInset,
 } from '@/ui';
 
 /** Exemples de saisie : modèles grand public courants (aucune donnée propre au fournisseur). */
@@ -29,6 +31,7 @@ const RESULT_LIMIT = 80;
 
 export default function SearchScreen() {
   const { display } = useSession();
+  const barInset = useFloatingBarInset();
   const [query, setQuery] = useState('');
   const [brandId, setBrandId] = useState<string | null>(null);
   const debouncedQuery = useDebouncedValue(query);
@@ -74,7 +77,7 @@ export default function SearchScreen() {
               : plural(results.length, 'résultat')}
             {display ? ` · stock ${display.code}` : ''}
           </Text>
-          {flagged > 0 ? <Badge label={`${flagged} à vérifier`} tone="warning" dot /> : null}
+          {flagged > 0 ? <Badge label={`${flagged} à vérifier`} tone="warning" /> : null}
         </View>
       ) : null}
     </View>
@@ -88,21 +91,24 @@ export default function SearchScreen() {
         ListHeaderComponent={header}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
-        contentContainerStyle={styles.list}
+        contentContainerStyle={[styles.list, { paddingBottom: Math.max(spacing.huge, barInset) }]}
+        scrollIndicatorInsets={{ bottom: barInset }}
         initialNumToRender={8}
         windowSize={7}
         ItemSeparatorComponent={() => <View style={styles.separator} />}
-        renderItem={({ item }) => (
-          <CatalogHitCard
-            hit={item}
-            showStock={!!display}
-            onPress={() =>
-              router.push({
-                pathname: '/product/[productId]',
-                params: { productId: item.productId },
-              })
-            }
-          />
+        renderItem={({ item, index }) => (
+          <Enter index={index}>
+            <CatalogHitCard
+              hit={item}
+              showStock={!!display}
+              onPress={() =>
+                router.push({
+                  pathname: '/product/[productId]',
+                  params: { productId: item.productId },
+                })
+              }
+            />
+          </Enter>
         )}
         ListFooterComponent={
           results.length >= RESULT_LIMIT ? (
@@ -152,7 +158,7 @@ export default function SearchScreen() {
 
 const styles = StyleSheet.create({
   header: { gap: spacing.lg, marginBottom: spacing.lg },
-  list: { paddingHorizontal: screenPadding, paddingBottom: spacing.huge },
+  list: { paddingHorizontal: screenPadding },
   separator: { height: spacing.md },
   chips: { gap: spacing.sm, paddingRight: spacing.lg },
   flex: { flex: 1 },

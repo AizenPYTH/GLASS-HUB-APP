@@ -6,9 +6,21 @@ import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useDisplayLink } from '@/features/displays/use-display-link';
-import { Button, EmptyState, Notice, PressableScale, Text, colors, radius, spacing } from '@/ui';
+import {
+  Button,
+  EmptyState,
+  Notice,
+  PressableScale,
+  Text,
+  makeStyles,
+  radius,
+  spacing,
+  useTheme,
+} from '@/ui';
 
 export default function ScanScreen() {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const [permission, requestPermission] = useCameraPermissions();
   const [torch, setTorch] = useState(false);
   const { state, handle, reset } = useDisplayLink();
@@ -58,7 +70,9 @@ export default function ScanScreen() {
           action={
             Platform.OS === 'web' ? null : (
               <Button
-                label={permission.canAskAgain ? 'Autoriser l’appareil photo' : 'Ouvrir les réglages'}
+                label={
+                  permission.canAskAgain ? 'Autoriser l’appareil photo' : 'Ouvrir les réglages'
+                }
                 onPress={requestPermission}
               />
             )
@@ -109,7 +123,7 @@ export default function ScanScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ colors, shadows }) => ({
   root: { flex: 1, backgroundColor: colors.background },
   topBar: {
     flexDirection: 'row',
@@ -118,22 +132,31 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
     paddingVertical: spacing.md,
   },
-  iconButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  iconButton: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surface,
+    ...shadows.card,
+  },
   cameraWrap: {
     flex: 1,
     marginHorizontal: spacing.xl,
-    borderRadius: radius.xl,
+    borderRadius: radius.xxl,
     overflow: 'hidden',
-    backgroundColor: colors.surface,
+    backgroundColor: '#07080A',
     alignItems: 'center',
     justifyContent: 'center',
   },
   frame: {
     width: 230,
     height: 230,
-    borderRadius: radius.xl,
-    borderWidth: 2,
+    borderRadius: radius.xxl,
+    borderWidth: 3,
     borderColor: colors.accent,
+    boxShadow: `0px 0px 0px 6px ${colors.accentSoft}`,
   },
   overlay: {
     ...StyleSheet.absoluteFill,
@@ -143,4 +166,4 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   footer: { padding: spacing.xl, gap: spacing.md },
-});
+}));
