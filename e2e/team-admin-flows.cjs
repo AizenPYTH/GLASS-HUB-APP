@@ -47,57 +47,42 @@ const go = (page, path) => page.goto(BASE + path, { waitUntil: 'networkidle' });
 if (!process.env.ONLY || process.env.ONLY === 'team') {
   const { ctx, page } = await session('proprietaire@glasshub.test');
   try {
-    const invitee = `nouvel.employe.${Date.now()}@glasshub.test`;
     await go(page, '/team');
     await page.getByTestId('team-invite').click();
-    await page.getByTestId('invite-email').fill('pas-un-email');
-    await page.getByTestId('invite-confirm').click();
-    await page.getByText('Adresse e-mail invalide.').waitFor();
-    await page.getByTestId('invite-email').fill(invitee);
-    await shot(page, '01-invitation');
-    await page.getByTestId('invite-confirm').click();
-    await toast(page, 'Invitation enregistrée');
-    await page.getByRole('button', { name: invitee }).waitFor();
-    await shot(page, '02-equipe-invitation-en-attente');
-    const inv = sql(`select role || ' ' || (accepted_at is null) from shop_invitations where email='${invitee}'`);
-    log('Invitation (e-mail invalide refusé, puis enregistrée, en attente, sans rattachement)', inv === 'employee true', inv);
+    await page.getByTestId('invite-sheet').click();
+    await page.getByText('Saisissez le prénom de votre collègue.').waitFor();
+    await page.getByTestId('invite-name').fill('Nina');
+    await page.getByTestId('invite-sheet').click();
+    await page.locator('[data-testid="credentials-login"]').first().waitFor({ state: 'attached', timeout: 15000 });
+    const login = await page.locator('[data-testid="credentials-login"]').first().textContent();
+    const code = await page.locator('[data-testid="credentials-code"]').first().textContent();
+    await shot(page, '03-invitation');
+    const inv = sql(`select sm.role || ' ' || l.must_change_password || ' ' || (sm.shop_id = (select shop_id from shop_members sm2 join profiles p on p.id = sm2.user_id where p.email = 'proprietaire@glasshub.test')) from account_logins l join shop_members sm on sm.user_id = l.user_id where l.login_id = '${login}'`);
+    log('Invitation : prénom exigé, puis identifiant + code ; collègue rattaché à la même boutique, en attente', inv === 'manager true true', `${login} · ${inv}`);
+    await page.getByTestId('credentials-done').click();
 
-    await page.getByRole('button', { name: invitee }).click();
-    await page.getByRole('button', { name: 'Annuler l’invitation' }).click();
-    await toast(page, 'Invitation annulée');
-    log('Invitation annulée', sql(`select revoked_at is not null from shop_invitations where email='${invitee}'`) === 't');
+    await page.getByTestId(`member-${login}`).click();
+    await page.getByTestId('member-renew').click();
+    await page.locator('[data-testid="credentials-code"]').first().waitFor({ state: 'attached', timeout: 15000 });
+    const renewed = await page.locator('[data-testid="credentials-code"]').first().textContent();
+    log('Nouveau code pour une invitation en attente (l’ancien ne sert plus)', !!renewed && renewed !== code);
+    await page.getByTestId('credentials-done').click();
 
-    await page.getByRole('button', { name: 'Sarah Démo' }).click();
-    await page.getByRole('tab', { name: 'Employé' }).click();
-    await page.getByRole('button', { name: 'Enregistrer le rôle' }).click();
-    await toast(page, 'Rôle modifié');
-    await page.getByRole('button', { name: 'Enregistrer le rôle' }).waitFor({ state: 'detached' });
-    const role = sql(`select sm.role from shop_members sm join profiles p on p.id=sm.user_id where p.email='responsable@glasshub.test'`);
-    await page.getByRole('button', { name: 'Sarah Démo' }).click();
-    await page.getByRole('tab', { name: 'Responsable' }).click();
-    await page.getByRole('button', { name: 'Enregistrer le rôle' }).click();
-    await toast(page, 'Rôle modifié');
-    log('Changement de rôle tracé (Responsable → Employé → Responsable)', role === 'employee' && sql(`select sm.role from shop_members sm join profiles p on p.id=sm.user_id where p.email='responsable@glasshub.test'`) === 'manager');
-
-    await page.getByRole('button', { name: 'Lucas Démo' }).click();
-    await page.getByRole('button', { name: 'Désactiver l’accès' }).click();
-    await shot(page, '03-desactivation');
+    await page.getByRole('button', { name: /^Lucas Démo/ }).click();
+    await page.getByTestId('member-toggle').click();
     await page.getByRole('button', { name: 'Désactiver', exact: true }).click();
     await toast(page, 'Accès désactivé');
-    await page.getByRole('button', { name: 'Désactiver', exact: true }).waitFor({ state: 'detached' });
     const st = sql(`select sm.status from shop_members sm join profiles p on p.id=sm.user_id where p.email='employe@glasshub.test'`);
-    await page.getByRole('button', { name: 'Lucas Démo' }).click();
-    await page.getByRole('button', { name: 'Réactiver l’accès' }).click();
-    await page.getByRole('button', { name: 'Réactiver', exact: true }).click();
+    await page.getByRole('button', { name: /^Lucas Démo/ }).click();
+    await page.getByTestId('member-toggle').click();
     await toast(page, 'Accès réactivé');
-    await page.getByRole('button', { name: 'Réactiver', exact: true }).waitFor({ state: 'detached' });
-    log('Désactivation puis réactivation d’un employé', st === 'disabled' && sql(`select sm.status from shop_members sm join profiles p on p.id=sm.user_id where p.email='employe@glasshub.test'`) === 'active');
+    log('Désactivation (avec confirmation) puis réactivation d’un employé', st === 'disabled' && sql(`select sm.status from shop_members sm join profiles p on p.id=sm.user_id where p.email='employe@glasshub.test'`) === 'active');
 
-    const before = await page.getByRole('button', { name: 'Enregistrer le rôle' }).count();
-    await page.getByText('Karim Démo (vous)').first().click().catch(() => {});
-    await page.waitForTimeout(800);
-    const after = await page.getByRole('button', { name: 'Enregistrer le rôle' }).count();
-    log('Propriétaire (soi-même) non modifiable depuis l’app', before === 0 && after === 0);
+    await page.getByRole('button', { name: /^Karim Démo/ }).click();
+    await page.waitForTimeout(600);
+    const selfActions = await page.locator('[data-testid="member-toggle"]:visible, [data-testid="member-renew"]:visible').count();
+    log('Propriétaire (soi-même) non modifiable depuis l’app', selfActions === 0);
+    await page.getByRole('button', { name: 'Fermer', exact: true }).first().click();
     await shot(page, '04-equipe');
 
     await go(page, '/change-password');
@@ -162,9 +147,9 @@ if (!process.env.ONLY || process.env.ONLY === 'admin') {
     await page.getByTestId('admin-create-display').click();
     await page.getByRole('button', { name: 'Créer', exact: true }).click();
     await toast(page, 'créé');
-    await page.getByLabel(/QR code du présentoir GH-/).waitFor({ timeout: 20000 });
+    await page.getByLabel('QR code de connexion, commun à tous les présentoirs').waitFor({ timeout: 20000 });
     await shot(page, '09-presentoir-qr');
-    const code = (await page.getByLabel(/QR code du présentoir GH-/).getAttribute('aria-label')).replace('QR code du présentoir ', '');
+    const code = sql('select code from displays order by created_at desc limit 1');
     await page.getByTestId('display-assign').click();
     await page.getByRole('button', { name: 'Boutique Démo' }).click();
     await page.getByRole('button', { name: 'Attribuer', exact: true }).click();
@@ -262,7 +247,8 @@ if (!process.env.ONLY || process.env.ONLY === 'employee') {
   const admin = await page.getByText('Tableau de bord').count();
   await go(page, '/team');
   const invite = await page.getByTestId('team-invite').count();
-  log('Employé : administration SNOWOLF inaccessible, pas d’invitation possible', admin === 0 && invite === 0, `admin=${admin} inviter=${invite}`);
+  const toggles = await page.getByRole('button', { name: /^Karim Démo/ }).count();
+  log('Employé : administration SNOWOLF inaccessible ; peut inviter un collègue', admin === 0 && invite === 1, `admin=${admin} inviter=${invite} membres=${toggles}`);
   await ctx.close();
 }
 await browser.close();

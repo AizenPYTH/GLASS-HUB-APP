@@ -39,14 +39,15 @@ const toast = async (page, text) => page.getByTestId('toast').filter({ hasText: 
   const browser = await chromium.launch();
   const ai16 = sql(`select id from products where code='AI-16'`);
   const before16 = qty('AI-16');
+  fs.rmSync(`${OUT}/order-id.txt`, { force: true }); // jamais l'identifiant d'une exécution précédente
 
   // ─── Propriétaire ───
   const { ctx, page } = await session(browser, 'proprietaire@glasshub.test');
   try {
-    await page.getByText('Trouver une protection').waitFor({ timeout: 30000 });
-    await page.getByText('Activité récente').waitFor();
+    await page.getByText('Activité récente').waitFor({ timeout: 30000 });
+    await page.getByText('Ventes', { exact: true }).first().waitFor();
     await shot(page, '01-accueil');
-    log('Accueil : tableau de bord, raccourcis, activité récente', true);
+    log('Accueil : résumé des ventes, à recommander, activité récente', true);
 
     await page.getByRole('tab', { name: /Recherche/ }).click();
     await page.getByText('Exemples').waitFor();
@@ -62,7 +63,7 @@ const toast = async (page, text) => page.getByTestId('toast').filter({ hasText: 
     await shot(page, '04-recherche-compatibilite-douteuse');
     log('Compatibilité douteuse signalée avec motif', true);
 
-    await page.getByRole('tab', { name: /Stock/ }).click();
+    await page.getByRole('tab', { name: /Présentoir/ }).click();
     await page.getByTestId('slot-16').click();
     await page.getByTestId('slot-panel').waitFor();
     await page.getByTestId('slot-sale').click();

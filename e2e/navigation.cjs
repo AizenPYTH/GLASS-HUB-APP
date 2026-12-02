@@ -89,39 +89,34 @@ async function main() {
 
   // ─── Propriétaire ───
   const { ctx, page } = await login(browser, 'proprietaire@glasshub.test');
-  await step(page, 'Propriétaire · Accueil → Historique', async () => {
-    await page.getByRole('button', { name: 'Historique' }).click();
-    await heading(page, 'Historique');
-    await back(page);
+  await step(page, 'Propriétaire · six onglets : Accueil, Présentoir, Commandes, Recherche, Historique, Compte', async () => {
+    const names = await page.getByRole('tab').allInnerTexts();
+    const expected = ['Accueil', 'Présentoir', 'Commandes', 'Recherche', 'Historique', 'Compte'];
+    if (expected.some((name) => !names.some((n) => n.includes(name)))) throw new Error(names.join(','));
   });
-  await step(page, 'Propriétaire · Accueil → Scanner', async () => {
-    await page.getByRole('button', { name: 'Scanner' }).first().click();
-    await page.waitForTimeout(1500);
-    if (!page.url().includes('/scan')) throw new Error(page.url());
-    await page.goBack();
-    await page.waitForTimeout(800);
+  await step(page, 'Propriétaire · Accueil → « Tout voir » (activité) → Historique', async () => {
+    await page.getByRole('button', { name: 'Tout voir' }).last().click();
+    await heading(page, 'Historique');
+    await page.getByRole('tab', { name: /Accueil/ }).click();
   });
   await step(page, 'Propriétaire · Recherche → résultat → Fiche → « Tout voir » → historique de la référence', async () => {
     await page.getByRole('tab', { name: /Recherche/ }).click();
     await page.getByTestId('search-input').fill(ai16Model);
     await page.getByRole('button', { name: new RegExp(`${escape(ai16Model)}, référence AI-16`) }).first().click();
-    await page.getByText('Référence GlassHub').waitFor({ timeout: 20000 });
+    await page.getByTestId('product-sale').waitFor({ timeout: 20000 });
     await page.getByRole('button', { name: 'Tout voir' }).click();
-    await page.getByText(/Référence AI-16/).waitFor({ timeout: 20000 });
-    await back(page);
-    await back(page);
+    await page.getByText(/AI-16 · tout afficher/).waitFor({ timeout: 20000 });
+    await page.getByRole('tab', { name: /Accueil/ }).click();
   });
-  await step(page, 'Propriétaire · Stock : Plan → case → panneau → fiche ; Liste ; Historique', async () => {
-    await page.getByRole('tab', { name: /Stock/ }).click();
+  await step(page, 'Propriétaire · Présentoir : case iPhone → panneau → fiche ; Historique', async () => {
+    await page.getByRole('tab', { name: /Présentoir/ }).click();
     await page.getByTestId('slot-5').click();
     await page.getByTestId('slot-panel').waitFor();
-    await page.getByRole('button', { name: /Ouvrir la fiche AI-05/ }).click();
-    await page.getByText('Référence GlassHub').waitFor({ timeout: 20000 });
+    await page.getByRole('button', { name: /Ouvrir la fiche IP11PM XSM/ }).click();
+    await page.getByTestId('product-sale').waitFor({ timeout: 20000 });
     await back(page);
-    await page.getByTestId('segment-list').click();
-    await page.getByTestId('stock-filter').waitFor();
-    await page.getByTestId('segment-history').click();
-    await page.getByTestId('segment-sales').waitFor();
+    await page.getByRole('tab', { name: /Historique/ }).click();
+    await page.getByTestId('segment-sales').waitFor({ timeout: 20000 });
   });
   await step(page, 'Propriétaire · Commandes → commande → détail', async () => {
     await page.getByRole('tab', { name: /Commandes/ }).click();
@@ -140,8 +135,8 @@ async function main() {
     await page.getByTestId('team-invite').waitFor({ timeout: 20000 });
     await back(page);
   });
-  await step(page, 'Propriétaire · Compte → Modifier le mot de passe', async () => {
-    await page.getByRole('button', { name: /^Modifier le mot de passe/ }).click();
+  await step(page, 'Propriétaire · Compte → Changer le mot de passe', async () => {
+    await page.getByRole('button', { name: /^Changer le mot de passe/ }).click();
     await page.getByTestId('current-password').waitFor({ timeout: 20000 });
     await back(page);
   });
@@ -174,7 +169,7 @@ async function main() {
     ['Boutiques', () => p.getByText('Boutique Démo').first().waitFor({ timeout: 20000 })],
     ['Présentoirs', async () => {
       await p.getByTestId('admin-display-GH-001').click();
-      await p.getByLabel('QR code du présentoir GH-001').waitFor({ timeout: 20000 });
+      await p.getByLabel('QR code de connexion, commun à tous les présentoirs').waitFor({ timeout: 20000 });
       await back(p);
     }],
     ['Demandes de suppression', () => heading(p, 'Suppressions de compte')],
@@ -194,13 +189,13 @@ async function main() {
 
   // ─── Employé ───
   const employee = await login(browser, 'employe@glasshub.test');
-  await step(employee.page, 'Employé · ni Commandes, ni Équipe, ni Administration ; suppression de compte accessible', async () => {
+  await step(employee.page, 'Employé · ni Commandes ni Administration ; peut inviter un collègue ; suppression de compte accessible', async () => {
     const orders = await employee.page.getByRole('tab', { name: /Commandes/ }).count();
     await employee.page.getByRole('tab', { name: /Compte/ }).click();
     await employee.page.getByTestId('account-delete').waitFor({ timeout: 20000 });
     const team = await employee.page.getByRole('button', { name: /^Équipe/ }).count();
     const adminRow = await employee.page.getByRole('button', { name: /^Administration/ }).count();
-    if (orders || team || adminRow) throw new Error(`commandes=${orders} équipe=${team} admin=${adminRow}`);
+    if (orders || team !== 1 || adminRow) throw new Error(`commandes=${orders} équipe=${team} admin=${adminRow}`);
   });
   await employee.ctx.close();
 
