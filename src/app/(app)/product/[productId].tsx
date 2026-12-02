@@ -18,6 +18,7 @@ import {
   type CompatibilityRow,
 } from '@/features/catalog/compatibility-list';
 import { describeFlagReasons } from '@/features/catalog/flag-reasons';
+import { DemoBanner } from '@/features/demo/demo-banner';
 import { useStockLevels, useStockMovements } from '@/features/stock/api';
 import { MovementRow } from '@/features/stock/movement-row';
 import { MovementSheet, type MovementTarget } from '@/features/stock/movement-sheet';
@@ -103,6 +104,7 @@ export default function ProductScreen() {
   const header = (
     <View style={styles.header}>
       <NavBar title={code} />
+      <DemoBanner compact />
       <View style={styles.hero}>
         <Text variant="caption" color="accentText">
           Référence GlassHub

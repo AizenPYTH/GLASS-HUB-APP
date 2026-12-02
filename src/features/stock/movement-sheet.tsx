@@ -7,6 +7,7 @@ import {
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { isDemoDisplay } from '@/features/demo/demo-display';
 import { toUserMessage } from '@/lib/errors';
 import {
   ConfirmSheet,
@@ -94,7 +95,9 @@ function MovementForm({ target, onClose }: { target: MovementTarget; onClose: ()
       });
       toast({
         tone: 'success',
-        title: 'Mouvement enregistré',
+        title: isDemoDisplay(target.displayId)
+          ? 'Mouvement enregistré (démonstration)'
+          : 'Mouvement enregistré',
         message: `${target.productCode} · nouveau stock : ${result.quantity}`,
       });
       onClose();

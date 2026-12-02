@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { isDemoDisplay } from '@/features/demo/demo-display';
 import { supabase } from '@/lib/supabase/client';
 
 export type OrderStatus =
@@ -17,7 +18,8 @@ export const orderStatusLabels: Record<string, string> = {
 export function useOrders(displayId: string | null | undefined) {
   return useQuery({
     queryKey: ['orders', displayId],
-    enabled: !!displayId,
+    // Les commandes sont réelles (SNOWOLF) : jamais pour le présentoir de démonstration.
+    enabled: !!displayId && !isDemoDisplay(displayId),
     queryFn: async () => {
       const { data, error } = await supabase
         .from('orders')

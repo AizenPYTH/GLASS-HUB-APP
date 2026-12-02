@@ -21,11 +21,17 @@ export type DisplayResolution =
   | { status: 'ok'; display_id: string; display_code: string; shop_id: string }
   | { status: 'login_required' | 'not_activated' | 'forbidden' | 'retired' | 'invalid' };
 
-export const resolutionMessages: Record<Exclude<DisplayResolution['status'], 'ok'>, string> = {
+export const resolutionMessages: Record<
+  Exclude<DisplayResolution['status'], 'ok'> | 'demo_login_required',
+  string
+> = {
   login_required: 'Présentoir reconnu. Connectez-vous pour accéder à votre boutique.',
   not_activated:
     "Ce présentoir n'est pas encore activé. Utilisez le lien d'activation reçu par e-mail ou contactez SNOWOLF.",
   forbidden: "Ce présentoir n'appartient pas à votre boutique.",
   retired: 'Ce présentoir a été désactivé. Contactez SNOWOLF.',
-  invalid: "Ce QR code n'est pas un QR code de présentoir GlassHub.",
+  invalid:
+    "Ce QR code ne correspond à aucun présentoir GlassHub connu. Vérifiez que vous scannez l'étiquette du présentoir (ou le QR de démonstration), puis réessayez.",
+  demo_login_required:
+    'Présentoir de démonstration GH-001 reconnu. Connectez-vous, puis scannez-le à nouveau.',
 };

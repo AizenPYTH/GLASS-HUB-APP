@@ -1,16 +1,23 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect } from 'react';
+import { ScanQrCode } from 'lucide-react-native';
+import { useEffect, useRef } from 'react';
 
 import { useDisplayLink } from '@/features/displays/use-display-link';
 import { Button, LoadingState, Notice, Screen, Text } from '@/ui';
 
-/** Ouverture via le lien universel d'un QR de présentoir : https://<domaine>/d/<jeton>. */
+/**
+ * Ouverture d'un QR de présentoir par lien direct (glasshub://d/<jeton>, appareil photo de
+ * l'iPhone) ou lien universel : même traitement que le scanner intégré.
+ */
 export default function DisplayLinkScreen() {
   const { token } = useLocalSearchParams<{ token: string }>();
   const { state, handle } = useDisplayLink();
+  const handled = useRef<string | null>(null);
 
   useEffect(() => {
-    if (token) void handle(token, { isToken: true });
+    if (!token || handled.current === token) return;
+    handled.current = token;
+    void handle(token, { isToken: true });
   }, [token, handle]);
 
   return (
@@ -19,7 +26,13 @@ export default function DisplayLinkScreen() {
       {state.status === 'message' ? (
         <>
           <Notice tone={state.tone} message={state.message} />
-          <Button label="Continuer" onPress={() => router.replace('/')} />
+          <Button
+            label="Scanner à nouveau"
+            icon={ScanQrCode}
+            onPress={() => router.replace('/scan')}
+            testID="link-rescan"
+          />
+          <Button label="Continuer" variant="ghost" onPress={() => router.replace('/')} />
         </>
       ) : (
         <LoadingState label="Vérification du présentoir…" />

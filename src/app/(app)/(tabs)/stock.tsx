@@ -14,6 +14,7 @@ import { FlatList, RefreshControl, ScrollView, StyleSheet, View } from 'react-na
 
 import { useSession } from '@/features/auth/session-provider';
 import { DisplaySwitcher } from '@/features/displays/display-switcher';
+import { DemoBanner } from '@/features/demo/demo-banner';
 import {
   useDisplayPlan,
   useStockLevels,
@@ -137,6 +138,7 @@ export default function StockScreen() {
         subtitle={plan.data?.name ?? 'Présentoir'}
         accessory={<DisplaySwitcher />}
       />
+      <DemoBanner compact />
       <SegmentedControl
         options={views}
         value={view}

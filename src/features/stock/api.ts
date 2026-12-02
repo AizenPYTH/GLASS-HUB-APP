@@ -1,6 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 
+import { ensureDemoReady } from '@/features/demo/demo-catalog';
+import { isDemoDisplay } from '@/features/demo/demo-display';
+import {
+  demoMovements,
+  demoOverview,
+  demoRecordMovement,
+  demoRecordSale,
+  demoSetSettings,
+  demoStockLines,
+} from '@/features/demo/demo-store';
 import { newRequestId } from '@/lib/request-id';
 import { supabase } from '@/lib/supabase/client';
 
@@ -18,6 +28,10 @@ export function useDisplayOverview(displayId: string | null | undefined) {
     queryKey: ['display-overview', displayId],
     enabled: !!displayId,
     queryFn: async () => {
+      if (isDemoDisplay(displayId)) {
+        await ensureDemoReady();
+        return demoOverview();
+      }
       const { data, error } = await supabase.rpc('get_display_overview', {
         p_display_id: displayId!,
       });
@@ -44,6 +58,10 @@ export function useStockLevels(displayId: string | null | undefined) {
     queryKey: ['stock-levels', displayId],
     enabled: !!displayId,
     queryFn: async (): Promise<StockLine[]> => {
+      if (isDemoDisplay(displayId)) {
+        await ensureDemoReady();
+        return demoStockLines();
+      }
       const { data, error } = await supabase
         .from('stock_levels')
         .select(
@@ -85,6 +103,15 @@ export function useDisplayPlan(displayId: string | null | undefined) {
     enabled: !!displayId,
     staleTime: 10 * 60_000,
     queryFn: async () => {
+      if (isDemoDisplay(displayId)) {
+        const layout = await ensureDemoReady();
+        return {
+          name: `${layout.name} · démonstration`,
+          columns: layout.columns,
+          notes: layout.notes,
+          slots: layout.slots as PlanSlot[],
+        };
+      }
       const { data, error } = await supabase
         .from('displays')
         .select(
@@ -130,6 +157,10 @@ export function useStockMovements(
     queryKey: ['stock-movements', displayId, productId ?? null, types?.join(',') ?? 'all', limit],
     enabled: !!displayId,
     queryFn: async (): Promise<StockMovement[]> => {
+      if (isDemoDisplay(displayId)) {
+        await ensureDemoReady();
+        return demoMovements({ productId, types, limit });
+      }
       let query = supabase
         .from('stock_movements')
         .select(
@@ -158,71 +189,97 @@ function useInvalidateStock() {
     ]);
 }
 
-/** Déclare une vente (bloquée côté serveur si le stock est insuffisant). */
+export type SaleInput = { displayId: string; productId: string; quantity?: number };
+
+/**
+ * Déclare une vente (bloquée côté serveur si le stock est insuffisant). Sur le présentoir de
+ * démonstration, la vente est simulée sur l'appareil : aucun appel au serveur.
+ */
+export async function recordSaleRequest(
+  input: SaleInput,
+): Promise<{ quantity: number; duplicate: boolean }> {
+  const requestId = newRequestId();
+  if (isDemoDisplay(input.displayId)) {
+    await ensureDemoReady();
+    return demoRecordSale({ productId: input.productId, quantity: input.quantity ?? 1, requestId });
+  }
+  const { data, error } = await supabase.rpc('record_sale', {
+    p_display_id: input.displayId,
+    p_product_id: input.productId,
+    p_quantity: input.quantity ?? 1,
+    p_client_request_id: requestId,
+  });
+  if (error) throw error;
+  return data as { quantity: number; duplicate: boolean };
+}
+
 export function useRecordSale() {
   const invalidate = useInvalidateStock();
-  return useMutation({
-    mutationFn: async (input: { displayId: string; productId: string; quantity?: number }) => {
-      const { data, error } = await supabase.rpc('record_sale', {
-        p_display_id: input.displayId,
-        p_product_id: input.productId,
-        p_quantity: input.quantity ?? 1,
-        p_client_request_id: newRequestId(),
-      });
-      if (error) throw error;
-      return data as { quantity: number; duplicate: boolean };
-    },
-    onSettled: invalidate,
-  });
+  return useMutation({ mutationFn: recordSaleRequest, onSettled: invalidate });
 }
 
 export type ManualMovementType = 'manual_in' | 'manual_out' | 'adjustment';
 
-export function useRecordStockMovement() {
-  const invalidate = useInvalidateStock();
-  return useMutation({
-    mutationFn: async (input: {
-      displayId: string;
-      productId: string;
-      type: ManualMovementType;
-      quantity: number;
-      reason?: string;
-    }) => {
-      const { data, error } = await supabase.rpc('record_stock_movement', {
-        p_display_id: input.displayId,
-        p_product_id: input.productId,
-        p_movement_type: input.type,
-        p_quantity: input.quantity,
-        p_reason: input.reason,
-        p_client_request_id: newRequestId(),
-      });
-      if (error) throw error;
-      return data as { quantity: number };
-    },
-    onSettled: invalidate,
+export type MovementInput = {
+  displayId: string;
+  productId: string;
+  type: ManualMovementType;
+  quantity: number;
+  reason?: string;
+};
+
+/** Entrée, sortie ou inventaire ; simulé sur l'appareil pour le présentoir de démonstration. */
+export async function recordStockMovementRequest(
+  input: MovementInput,
+): Promise<{ quantity: number }> {
+  const requestId = newRequestId();
+  if (isDemoDisplay(input.displayId)) {
+    await ensureDemoReady();
+    return demoRecordMovement({ ...input, requestId });
+  }
+  const { data, error } = await supabase.rpc('record_stock_movement', {
+    p_display_id: input.displayId,
+    p_product_id: input.productId,
+    p_movement_type: input.type,
+    p_quantity: input.quantity,
+    p_reason: input.reason,
+    p_client_request_id: requestId,
   });
+  if (error) throw error;
+  return data as { quantity: number };
 }
 
+export function useRecordStockMovement() {
+  const invalidate = useInvalidateStock();
+  return useMutation({ mutationFn: recordStockMovementRequest, onSettled: invalidate });
+}
+
+export type StockSettingsInput = {
+  displayId: string;
+  productId: string;
+  alertThreshold: number;
+  targetQuantity: number | null;
+};
+
 /** Seuil d'alerte et quantité cible d'une référence (Administrateur / Responsable). */
+export async function setStockSettingsRequest(input: StockSettingsInput): Promise<void> {
+  if (isDemoDisplay(input.displayId)) {
+    await ensureDemoReady();
+    demoSetSettings(input);
+    return;
+  }
+  const { error } = await supabase.rpc('set_stock_settings', {
+    p_display_id: input.displayId,
+    p_product_id: input.productId,
+    p_alert_threshold: input.alertThreshold,
+    p_target_quantity: input.targetQuantity ?? undefined,
+  });
+  if (error) throw error;
+}
+
 export function useSetStockSettings() {
   const invalidate = useInvalidateStock();
-  return useMutation({
-    mutationFn: async (input: {
-      displayId: string;
-      productId: string;
-      alertThreshold: number;
-      targetQuantity: number | null;
-    }) => {
-      const { error } = await supabase.rpc('set_stock_settings', {
-        p_display_id: input.displayId,
-        p_product_id: input.productId,
-        p_alert_threshold: input.alertThreshold,
-        p_target_quantity: input.targetQuantity ?? undefined,
-      });
-      if (error) throw error;
-    },
-    onSettled: invalidate,
-  });
+  return useMutation({ mutationFn: setStockSettingsRequest, onSettled: invalidate });
 }
 
 export const movementLabels: Record<string, string> = {

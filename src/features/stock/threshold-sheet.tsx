@@ -2,6 +2,7 @@ import { BellRing } from 'lucide-react-native';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { isDemoDisplay } from '@/features/demo/demo-display';
 import { toUserMessage } from '@/lib/errors';
 import { Button, Chip, ConfirmSheet, Stepper, Text, spacing, useToast } from '@/ui';
 
@@ -51,7 +52,9 @@ function ThresholdForm({ target, onClose }: { target: ThresholdTarget; onClose: 
       });
       toast({
         tone: 'success',
-        title: 'Seuils enregistrés',
+        title: isDemoDisplay(target.displayId)
+          ? 'Seuils enregistrés (démonstration)'
+          : 'Seuils enregistrés',
         message: `${target.productCode} · alerte à ${threshold}`,
       });
       onClose();

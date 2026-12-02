@@ -5,6 +5,7 @@ import { useRef, useState } from 'react';
 import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useSession } from '@/features/auth/session-provider';
 import { useDisplayLink } from '@/features/displays/use-display-link';
 import {
   Button,
@@ -24,7 +25,20 @@ export default function ScanScreen() {
   const [permission, requestPermission] = useCameraPermissions();
   const [torch, setTorch] = useState(false);
   const { state, handle, reset } = useDisplayLink();
+  const { status: authStatus } = useSession();
   const locked = useRef(false);
+
+  // Accès au QR du présentoir de démonstration (compte connecté : le catalogue est réservé).
+  const demoLink =
+    authStatus === 'signedIn' ? (
+      <Button
+        label="Pas de présentoir ? QR de démonstration"
+        variant="ghost"
+        size="md"
+        onPress={() => router.push('/demo')}
+        testID="scan-demo-qr"
+      />
+    ) : null;
 
   function close() {
     if (router.canGoBack()) router.back();
@@ -78,6 +92,7 @@ export default function ScanScreen() {
             )
           }
         />
+        <View style={styles.footer}>{demoLink}</View>
       </SafeAreaView>
     );
   }
@@ -118,6 +133,7 @@ export default function ScanScreen() {
           icon={torch ? FlashlightOff : Flashlight}
           onPress={() => setTorch((value) => !value)}
         />
+        {demoLink}
       </View>
     </SafeAreaView>
   );

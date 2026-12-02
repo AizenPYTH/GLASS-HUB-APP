@@ -14,6 +14,7 @@ import type { LucideIcon } from 'lucide-react-native';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { useSession } from '@/features/auth/session-provider';
+import { DemoBanner } from '@/features/demo/demo-banner';
 import { DisplaySwitcher } from '@/features/displays/display-switcher';
 import { InvitationList } from '@/features/invitations/invitation-list';
 import { orderStatusLabels, useOrders } from '@/features/orders/api';
@@ -90,6 +91,7 @@ export default function HomeScreen() {
         />
       </Enter>
 
+      <DemoBanner />
       <InvitationList />
 
       {!display ? (

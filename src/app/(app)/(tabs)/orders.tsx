@@ -5,6 +5,8 @@ import { StyleSheet, View } from 'react-native';
 
 import { useSession } from '@/features/auth/session-provider';
 import { compactSearchKey } from '@/features/catalog/search-key';
+import { DemoBanner } from '@/features/demo/demo-banner';
+import { isDemoDisplay } from '@/features/demo/demo-display';
 import { DisplaySwitcher } from '@/features/displays/display-switcher';
 import {
   orderStatusLabels,
@@ -65,6 +67,20 @@ export default function OrdersScreen() {
   const [addOpen, setAddOpen] = useState(false);
   const [notes, setNotes] = useState('');
   const [submitError, setSubmitError] = useState<string | null>(null);
+
+  if (isDemoDisplay(display?.id)) {
+    return (
+      <Screen>
+        <ScreenHeader title="Commandes" />
+        <DemoBanner />
+        <EmptyState
+          icon={ShoppingCart}
+          title="Commandes indisponibles en démonstration"
+          message="Les commandes sont réelles et traitées par SNOWOLF : quittez la démonstration pour gérer celles de votre boutique."
+        />
+      </Screen>
+    );
+  }
 
   if (!display || !can('order.manage')) {
     return (

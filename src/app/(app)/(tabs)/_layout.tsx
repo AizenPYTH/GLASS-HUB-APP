@@ -3,6 +3,7 @@ import type { BottomTabBarProps } from 'expo-router/tabs';
 import { Boxes, House, Search, ShoppingCart, User, type LucideIcon } from 'lucide-react-native';
 
 import { useSession } from '@/features/auth/session-provider';
+import { isDemoDisplay } from '@/features/demo/demo-display';
 import { FloatingBarInsetProvider, GlassTabBar, useGlassTabBarInset, useTheme } from '@/ui';
 
 const tabIcons: Record<string, LucideIcon> = {
@@ -40,7 +41,8 @@ function ShopTabBar({ state, descriptors, emitter, navigateToTab }: BottomTabBar
 export default function TabsLayout() {
   const { can, display } = useSession();
   const { colors } = useTheme();
-  const showOrders = !!display && can('order.manage');
+  // Les commandes sont réelles (traitées par SNOWOLF) : pas d'onglet sur le présentoir de démo.
+  const showOrders = !!display && can('order.manage') && !isDemoDisplay(display.id);
   const inset = useGlassTabBarInset();
 
   return (

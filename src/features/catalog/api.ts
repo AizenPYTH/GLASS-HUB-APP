@@ -1,5 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 
+import { ensureDemoReady } from '@/features/demo/demo-catalog';
+import { isDemoDisplay } from '@/features/demo/demo-display';
+import { demoLevel } from '@/features/demo/demo-store';
 import { supabase } from '@/lib/supabase/client';
 
 export type CatalogHit = {
@@ -24,15 +27,19 @@ export async function searchCatalog(params: {
   brandId: string | null;
   displayId: string | null;
 }): Promise<CatalogHit[]> {
+  // Présentoir de démonstration : recherche réelle dans le catalogue (lecture seule), sans
+  // présentoir, puis stock de démonstration superposé sur l'appareil.
+  const demo = isDemoDisplay(params.displayId);
+  if (demo) await ensureDemoReady();
   const { data, error } = await supabase.rpc('search_catalog', {
     p_query: params.query,
     p_brand_id: params.brandId ?? undefined,
-    p_display_id: params.displayId ?? undefined,
+    p_display_id: demo ? undefined : (params.displayId ?? undefined),
     p_limit: 80,
   });
   if (error) throw error;
   // Les colonnes issues de jointures externes peuvent être nulles : on normalise explicitement.
-  return (data ?? []).map((row) => ({
+  const hits = (data ?? []).map((row) => ({
     deviceModelId: row.device_model_id,
     modelName: row.model_name,
     supplierName: row.supplier_name,
@@ -48,6 +55,15 @@ export async function searchCatalog(params: {
     stockQuantity: row.stock_quantity ?? null,
     alertThreshold: row.alert_threshold ?? null,
   }));
+  if (!demo) return hits;
+  return hits.map((hit) => {
+    const level = demoLevel(hit.productId);
+    return {
+      ...hit,
+      stockQuantity: level?.quantity ?? null,
+      alertThreshold: level?.alertThreshold ?? null,
+    };
+  });
 }
 
 export function useCatalogSearch(query: string, brandId: string | null, displayId: string | null) {

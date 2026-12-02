@@ -3,6 +3,7 @@ import { History } from 'lucide-react-native';
 import { View } from 'react-native';
 
 import { useSession } from '@/features/auth/session-provider';
+import { DemoBanner } from '@/features/demo/demo-banner';
 import { MovementHistory } from '@/features/stock/movement-history';
 import { EmptyState, NavBar, Screen, ScreenHeader } from '@/ui';
 
@@ -30,8 +31,9 @@ export default function HistoryScreen() {
         displayId={display.id}
         productId={productId}
         header={
-          <View>
+          <View style={{ gap: 12 }}>
             <NavBar />
+            <DemoBanner compact />
             <ScreenHeader
               title="Historique"
               subtitle={
