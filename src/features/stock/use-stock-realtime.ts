@@ -21,8 +21,10 @@ export function useStockRealtime(displayId: string | null | undefined) {
       void queryClient.invalidateQueries({ queryKey: ['stock-movements', displayId] });
       void queryClient.invalidateQueries({ queryKey: ['catalog-search'] });
     };
+    // Canal propre à chaque abonnement : un écran remonté rapidement ne réutilise jamais un canal
+    // déjà ouvert (le client refuse d'y ajouter des écouteurs après « subscribe »).
     const channel = supabase
-      .channel(`stock-${displayId}`)
+      .channel(`stock-${displayId}-${Math.random().toString(36).slice(2, 10)}`)
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'stock_levels', filter: `display_id=eq.${displayId}` },

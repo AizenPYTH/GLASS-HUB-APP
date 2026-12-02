@@ -293,7 +293,7 @@ export default function ProductScreen() {
             action={{
               label: 'Tout voir',
               onPress: () =>
-                router.push({ pathname: '/history', params: { productId: data.id, code } }),
+                router.navigate({ pathname: '/history', params: { productId: data.id, code } }),
             }}
           />
           <View style={styles.group}>

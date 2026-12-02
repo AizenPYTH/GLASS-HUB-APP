@@ -48,11 +48,11 @@ SNOWOLF est utilisé, réactivé avec votre accord (coût accepté) ; aucun autr
 
 | Vérification | Résultat |
 |---|---|
-| pgTAP (sécurité, F1–F6, parcours SNOWOLF/compte, sessions/suppression) | 165/165 |
+| pgTAP (sécurité, F1–F6, parcours SNOWOLF/compte, sessions/suppression, comptes à identifiant/équipe) | 203/203 |
 | Concurrence (4 scénarios) · analyse statique SQL | 4/4 · sans erreur |
-| Jest · TypeScript · ESLint | 106/106 (dont 22 de contraste, 7 de plan physique) · 0 erreur · 0 avertissement |
+| Jest · TypeScript · ESLint | 92/92 · 0 erreur · 0 avertissement |
 | Sondes de sécurité via l’API réelle | 45/45 |
-| Parcours navigateur : activation · boutique · équipe/SNOWOLF · par clics · démo | 8/8 · 13/13 · 15/15 · 21/21 · 13/13 |
+| Parcours navigateur : connexion + équipe à deux comptes · boutique · équipe/SNOWOLF · par clics | 14/14 · 13/13 · 14/14 · 21/21 |
 | Export du bundle iOS | réussi |
 | Compilation native et essai sur iPhone | non exécutés |
 

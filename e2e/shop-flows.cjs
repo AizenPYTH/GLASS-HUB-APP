@@ -149,7 +149,9 @@ const toast = async (page, text) => page.getByTestId('toast').filter({ hasText: 
     const owner = await session(browser, 'proprietaire@glasshub.test');
     try {
       const items = sql(`select p.code || ':' || oi.quantity from order_items oi join products p on p.id=oi.product_id where oi.order_id='${orderId}' order by p.code`).split('\n');
-      const first = items[0].split(':')[0];
+      // Ligne hors rangée iPhone : son libellé à l'écran est le code AI (les cases iPhone portent leur étiquette).
+      const line = items.find((item) => Number(item.split(':')[0].slice(3)) > 15) ?? items[0];
+      const first = line.split(':')[0];
       const beforeFirst = qty(first);
       await owner.page.goto(`${BASE}/order/${orderId}`, { waitUntil: 'networkidle' });
       await owner.page.getByTestId('order-receive-partial').click();
@@ -158,7 +160,7 @@ const toast = async (page, text) => page.getByTestId('toast').filter({ hasText: 
       await owner.page.getByRole('button', { name: 'Enregistrer la réception' }).click();
       await toast(owner.page, 'Réception enregistrée');
       await shot(owner.page, '15-commande-recue');
-      const ordered = Number(items[0].split(':')[1]);
+      const ordered = Number(line.split(':')[1]);
       const row = sql(`select status || ' ' || has_shortage from orders where id='${orderId}'`);
       log('Réception partielle : stock + (commandé − 1), manquant signalé', row === 'received true' && qty(first) === beforeFirst + ordered - 1, `${first} ${beforeFirst} → ${qty(first)} (commandé ${ordered}) · ${row}`);
     } catch (e) {

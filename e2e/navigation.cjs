@@ -103,7 +103,7 @@ async function main() {
     await page.getByRole('tab', { name: /Recherche/ }).click();
     await page.getByTestId('search-input').fill(ai16Model);
     await page.getByRole('button', { name: new RegExp(`${escape(ai16Model)}, référence AI-16`) }).first().click();
-    await page.getByTestId('product-sale').waitFor({ timeout: 20000 });
+    await page.locator('[data-testid="product-sale"]:visible').first().waitFor({ timeout: 20000 });
     await page.getByRole('button', { name: 'Tout voir' }).click();
     await page.getByText(/AI-16 · tout afficher/).waitFor({ timeout: 20000 });
     await page.getByRole('tab', { name: /Accueil/ }).click();
@@ -113,10 +113,10 @@ async function main() {
     await page.getByTestId('slot-5').click();
     await page.getByTestId('slot-panel').waitFor();
     await page.getByRole('button', { name: /Ouvrir la fiche IP11PM XSM/ }).click();
-    await page.getByTestId('product-sale').waitFor({ timeout: 20000 });
+    await page.locator('[data-testid="product-sale"]:visible').first().waitFor({ timeout: 20000 });
     await back(page);
     await page.getByRole('tab', { name: /Historique/ }).click();
-    await page.getByTestId('segment-sales').waitFor({ timeout: 20000 });
+    await page.locator('[data-testid="segment-sales"]:visible').first().waitFor({ timeout: 20000 });
   });
   await step(page, 'Propriétaire · Commandes → commande → détail', async () => {
     await page.getByRole('tab', { name: /Commandes/ }).click();
