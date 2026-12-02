@@ -81,7 +81,7 @@ export default function HomeScreen() {
   };
 
   return (
-    <Screen refreshing={refreshing} onRefresh={display ? onRefresh : undefined}>
+    <Screen entrance={false} refreshing={refreshing} onRefresh={display ? onRefresh : undefined}>
       <Enter index={0}>
         <ScreenHeader
           eyebrow={shop?.shop_name ?? 'SNOWOLF'}

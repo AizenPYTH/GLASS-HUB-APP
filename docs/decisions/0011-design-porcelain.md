@@ -35,22 +35,28 @@
 4. **Animations d’entrée** par un style animé (`<Enter>`, fondu + montée de 8 pt en 220 ms, cascade
    de 30 ms) et non par les animations de mise en page `entering` de Reanimated : sur le web, ces
    dernières laissaient les blocs en `position: absolute`, hors du flux, et les écrans se
-   chevauchaient. Toutes les animations respectent « Réduire les animations ».
+   chevauchaient. **Tous les écrans** entrent ainsi (porté par `Screen`) ; les listes (`ListGroup`,
+   liste du stock, historique, recherche, modèles compatibles) apparaissent en cascade. Toutes les
+   animations respectent « Réduire les animations ».
 5. **Barre d’onglets flottante** (`GlassTabBar`, hauteur 66, rayon 28, marges 16) : bleue côté
    boutique (adaptateur de `Tabs`, qui conserve les événements `tabPress` et le masquage de
    « Commandes »), violette côté SNOWOLF. Le groupe `admin/` garde sa pile et son garde d’accès :
    la barre SNOWOLF ne fait que naviguer dans cette pile (`dismissTo` / `push`). Les écrans
    défilants réservent l’espace de la barre via `FloatingBarInsetProvider`.
-6. **Retour haptique** léger : onglets, segments, cases du présentoir, puces ; notification de
+6. **Noms et tailles du handoff** : jeton `adminAccent` (accent violet), boutons de 50 pt (taille
+   moyenne) et 56 pt (grande taille).
+7. **Retour haptique** léger : onglets, segments, cases du présentoir, puces ; notification de
    succès / d’erreur à chaque message de confirmation (inchangé).
 
 ## Vérifications
 
-- Captures clair + sombre sur iPhone SE (375 × 667) et iPhone 15 Pro Max (430 × 932), 22 écrans
-  chacun, sans erreur de console ; corrections faites après revue (logo sur le web, libellés
-  d’onglets et actions rapides tronqués sur SE).
-- Parcours de bout en bout existants (`e2e/*.cjs`), **sans modification** : 8/8, 45/45, 13/13,
-  15/15, 21/21.
+- Captures clair + sombre sur iPhone SE (375 × 667) et iPhone 15 Pro Max (430 × 932) : les 22
+  écrans maquettés, puis les 13 écrans non maquettés (mot de passe oublié / modifié, détail de
+  commande, historique, équipe, suppression de compte, scan, catalogue, prix, comptes, journal,
+  attente d’invitation), sans erreur de console ; corrections faites après revue (logo sur le web,
+  libellés d’onglets et actions rapides tronqués sur SE).
+- Parcours de bout en bout existants (`e2e/*.cjs`), **sans modification**, sur base locale
+  recréée : 8/8, 45/45, 13/13, 15/15, 21/21.
 - TypeScript, ESLint, 78 tests unitaires, export du bundle iOS de production.
 
 ## Limites

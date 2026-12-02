@@ -32,7 +32,11 @@ export default function ForgotPasswordScreen() {
   }
 
   return (
-    <Screen keyboardAware edges={['top', 'bottom']} backdrop={<Halo height={320} />}>
+    <Screen
+      entrance={false}
+      keyboardAware
+      edges={['top', 'bottom']}
+      backdrop={<Halo height={320} />}>
       <IconButton
         icon={ChevronLeft}
         accessibilityLabel="Retour"

@@ -38,6 +38,7 @@ export default function WelcomeScreen() {
   const styles = useStyles();
   return (
     <Screen
+      entrance={false}
       edges={['top', 'bottom']}
       contentStyle={layout.content}
       backdrop={<Halo height={520} />}>

@@ -53,7 +53,7 @@ export default function SignInScreen() {
   }
 
   return (
-    <Screen keyboardAware edges={['top', 'bottom']} backdrop={<Halo />}>
+    <Screen entrance={false} keyboardAware edges={['top', 'bottom']} backdrop={<Halo />}>
       <IconButton
         icon={ChevronLeft}
         accessibilityLabel="Retour"

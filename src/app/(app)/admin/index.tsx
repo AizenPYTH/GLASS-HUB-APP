@@ -44,7 +44,10 @@ export default function AdminHomeScreen() {
   const o = overview.data;
 
   return (
-    <Screen refreshing={overview.isRefetching} onRefresh={() => void overview.refetch()}>
+    <Screen
+      entrance={false}
+      refreshing={overview.isRefetching}
+      onRefresh={() => void overview.refetch()}>
       <AdminHeader
         title="Tableau de bord"
         subtitle={isPlatformAdmin ? 'Accès administrateur' : 'Accès support (lecture seule)'}

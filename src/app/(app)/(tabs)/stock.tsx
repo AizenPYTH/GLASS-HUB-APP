@@ -214,7 +214,8 @@ export default function StockScreen() {
           renderItem={({ item, index }) => {
             const status = getStockStatus(item.quantity, item.alertThreshold);
             return (
-              <View
+              <Enter
+                index={index}
                 style={[
                   styles.row,
                   index === 0 ? styles.first : styles.separator,
@@ -234,7 +235,7 @@ export default function StockScreen() {
                   }`}
                   onPress={() => openProduct(item.productId)}
                 />
-              </View>
+              </Enter>
             );
           }}
           ListEmptyComponent={

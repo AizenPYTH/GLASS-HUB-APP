@@ -73,7 +73,8 @@ const darkColors = {
   danger: palette.crimson,
   dangerSoft: 'rgba(255, 77, 94, 0.14)',
   dangerBorder: 'rgba(255, 77, 94, 0.42)',
-  admin: palette.violetLight,
+  /** Accent violet de l'espace SNOWOLF (pictogrammes, bordures, indicateurs). */
+  adminAccent: palette.violetLight,
   adminText: palette.violetLight,
   adminSolid: palette.violet,
   adminSoft: 'rgba(154, 144, 255, 0.16)',
@@ -122,7 +123,7 @@ export const themeColors: Record<ColorScheme, ThemeColors> = {
     danger: '#C42638',
     dangerSoft: 'rgba(196, 38, 56, 0.08)',
     dangerBorder: 'rgba(196, 38, 56, 0.30)',
-    admin: palette.violet,
+    adminAccent: palette.violet,
     adminText: '#5546E0',
     adminSolid: palette.violet,
     adminSoft: 'rgba(106, 92, 245, 0.10)',

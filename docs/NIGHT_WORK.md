@@ -219,8 +219,11 @@ activation 8/8, boutique 13/13, équipe/SNOWOLF **15/15**, par clics **21/21**, 
   commandes, compte, fiche référence, commande, tableau de bord / boutiques / présentoirs SNOWOLF
   et barre d’onglets violette ; écrans non maquettés repris par les composants.
 - Contraste ≥ 4,5:1 vérifié par 22 tests ; cinq couleurs du handoff légèrement foncées en clair.
-- Vérifié : captures clair + sombre (SE et 15 Pro Max) sans erreur, parcours e2e inchangés tous
-  verts (8/8, 45/45, 13/13, 15/15, 21/21), TypeScript, ESLint, 78 tests unitaires, bundle iOS.
+- Entrée animée sur tous les écrans (portée par `Screen`) et listes en cascade ; boutons 50 / 56 pt ;
+  jeton `adminAccent`.
+- Vérifié : captures clair + sombre (SE et 15 Pro Max) des 35 écrans sans erreur, parcours e2e
+  inchangés tous verts sur base recréée (8/8, 45/45, 13/13, 15/15, 21/21), TypeScript, ESLint,
+  78 tests unitaires, bundle iOS.
 - Nouveau build EAS nécessaire (module natif `expo-blur`, apparence automatique).
 
 ## Problèmes restants (connus, non masqués)

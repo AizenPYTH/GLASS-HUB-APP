@@ -29,6 +29,7 @@ import { formatDate, formatPrice } from '@/lib/format';
 import {
   Badge,
   Button,
+  Enter,
   Card,
   DataRow,
   ErrorState,
@@ -332,6 +333,7 @@ export default function ProductScreen() {
         renderItem={({ item, index, section }) => (
           <CompatibilityItem
             row={item}
+            index={index}
             first={index === 0}
             last={index === section.data.length - 1}
           />
@@ -362,10 +364,13 @@ export default function ProductScreen() {
 
 function CompatibilityItem({
   row,
+  index,
   first,
   last,
 }: {
   row: CompatibilityRow;
+  /** Rang dans la liste (entrée en cascade). */
+  index: number;
   first: boolean;
   last: boolean;
 }) {
@@ -377,7 +382,8 @@ function CompatibilityItem({
   const supplierName =
     model?.supplier_name && model.supplier_name !== model.display_name ? model.supplier_name : null;
   return (
-    <View
+    <Enter
+      index={index}
       style={[
         styles.item,
         first ? styles.itemFirst : styles.separatorTop,
@@ -418,7 +424,7 @@ function CompatibilityItem({
           </Text>
         ) : null}
       </View>
-    </View>
+    </Enter>
   );
 }
 

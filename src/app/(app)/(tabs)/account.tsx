@@ -32,7 +32,6 @@ import {
   ScreenHeader,
   SegmentedControl,
   Text,
-  Enter,
   makeStyles,
   radius,
   spacing,
@@ -73,36 +72,34 @@ export default function AccountScreen() {
     <Screen>
       <ScreenHeader title="Compte" />
 
-      <Enter index={0}>
-        <HeroCard>
-          <View style={styles.profile}>
-            <View style={styles.avatar}>
-              <Text variant="code" color="textOnAccent" style={styles.initials}>
-                {initials || 'GH'}
+      <HeroCard>
+        <View style={styles.profile}>
+          <View style={styles.avatar}>
+            <Text variant="code" color="textOnAccent" style={styles.initials}>
+              {initials || 'GH'}
+            </Text>
+          </View>
+          <View style={styles.flex}>
+            <Text variant="title3" numberOfLines={1}>
+              {name}
+            </Text>
+            {context?.profile?.email ? (
+              <Text variant="footnote" color="textSecondary" numberOfLines={1}>
+                {context.profile.email}
               </Text>
-            </View>
-            <View style={styles.flex}>
-              <Text variant="title3" numberOfLines={1}>
-                {name}
-              </Text>
-              {context?.profile?.email ? (
-                <Text variant="footnote" color="textSecondary" numberOfLines={1}>
-                  {context.profile.email}
-                </Text>
+            ) : null}
+            <View style={styles.badges}>
+              {shop ? (
+                <Badge
+                  label={shop.is_owner ? 'Propriétaire' : roleLabels[shop.role]}
+                  tone="accent"
+                />
               ) : null}
-              <View style={styles.badges}>
-                {shop ? (
-                  <Badge
-                    label={shop.is_owner ? 'Propriétaire' : roleLabels[shop.role]}
-                    tone="accent"
-                  />
-                ) : null}
-                {isPlatformStaff ? <Badge label="Équipe SNOWOLF" tone="admin" /> : null}
-              </View>
+              {isPlatformStaff ? <Badge label="Équipe SNOWOLF" tone="admin" /> : null}
             </View>
           </View>
-        </HeroCard>
-      </Enter>
+        </View>
+      </HeroCard>
 
       {shop ? (
         <ListGroup title="Ma boutique">

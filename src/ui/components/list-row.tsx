@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { makeStyles, useTheme } from '../theme/theme';
 import { radius, spacing } from '../theme/tokens';
+import { Enter } from './enter';
 import { PressableScale } from './pressable-scale';
 import { Text } from './text';
 
@@ -84,7 +85,7 @@ export function ListRow({
   );
 }
 
-/** Groupe de lignes dans une carte (rayon 20), séparées par des traits fins. */
+/** Groupe de lignes dans une carte (rayon 20), séparées par des traits fins ; entrée en cascade. */
 export function ListGroup({ children, title }: { children: ReactNode; title?: string }) {
   const styles = useStyles();
   const items = Children.toArray(children).filter(Boolean);
@@ -101,10 +102,10 @@ export function ListGroup({ children, title }: { children: ReactNode; title?: st
       ) : null}
       <View style={styles.group}>
         {items.map((child, index) => (
-          <View key={index}>
+          <Enter key={index} index={index}>
             {index > 0 ? <View style={styles.separator} /> : null}
             {child}
-          </View>
+          </Enter>
         ))}
       </View>
     </View>

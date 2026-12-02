@@ -6,6 +6,7 @@ import { toUserMessage } from '@/lib/errors';
 import {
   Button,
   EmptyState,
+  Enter,
   ErrorState,
   SegmentedControl,
   SkeletonList,
@@ -89,14 +90,15 @@ export function MovementHistory({
         />
       }
       renderItem={({ item, index }) => (
-        <View
+        <Enter
+          index={index}
           style={[
             styles.item,
             index === 0 ? styles.first : styles.separator,
             index === data.length - 1 ? styles.last : null,
           ]}>
           <MovementRow movement={item} showProduct={!productId} />
-        </View>
+        </Enter>
       )}
       ListEmptyComponent={
         movements.error ? (

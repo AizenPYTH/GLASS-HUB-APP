@@ -123,7 +123,7 @@ const useStyles = makeStyles(({ colors, shadows, isDark }) => ({
     paddingHorizontal: spacing.xl,
   },
   lg: { minHeight: 56 },
-  md: { minHeight: 48, paddingHorizontal: spacing.lg },
+  md: { minHeight: 50, paddingHorizontal: spacing.lg },
   fullWidth: { alignSelf: 'stretch' },
   fill: { ...StyleSheet.absoluteFill, borderRadius: radius.button, overflow: 'hidden' },
   content: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },

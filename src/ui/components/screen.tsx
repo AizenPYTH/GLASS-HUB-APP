@@ -12,6 +12,7 @@ import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
 import { makeStyles, useTheme } from '../theme/theme';
 import { screenPadding, spacing } from '../theme/tokens';
+import { Enter } from './enter';
 
 /**
  * Hauteur occupée par une barre d'onglets flottante au-dessus du contenu : les écrans défilants
@@ -47,6 +48,11 @@ export type ScreenProps = {
   footer?: ReactNode;
   /** Décor placé derrière le contenu (halo lumineux…). */
   backdrop?: ReactNode;
+  /**
+   * Entrée de l'écran (fondu + montée de 8 pt, 220 ms). Désactiver lorsque l'écran anime déjà
+   * ses blocs un par un en cascade.
+   */
+  entrance?: boolean;
 };
 
 /** Conteneur d'écran : fond du thème, zones sûres iPhone, défilement et clavier gérés. */
@@ -61,12 +67,13 @@ export function Screen({
   contentStyle,
   footer,
   backdrop,
+  entrance = true,
 }: ScreenProps) {
   const { colors } = useTheme();
   const styles = useStyles();
   const barInset = useFloatingBarInset();
   const bottomSpace = { paddingBottom: Math.max(spacing.huge, barInset) };
-  const inner = scroll ? (
+  const content = scroll ? (
     <ScrollView
       contentContainerStyle={[
         padded ? styles.padded : null,
@@ -100,6 +107,7 @@ export function Screen({
       {children}
     </View>
   );
+  const inner = entrance ? <Enter style={styles.flex}>{content}</Enter> : content;
 
   return (
     <SafeAreaView style={styles.root} edges={edges}>
