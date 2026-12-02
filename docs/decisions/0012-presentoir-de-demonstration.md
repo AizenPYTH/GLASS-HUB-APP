@@ -11,7 +11,8 @@
    (`glasshub://d/<jeton>`). Il passe par le même scanner (`scan.tsx`), le même lien direct
    (`d/[token]`) et la même fonction de résolution (`use-display-link`) ; il aboutit au même écran
    d’arrivée qu’un présentoir réel, puis aux écrans existants (accueil, stock, recherche, fiche,
-   historique). Aucun écran parallèle, hormis la page qui affiche le QR.
+   historique). Aucun écran parallèle : le QR n’est pas affiché dans l’application (on ne scanne pas
+   l’écran de son propre téléphone) ; il est fourni dans `docs/demo/` (image, page imprimable).
 2. **Reconnaissance stricte.** Seul le contenu exact `glasshub://d/GH001-DEMO-glasshub-presentoir`
    (ou ce jeton reçu par le lien direct de l’application) active la démonstration. Le jeton fait 30
    caractères ; les jetons réels en font toujours 24 : il ne peut désigner aucun présentoir réel.
@@ -39,12 +40,12 @@
 - `e2e/demo-scan.cjs` : parcours complet dans le navigateur, capture réseau (seule `search_catalog`,
   en lecture, est appelée) et empreinte de la base identique avant / après.
 - Lecture du QR par un décodeur indépendant (OpenCV) sur l’écran de l’application (clair et
-  sombre) et sur la page `docs/demo/qr-presentoir-demo.html`, y compris avec flou, inclinaison,
+  sombre, avant retrait de l’écran) et sur `docs/demo/` (image et page), y compris avec flou, inclinaison,
   distance, reflet et bruit simulés.
 
 ## Limites
 
 - Le scan par caméra n’est vérifiable que sur l’iPhone (le navigateur n’a pas d’appareil photo) :
-  sur le web, le même lien est ouvert par « Ouvrir la démo sans scanner ».
+  le test e2e ouvre le lien contenu dans le QR, par la même route qu’un scan.
 - Le présentoir de démonstration porte le code GH-001 comme le présentoir de la boutique d’essai
   sur le serveur SNOWOLF : la mention « DÉMO » les distingue partout.

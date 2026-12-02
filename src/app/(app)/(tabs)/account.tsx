@@ -1,6 +1,5 @@
 import { router } from 'expo-router';
 import {
-  FlaskConical,
   KeyRound,
   LayoutGrid,
   LogOut,
@@ -134,16 +133,6 @@ export default function AccountScreen() {
           ) : null}
         </ListGroup>
       ) : null}
-
-      <ListGroup title="Démonstration">
-        <ListRow
-          icon={FlaskConical}
-          title="Présentoir de démonstration"
-          subtitle="QR code de test GH-001 · stock fictif"
-          onPress={() => router.push('/demo')}
-          testID="account-demo"
-        />
-      </ListGroup>
 
       <View style={styles.section}>
         <Text

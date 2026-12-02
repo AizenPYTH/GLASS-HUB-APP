@@ -4,8 +4,8 @@
  *
  *   node e2e/demo-scan.cjs <dossier captures> <fichier mot de passe démo>
  *
- * Contrôles : QR de démonstration visible (Compte → Présentoir de démonstration), ouverture par le
- * même lien qu'un scan (glasshub://d/<jeton> → route d/[token]), stock simulé affiché, vente avec
+ * Contrôles : ouverture par le lien contenu dans le QR de démonstration (glasshub://d/<jeton> →
+ * route d/[token], comme un scan), stock simulé affiché, vente avec
  * retour clair, rupture bloquée, recherche et fiche avec modèles compatibles, commandes masquées,
  * sortie de démo ; QR inconnu refusé avec « Scanner à nouveau » ; QR de démo sans connexion.
  * Réseau : aucune fonction d'écriture appelée, aucune requête d'écriture sur les tables.
@@ -92,18 +92,10 @@ const READ_ONLY_RPC = new Set([
     await page.getByTestId('sign-in-submit').click();
     await page.getByText('Trouver une protection').waitFor({ timeout: 30000 });
 
-    // 1. QR de démonstration facile à trouver : Compte → Présentoir de démonstration.
-    await page.getByRole('tab', { name: /Compte/ }).click();
-    await page.getByTestId('account-demo').click();
-    const qr = page.getByLabel('QR code du présentoir de démonstration GH-001');
-    await qr.waitFor({ timeout: 15000 });
-    await qr.screenshot({ path: `${OUT}/qr-in-app.png` });
-    await shot(page, 'demo-01-qr');
-    log('QR de démonstration affiché (Compte → Présentoir de démonstration)', true);
-
-    // 2. Ouverture par le même lien qu'un scan : glasshub://d/<jeton> → route d/[token].
+    // 1-2. Le QR de démonstration (docs/demo) contient glasshub://d/<jeton> : le scanner de l'iPhone
+    // comme l'appareil photo ouvrent ce lien, traité par la route d/[token] (même chemin qu'un scan).
     requests.length = 0;
-    await page.getByTestId('demo-open').click();
+    await page.goto(`${BASE}/d/${DEMO_TOKEN}`, { waitUntil: 'networkidle' });
     await visible(page, 'demo-banner').waitFor({ timeout: 20000 });
     await page
       .locator('[aria-label^="Unités en stock : "]:visible')

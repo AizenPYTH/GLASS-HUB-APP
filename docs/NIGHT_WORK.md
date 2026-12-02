@@ -229,8 +229,8 @@ activation 8/8, boutique 13/13, équipe/SNOWOLF **15/15**, par clics **21/21**, 
 ## Présentoir de démonstration GH-001 (02/12)
 
 - QR de test au format réel (`glasshub://d/<jeton>`), reconnu par le même scanner et la même
-  résolution que les vrais présentoirs ; QR visible dans Compte → Présentoir de démonstration et
-  dans `docs/demo/` (page imprimable). ADR 0012.
+  résolution que les vrais présentoirs ; QR à afficher sur un autre écran : `docs/demo/` (image,
+  page imprimable), pas dans l’application. ADR 0012.
 - Stock, ventes, mouvements et seuils simulés sur l’iPhone (mêmes règles et messages que le
   serveur) ; catalogue, plan et modèles compatibles réels lus en lecture seule ; aucune écriture
   serveur ; rôles, droits et backend inchangés ; commandes masquées pendant la démo.

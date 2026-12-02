@@ -2,16 +2,19 @@
 
 Pour tester **le vrai parcours de scan** sans présentoir physique.
 
-![QR code du présentoir de démonstration GH-001](qr-presentoir-demo.svg)
+![QR code du présentoir de démonstration GH-001](qr-presentoir-demo.png)
 
 Contenu du QR : `glasshub://d/GH001-DEMO-glasshub-presentoir` — même format que les étiquettes des
 présentoirs réels.
 
 ## Afficher le QR
 
-- **Sur un ordinateur** : ouvrez cette page sur GitHub (le QR ci-dessus), ou le fichier
-  `docs/demo/qr-presentoir-demo.html` du dépôt dans un navigateur (grand QR, imprimable).
-- **Sur un autre appareil où GlassHub Pro est installé** : Compte → Présentoir de démonstration.
+Le QR n’est pas affiché dans l’application (on ne peut pas scanner l’écran de son propre
+téléphone) : affichez-le sur un **autre écran**.
+
+- **Sur un ordinateur** : ouvrez cette page sur GitHub (le QR ci-dessus), l’image
+  `docs/demo/qr-presentoir-demo.png`, ou `docs/demo/qr-presentoir-demo.html` dans un navigateur
+  (grand QR, imprimable).
 - **Imprimé** : imprimez `qr-presentoir-demo.html` (au moins 4 × 4 cm).
 
 ## Scanner
