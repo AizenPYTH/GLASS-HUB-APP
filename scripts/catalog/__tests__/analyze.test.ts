@@ -50,10 +50,15 @@ describe('analyzeCatalog', () => {
     expect(analysis.compatibilities.every((c) => c.status === 'supplier' || c.status === 'flagged')).toBe(true);
   });
 
-  it('signale un modèle présent dans plusieurs références (même avec un espacement différent)', () => {
+  it('consigne un modèle indiqué pour plusieurs références sans le traiter comme une erreur', () => {
+    // Même avec un espacement différent, le modèle est reconnu dans les deux références…
     expect(compat('AI-01', 'TESTA1')?.flagReasons).toContain('model_in_multiple_refs');
     expect(compat('AI-02', 'TESTA1')?.flagReasons).toContain('model_in_multiple_refs');
-    expect(analysis.issues.some((i) => i.type === 'model_in_multiple_refs' && i.severity === 'blocking')).toBe(true);
+    // … mais un même modèle peut convenir à plusieurs cases : information, pas « à vérifier ».
+    expect(compat('AI-01', 'TESTA1')?.status).toBe('supplier');
+    expect(compat('AI-02', 'TESTA1')?.status).toBe('supplier');
+    expect(analysis.issues.some((i) => i.type === 'model_in_multiple_refs' && i.severity === 'info')).toBe(true);
+    expect(analysis.issues.some((i) => i.type === 'model_in_multiple_refs' && i.severity === 'blocking')).toBe(false);
   });
 
   it('conserve un modèle non ambigu tel que fourni', () => {

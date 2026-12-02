@@ -2,6 +2,7 @@ import { PackageCheck } from 'lucide-react-native';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { slotTitle } from '@/features/stock/physical-layout';
 import { isDemoDisplay } from '@/features/demo/demo-display';
 import { toUserMessage } from '@/lib/errors';
 import { ConfirmSheet, Stepper, Text, makeStyles, radius, spacing, useToast } from '@/ui';
@@ -65,7 +66,7 @@ export function SaleSheet({ target, onClose }: { target: SaleTarget | null; onCl
       title="Confirmer la vente"
       message={
         target
-          ? `${target.productCode}${target.slotNumber ? ` · case ${target.slotNumber}` : ''} · présentoir ${
+          ? `${target.productCode}${target.slotNumber ? ` · ${slotTitle(target.slotNumber).toLowerCase()}` : ''} · présentoir ${
               target.displayCode ?? ''
             }`
           : undefined

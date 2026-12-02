@@ -3,6 +3,7 @@ import { PackagePlus, Store, Undo2 } from 'lucide-react-native';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { slotTitle } from '@/features/stock/physical-layout';
 import { AdminHeader } from '@/features/admin/admin-header';
 import {
   displayStatusLabels,
@@ -244,7 +245,7 @@ export default function AdminDisplayScreen() {
             <View style={styles.flex}>
               <Text variant="code">{slot.products?.code ?? '—'}</Text>
               <Text variant="footnote" color="textTertiary">
-                Case {slot.slot_number}
+                {slotTitle(slot.slot_number)}
               </Text>
             </View>
             <Stepper

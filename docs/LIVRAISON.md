@@ -27,6 +27,11 @@ SNOWOLF est utilisé, réactivé avec votre accord (coût accepté) ; aucun autr
   ([docs/demo](demo/README.md)) qui suit le vrai parcours de scan, avec stock et ventes simulés sur
   l’iPhone, sans aucune écriture sur le serveur (ADR 0012).
 
+- **Plan du présentoir réel** : 17 emplacements × 5 rangées comme sur la photo (rangée iPhone
+  étiquetée par modèle, numéros 41/47/48 absents, emplacements vides Ai77–Ai82), défilement
+  horizontal ; un modèle compatible avec plusieurs cases n’est plus présenté comme une erreur
+  (ADR 0013). Données de production inchangées.
+
 ## Fonctionnalités encore incomplètes
 
 | Élément | Ce qui manque |
@@ -64,7 +69,9 @@ SNOWOLF est utilisé, réactivé avec votre accord (coût accepté) ; aucun autr
    compilation de développement, à confirmer au premier essai.
 3. Vulnérabilités `npm audit` : 22 « modérées », toutes dans des outils de build/test, non atteintes
    par l’application ; aucune correction sans risque disponible ([audit-dependances.md](audit-dependances.md)).
-4. Disposition du présentoir provisoire (4 colonnes) et aucun prix réel saisi.
+4. Aucun prix réel saisi. Plan du présentoir conforme au présentoir réel (17 × 5, ADR 0013) ;
+   restent à confirmer : numéro de case de « 17AIR », référence de « 18DUO », enregistrement de la
+   disposition en base.
 
 ## TestFlight
 

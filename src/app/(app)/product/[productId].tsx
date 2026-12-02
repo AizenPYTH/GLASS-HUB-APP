@@ -10,6 +10,7 @@ import {
 import { useState } from 'react';
 import { SectionList, StyleSheet, View } from 'react-native';
 
+import { slotTitle } from '@/features/stock/physical-layout';
 import { useSession } from '@/features/auth/session-provider';
 import { useProduct } from '@/features/catalog/api';
 import {
@@ -17,7 +18,7 @@ import {
   countVisible,
   type CompatibilityRow,
 } from '@/features/catalog/compatibility-list';
-import { describeFlagReasons } from '@/features/catalog/flag-reasons';
+import { describeCheckReasons, needsCheck } from '@/features/catalog/flag-reasons';
 import { DemoBanner } from '@/features/demo/demo-banner';
 import { useStockLevels, useStockMovements } from '@/features/stock/api';
 import { MovementRow } from '@/features/stock/movement-row';
@@ -113,10 +114,7 @@ export default function ProductScreen() {
           {code}
         </Text>
         <View style={styles.badges}>
-          <Badge
-            label={slot ? `Case ${slot}` : 'Case à confirmer'}
-            tone={slot ? 'accent' : 'warning'}
-          />
+          <Badge label={slotTitle(slot)} tone={slot ? 'accent' : 'warning'} />
           {display ? (
             <Badge
               label={stockStatusLabel(status, line?.quantity)}
@@ -379,7 +377,7 @@ function CompatibilityItem({
   const { colors } = useTheme();
   const styles = useStyles();
   const model = row.device_models;
-  const flagged = row.status === 'flagged';
+  const flagged = needsCheck(row.status, row.flag_reasons);
   const validated = row.status === 'validated';
   const supplierName =
     model?.supplier_name && model.supplier_name !== model.display_name ? model.supplier_name : null;
@@ -417,7 +415,7 @@ function CompatibilityItem({
         ) : null}
         {flagged ? (
           <Text variant="footnote" color="warning">
-            {describeFlagReasons(row.flag_reasons).join(' ')}
+            {describeCheckReasons(row.flag_reasons).join(' ')}
           </Text>
         ) : null}
         {validated ? (

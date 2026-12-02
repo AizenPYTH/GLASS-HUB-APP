@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 
 import { ensureDemoReady } from '@/features/demo/demo-catalog';
-import { isDemoDisplay } from '@/features/demo/demo-display';
+import { DEMO_LAYOUT_CODE, isDemoDisplay } from '@/features/demo/demo-display';
 import {
   demoMovements,
   demoOverview,
@@ -106,6 +106,7 @@ export function useDisplayPlan(displayId: string | null | undefined) {
       if (isDemoDisplay(displayId)) {
         const layout = await ensureDemoReady();
         return {
+          layoutCode: DEMO_LAYOUT_CODE as string | null,
           name: `${layout.name} · démonstration`,
           columns: layout.columns,
           notes: layout.notes,
@@ -115,13 +116,14 @@ export function useDisplayPlan(displayId: string | null | undefined) {
       const { data, error } = await supabase
         .from('displays')
         .select(
-          'id, code, display_layouts ( name, slot_count, grid_columns, notes, display_layout_slots ( slot_number, label, product_id, needs_review ) )',
+          'id, code, display_layouts ( code, name, slot_count, grid_columns, notes, display_layout_slots ( slot_number, label, product_id, needs_review ) )',
         )
         .eq('id', displayId!)
         .single();
       if (error) throw error;
       const layout = data.display_layouts;
       return {
+        layoutCode: layout?.code ?? null,
         name: layout?.name ?? 'Présentoir',
         columns: layout?.grid_columns ?? 4,
         notes: layout?.notes ?? null,

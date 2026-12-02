@@ -13,6 +13,9 @@ import type {
   SlotDraft,
 } from './types';
 
+/** Motifs consignés pour information, sans rendre la compatibilité « à vérifier ». */
+const INFORMATIONAL_FLAGS: ReadonlySet<string> = new Set(['model_in_multiple_refs']);
+
 const SLOT_COUNT = 76;
 const RED = 'FFFF0000';
 const YELLOW = 'FFFFFF00';
@@ -198,9 +201,10 @@ export function analyzeCatalog(workbook: ParsedWorkbook): CatalogAnalysis {
     const codes = [...refs].map((key) => products.get(key)?.code ?? key);
     issues.push({
       type: 'model_in_multiple_refs',
-      severity: 'blocking',
-      title: `${model.brandName ?? 'Sans marque'} « ${[...model.spellings].join(' » / « ')} » rattaché à ${codes.join(' et ')}`,
-      details: 'Impossible de déterminer la bonne protection sans confirmation du fournisseur.',
+      severity: 'info',
+      title: `${model.brandName ?? 'Sans marque'} « ${[...model.spellings].join(' » / « ')} » indiqué pour ${codes.join(' et ')}`,
+      details:
+        'Un même modèle peut convenir à plusieurs cases : information, pas une erreur par défaut.',
       rows: entries.flatMap((e) => e.rows).sort((a, b) => a - b),
       productCodes: codes,
     });
@@ -339,7 +343,8 @@ export function analyzeCatalog(workbook: ParsedWorkbook): CatalogAnalysis {
   const finalCompat: CompatibilityDraft[] = [...compat.values()].map(({ flags, ...entry }) => ({
     ...entry,
     flagReasons: [...flags].sort(),
-    status: flags.size > 0 ? 'flagged' : 'supplier',
+    // Motif informatif seul (modèle indiqué pour plusieurs références) : compatibilité normale.
+    status: [...flags].some((flag) => !INFORMATIONAL_FLAGS.has(flag)) ? 'flagged' : 'supplier',
   }));
   const severityOrder = { blocking: 0, warning: 1, info: 2 } as const;
   issues.sort((a, b) => severityOrder[a.severity] - severityOrder[b.severity] || (a.rows[0] ?? 0) - (b.rows[0] ?? 0));

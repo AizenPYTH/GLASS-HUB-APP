@@ -3,6 +3,7 @@ import { PackageCheck, Plus, Send, ShoppingCart, Truck } from 'lucide-react-nati
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { slotTitle } from '@/features/stock/physical-layout';
 import { useSession } from '@/features/auth/session-provider';
 import { compactSearchKey } from '@/features/catalog/search-key';
 import { DemoBanner } from '@/features/demo/demo-banner';
@@ -465,7 +466,7 @@ function AddReferenceSheet({
               <ListRow
                 key={line.productId}
                 title={line.code ?? 'Référence'}
-                subtitle={`Case ${line.slotNumber ?? '?'} · suggéré : ${suggestedQuantity(line)}`}
+                subtitle={`${slotTitle(line.slotNumber)} · suggéré : ${suggestedQuantity(line)}`}
                 trailing={
                   <Badge
                     label={stockStatusLabel(status, line.quantity)}

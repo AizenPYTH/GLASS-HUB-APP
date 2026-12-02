@@ -56,7 +56,7 @@ const toast = async (page, text) => page.getByTestId('toast').filter({ hasText: 
     await shot(page, '03-recherche-a12');
     log('Recherche via suggestion « A12 »', true, await page.getByText(/\d+ résultats?/).first().innerText());
     // Modèle « à vérifier » choisi dans la base locale : aucun nom du catalogue n'est écrit ici.
-    const flaggedModel = sql(`select dm.display_name from compatibilities c join device_models dm on dm.id = c.device_model_id where c.status = 'flagged' order by dm.display_name limit 1`);
+    const flaggedModel = sql(`select dm.display_name from compatibilities c join device_models dm on dm.id = c.device_model_id where c.status = 'flagged' and not (c.flag_reasons <@ array['model_in_multiple_refs']::text[]) order by dm.display_name limit 1`);
     await page.getByTestId('search-input').fill(flaggedModel);
     await page.getByText('Compatibilité à vérifier avant la pose').first().waitFor({ timeout: 20000 });
     await shot(page, '04-recherche-compatibilite-douteuse');

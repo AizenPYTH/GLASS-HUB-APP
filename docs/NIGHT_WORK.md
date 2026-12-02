@@ -238,6 +238,19 @@ activation 8/8, boutique 13/13, équipe/SNOWOLF **15/15**, par clics **21/21**, 
 - Tests : 17 tests unitaires (dont l’absence d’appel serveur), `e2e/demo-scan.cjs` (empreinte de la
   base identique), lecture du QR vérifiée par décodeur indépendant.
 
+## Plan du présentoir réel (17 × 5)
+
+- Disposition relevée sur photo : 17 emplacements × 5 rangées ; rangée iPhone sans numéro AI
+  (AI-01 à AI-15 dans l’ordre physique, vérifié avec les compatibilités du catalogue), puis
+  « 17AIR » et « 18DUO » ; Ai16 à Ai76 ensuite, sans 41, 47 ni 48 ; Ai77–Ai82 et 4 emplacements
+  vides en bas. Décrite côté application (`physical-layout.ts`), base inchangée (ADR 0013).
+- Plan à défilement horizontal avec bandeau d’étiquette jaune comme sur le présentoir ; les cases
+  sont désignées comme sur le présentoir (« Case 16 », « Case IP12PM ») dans tous les écrans.
+- « Modèle indiqué pour plusieurs références » devient une information : plus de « à vérifier »
+  dans l’application ni de point bloquant à l’import ; la recherche indique « Aussi indiqué pour ».
+  Les données déjà importées sur le serveur ne sont pas modifiées.
+- Tests : 7 tests de disposition, 3 tests des motifs « à vérifier », test d’import mis à jour.
+
 ## Problèmes restants (connus, non masqués)
 
 1. **Aucun e-mail n'est envoyé** (invitations, activation, mot de passe oublié) : SMTP + fonction Edge
@@ -246,7 +259,9 @@ activation 8/8, boutique 13/13, équipe/SNOWOLF **15/15**, par clics **21/21**, 
 3. **Pas encore d'essai sur iPhone réel** : procédure prête, jamais exécutée ; connexion `http` vers
    le PC à confirmer.
 4. Transfert de propriété d'une boutique à écrire (avant de supprimer le compte d'un propriétaire).
-5. Plan physique du présentoir et prix réels : à fournir (écrans prêts).
+5. Prix réels : à fournir (écrans prêts). Plan physique : fait (17 × 5, ADR 0013) ; à confirmer :
+   case de « 17AIR », référence de « 18DUO », étiquettes des 4 derniers emplacements, migration du
+   plan en base.
 6. Serveur en ligne SNOWOLF installé ; restent à faire par l’utilisateur : renouveler le mot de passe
    de la base après l’installation, activer la protection contre les mots de passe divulgués, envoyer
    le build n° 3 vers TestFlight et faire le premier essai réel.

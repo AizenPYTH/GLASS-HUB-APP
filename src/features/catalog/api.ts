@@ -115,3 +115,22 @@ export function useProduct(productId: string | undefined) {
     },
   });
 }
+
+/**
+ * Références du catalogue sans numéro AI (ex. iPhone 17 Air, présent sur la rangée iPhone du
+ * présentoir) : lecture seule, pour ouvrir leur fiche depuis le plan.
+ */
+export function useUnnumberedProducts() {
+  return useQuery({
+    queryKey: ['products', 'unnumbered'],
+    staleTime: 10 * 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('products')
+        .select('id, supplier_main_model')
+        .eq('status', 'unnumbered');
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+}

@@ -6,6 +6,7 @@ import { FlatList, ScrollView, StyleSheet, View } from 'react-native';
 import { useSession } from '@/features/auth/session-provider';
 import { useBrands, useCatalogSearch } from '@/features/catalog/api';
 import { CatalogHitCard } from '@/features/catalog/catalog-hit-card';
+import { needsCheck } from '@/features/catalog/flag-reasons';
 import { DemoBanner } from '@/features/demo/demo-banner';
 import { toUserMessage } from '@/lib/errors';
 import { plural } from '@/lib/format';
@@ -40,7 +41,18 @@ export default function SearchScreen() {
   const search = useCatalogSearch(debouncedQuery, brandId, display?.id ?? null);
   const active = debouncedQuery.trim().length >= 2 || !!brandId;
   const results = active ? (search.data ?? []) : [];
-  const flagged = results.filter((hit) => hit.compatibilityStatus === 'flagged').length;
+  const flagged = results.filter((hit) =>
+    needsCheck(hit.compatibilityStatus, hit.flagReasons),
+  ).length;
+  // Un même modèle peut convenir à plusieurs cases : chaque résultat rappelle les autres références.
+  const codesByModel = new Map<string, string[]>();
+  for (const hit of results) {
+    if (!hit.productCode) continue;
+    codesByModel.set(hit.deviceModelId, [
+      ...(codesByModel.get(hit.deviceModelId) ?? []),
+      hit.productCode,
+    ]);
+  }
 
   const header = (
     <View style={styles.header}>
@@ -102,6 +114,9 @@ export default function SearchScreen() {
           <Enter index={index}>
             <CatalogHitCard
               hit={item}
+              alsoFor={(codesByModel.get(item.deviceModelId) ?? []).filter(
+                (code) => code !== item.productCode,
+              )}
               showStock={!!display}
               onPress={() =>
                 router.push({

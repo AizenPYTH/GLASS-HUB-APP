@@ -4,7 +4,8 @@
  * validée automatiquement.
  */
 export const flagReasonLabels: Record<string, string> = {
-  model_in_multiple_refs: 'Ce modèle apparaît dans plusieurs références du fichier fournisseur.',
+  model_in_multiple_refs:
+    'Ce modèle est aussi indiqué pour une autre référence : un même modèle peut convenir à plusieurs cases.',
   duplicate_in_ref: 'Ce modèle est listé plusieurs fois dans la même référence.',
   missing_brand: "La marque n'est pas renseignée dans le fichier fournisseur.",
   ambiguous_brand_label: 'Le libellé de marque du fournisseur est ambigu.',
@@ -15,4 +16,27 @@ export const flagReasonLabels: Record<string, string> = {
 
 export function describeFlagReasons(reasons: readonly string[] | null | undefined): string[] {
   return (reasons ?? []).map((reason) => flagReasonLabels[reason] ?? 'Compatibilité à vérifier.');
+}
+
+/**
+ * Motifs purement informatifs : un modèle indiqué pour plusieurs références n'est PAS une erreur
+ * par défaut (un même téléphone peut convenir à plusieurs cases). Une compatibilité signalée pour
+ * ce seul motif s'affiche comme une compatibilité normale du fournisseur.
+ */
+export const INFORMATIONAL_FLAG_REASONS: ReadonlySet<string> = new Set(['model_in_multiple_refs']);
+
+/** Vrai si la compatibilité doit être présentée « à vérifier avant la pose ». */
+export function needsCheck(
+  status: string | null | undefined,
+  reasons: readonly string[] | null | undefined,
+): boolean {
+  if (status !== 'flagged') return false;
+  const list = reasons ?? [];
+  // Signalement sans motif (revue manuelle) : toujours à vérifier.
+  return list.length === 0 || list.some((reason) => !INFORMATIONAL_FLAG_REASONS.has(reason));
+}
+
+/** Motifs à afficher pour une compatibilité à vérifier (sans les motifs informatifs). */
+export function describeCheckReasons(reasons: readonly string[] | null | undefined): string[] {
+  return describeFlagReasons((reasons ?? []).filter((r) => !INFORMATIONAL_FLAG_REASONS.has(r)));
 }

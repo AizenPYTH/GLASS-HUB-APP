@@ -15,13 +15,10 @@ import { FlatList, RefreshControl, ScrollView, StyleSheet, View } from 'react-na
 import { useSession } from '@/features/auth/session-provider';
 import { DisplaySwitcher } from '@/features/displays/display-switcher';
 import { DemoBanner } from '@/features/demo/demo-banner';
-import {
-  useDisplayPlan,
-  useStockLevels,
-  type PlanSlot,
-  type StockLine,
-} from '@/features/stock/api';
-import { DisplayMap } from '@/features/stock/display-map';
+import { useDisplayPlan, useStockLevels, type StockLine } from '@/features/stock/api';
+import { useUnnumberedProducts } from '@/features/catalog/api';
+import { DisplayMap, selectionKey, type MapSelection } from '@/features/stock/display-map';
+import { physicalLayoutFor, slotTitle } from '@/features/stock/physical-layout';
 import { MovementHistory } from '@/features/stock/movement-history';
 import { SaleSheet, type SaleTarget } from '@/features/stock/sale-sheet';
 import {
@@ -82,7 +79,9 @@ export default function StockScreen() {
   );
   const [filter, setFilter] = useState<Filter>('all');
   const [query, setQuery] = useState('');
-  const [selectedSlot, setSelectedSlot] = useState<PlanSlot | null>(null);
+  const [selected, setSelected] = useState<MapSelection | null>(null);
+  const selectedSlot = selected?.kind === 'slot' ? selected.slot : null;
+  const unnumbered = useUnnumberedProducts();
   const [saleTarget, setSaleTarget] = useState<SaleTarget | null>(null);
   const levels = useStockLevels(display?.id);
   const plan = useDisplayPlan(display?.id);
@@ -144,7 +143,7 @@ export default function StockScreen() {
         value={view}
         onChange={(next) => {
           setView(next);
-          setSelectedSlot(null);
+          setSelected(null);
         }}
         accessibilityLabel="Affichage du stock"
       />
@@ -225,7 +224,7 @@ export default function StockScreen() {
                 ]}>
                 <ListRow
                   title={item.code ?? 'Référence'}
-                  subtitle={`${item.slotNumber ? `Case ${item.slotNumber}` : 'Case à confirmer'} · alerte à ${item.alertThreshold}`}
+                  subtitle={`${slotTitle(item.slotNumber)} · alerte à ${item.alertThreshold}`}
                   trailing={
                     <Badge
                       label={stockStatusLabel(status, item.quantity)}
@@ -261,13 +260,15 @@ export default function StockScreen() {
       scroll={false}
       padded={false}
       footer={
-        selectedSlot ? (
+        selected ? (
           <SlotPanel
-            slot={selectedSlot}
+            selection={selected}
+            unnumberedProductId={unnumbered.data?.length === 1 ? unnumbered.data[0]!.id : null}
+            onOpenProduct={openProduct}
             line={selectedLine}
             canSell={can('sale.declare')}
             bottomOffset={barInset}
-            onClose={() => setSelectedSlot(null)}
+            onClose={() => setSelected(null)}
             onOpen={() => selectedLine && openProduct(selectedLine.productId)}
             onSell={() =>
               selectedLine &&
@@ -276,7 +277,7 @@ export default function StockScreen() {
                 displayCode: display.code,
                 productId: selectedLine.productId,
                 productCode: selectedLine.code ?? 'Référence',
-                slotNumber: selectedSlot.slot_number,
+                slotNumber: selectedSlot?.slot_number ?? null,
                 available: selectedLine.quantity,
               })
             }
@@ -287,7 +288,7 @@ export default function StockScreen() {
         contentContainerStyle={[
           styles.list,
           bottomSpace,
-          selectedSlot ? { paddingBottom: barInset + 190 } : null,
+          selected ? { paddingBottom: barInset + 190 } : null,
         ]}
         scrollIndicatorInsets={{ bottom: barInset }}
         refreshControl={
@@ -305,12 +306,13 @@ export default function StockScreen() {
         </View>
         {plan.data && levels.data ? (
           <DisplayMap
+            layoutCode={plan.data.layoutCode}
             slots={plan.data.slots}
             lines={levels.data}
             columns={plan.data.columns}
-            selectedSlot={selectedSlot?.slot_number ?? null}
-            onSelect={(slot) =>
-              setSelectedSlot(selectedSlot?.slot_number === slot.slot_number ? null : slot)
+            selectedKey={selectionKey(selected)}
+            onSelect={(next) =>
+              setSelected(selectionKey(selected) === selectionKey(next) ? null : next)
             }
           />
         ) : (
@@ -322,7 +324,9 @@ export default function StockScreen() {
         )}
         <Text variant="footnote" color="textTertiary" style={styles.note}>
           Touchez une case pour voir sa référence et déclarer une vente.
-          {plan.data?.notes ? ` ${plan.data.notes}` : ''}
+          {plan.data && !physicalLayoutFor(plan.data.layoutCode) && plan.data.notes
+            ? ` ${plan.data.notes}`
+            : ''}
         </Text>
       </ScrollView>
       <SaleSheet target={saleTarget} onClose={() => setSaleTarget(null)} />
@@ -332,46 +336,67 @@ export default function StockScreen() {
 
 /** Panneau de la case sélectionnée : référence, quantité, accès direct à la fiche et à la vente. */
 function SlotPanel({
-  slot,
+  selection,
   line,
+  unnumberedProductId,
   canSell,
   bottomOffset,
   onClose,
   onOpen,
+  onOpenProduct,
   onSell,
 }: {
-  slot: PlanSlot;
+  selection: MapSelection;
   line: StockLine | undefined;
+  /** Fiche de la référence sans numéro (iPhone 17 Air), si elle est identifiée dans le catalogue. */
+  unnumberedProductId: string | null;
   canSell: boolean;
   /** Espace occupé en bas par la barre d'onglets flottante. */
   bottomOffset: number;
   onClose: () => void;
   onOpen: () => void;
+  onOpenProduct: (productId: string) => void;
   onSell: () => void;
 }) {
   const { colors } = useTheme();
   const styles = useStyles();
   const status = getStockStatus(line?.quantity, line?.alertThreshold);
+  const slotNumber = selection.kind === 'slot' ? selection.slot.slot_number : null;
+  const title = selection.kind === 'slot' ? slotTitle(slotNumber) : `Case ${selection.label}`;
+  const canOpen =
+    selection.kind === 'slot' ? !!line : selection.kind === 'unnumbered' && !!unnumberedProductId;
+  const open = () => {
+    if (selection.kind === 'slot') onOpen();
+    else if (unnumberedProductId) onOpenProduct(unnumberedProductId);
+  };
   return (
     <Enter
       style={[styles.panel, { bottom: Math.max(spacing.md, bottomOffset - spacing.sm) }]}
       testID="slot-panel">
       <View style={styles.panelTop}>
         <PressableScale
-          onPress={onOpen}
-          disabled={!line}
+          onPress={open}
+          disabled={!canOpen}
           style={styles.panelInfo}
           accessibilityLabel={
-            line ? `Ouvrir la fiche ${line.code ?? ''}` : `Case ${slot.slot_number}`
+            !canOpen
+              ? title
+              : selection.kind === 'slot'
+                ? `Ouvrir la fiche ${line?.code ?? ''}`
+                : 'Ouvrir la fiche iPhone 17 Air'
           }>
           <Text variant="caption" color="textTertiary">
-            Case {slot.slot_number}
+            {title}
           </Text>
           <View style={styles.panelCode}>
             <Text variant="code" style={styles.panelCodeText}>
-              {line?.code ?? (slot.needs_review ? 'À confirmer' : 'Case vide')}
+              {selection.kind === 'slot'
+                ? (line?.code ?? 'À confirmer')
+                : selection.kind === 'unnumbered'
+                  ? 'Sans n° AI'
+                  : 'Hors catalogue'}
             </Text>
-            {line ? <ChevronRight size={18} color={colors.textTertiary} /> : null}
+            {canOpen ? <ChevronRight size={18} color={colors.textTertiary} /> : null}
           </View>
         </PressableScale>
         {line ? (
@@ -379,7 +404,7 @@ function SlotPanel({
         ) : null}
         <IconButton icon={X} variant="plain" accessibilityLabel="Fermer" onPress={onClose} />
       </View>
-      {line ? (
+      {selection.kind === 'slot' && line ? (
         canSell ? (
           <Button
             label={line.quantity > 0 ? 'Déclarer une vente' : 'Rupture : vente impossible'}
@@ -391,9 +416,11 @@ function SlotPanel({
         ) : null
       ) : (
         <Text variant="footnote" color="textSecondary">
-          {slot.needs_review
-            ? 'Le contenu de cette case doit être confirmé par SNOWOLF (référence absente du fichier fournisseur).'
-            : 'Aucune référence n’est attribuée à cette case.'}
+          {selection.kind === 'unnumbered'
+            ? 'iPhone 17 Air : présent sur le présentoir, sans numéro AI dans le catalogue fournisseur. Son stock sera suivi dès que son numéro aura été validé par SNOWOLF.'
+            : selection.kind === 'unlisted'
+              ? 'Étiquette présente sur le présentoir, sans référence dans le catalogue fournisseur actuel : à confirmer avec le fournisseur.'
+              : 'Aucune référence n’est attribuée à cette case.'}
         </Text>
       )}
     </Enter>

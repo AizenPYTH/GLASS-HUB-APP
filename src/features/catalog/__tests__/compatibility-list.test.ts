@@ -13,7 +13,7 @@ const row = (
 ): CompatibilityRow => ({
   id,
   status,
-  flag_reasons: status === 'flagged' ? ['model_in_multiple_refs'] : [],
+  flag_reasons: status === 'flagged' ? ['ambiguous_brand_label'] : [],
   review_note: null,
   device_models: {
     id: `m-${id}`,
@@ -69,6 +69,16 @@ describe('buildCompatibilitySections', () => {
         .flatMap((s) => s.data)
         .map((r) => r.id),
     ).toEqual(['3']);
+  });
+
+  it('un modèle indiqué pour plusieurs références n’est pas « à vérifier »', () => {
+    const multi = {
+      ...row('7', 'Galaxy A15', 'Samsung', 'flagged'),
+      flag_reasons: ['model_in_multiple_refs'],
+    };
+    const sections = buildCompatibilitySections([...rows, multi], { flaggedOnly: true });
+    expect(sections.flatMap((s) => s.data).map((r) => r.id)).toEqual(['3']);
+    expect(countVisible([...rows, multi])).toEqual({ total: 6, flagged: 1 });
   });
 });
 

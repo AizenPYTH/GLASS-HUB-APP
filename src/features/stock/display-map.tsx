@@ -1,4 +1,5 @@
-import { useWindowDimensions, View } from 'react-native';
+import { ChevronsLeftRight } from 'lucide-react-native';
+import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import {
   PressableScale,
@@ -13,25 +14,212 @@ import {
 } from '@/ui';
 
 import type { PlanSlot, StockLine } from './api';
+import { physicalLayoutFor, type PhysicalCell } from './physical-layout';
 import { getStockStatus, stockStatusTone } from './stock-status';
 
-/**
- * Plan visuel du présentoir : une tuile par case, colorée selon le niveau de stock
- * (vert disponible, orange faible, rouge rupture). Le nombre de colonnes vient du plan en base.
- */
-export function DisplayMap({
-  slots,
-  lines,
-  columns,
-  selectedSlot,
-  onSelect,
-}: {
+/** Élément choisi sur le plan : une case reliée à une référence, ou un emplacement particulier. */
+export type MapSelection =
+  | { kind: 'slot'; slot: PlanSlot }
+  | { kind: 'unnumbered'; label: string }
+  | { kind: 'unlisted'; label: string };
+
+export function selectionKey(selection: MapSelection | null): string | null {
+  if (!selection) return null;
+  return selection.kind === 'slot'
+    ? `slot-${selection.slot.slot_number}`
+    : `${selection.kind}-${selection.label}`;
+}
+
+type DisplayMapProps = {
+  /** Code du plan (ex. « GH76-V1 ») : choisit la disposition physique réelle si elle est connue. */
+  layoutCode: string | null;
   slots: PlanSlot[];
   lines: StockLine[];
+  /** Nombre de colonnes enregistré en base (utilisé seulement sans disposition physique). */
   columns: number;
-  selectedSlot: number | null;
-  onSelect: (slot: PlanSlot) => void;
+  selectedKey: string | null;
+  onSelect: (selection: MapSelection) => void;
+};
+
+const TILE_WIDTH = 66;
+const TILE_HEIGHT = 84;
+const GAP = 6;
+
+/**
+ * Plan visuel du présentoir, conforme au présentoir réel : 17 emplacements × 5 rangées, à faire
+ * défiler horizontalement. Chaque case est colorée selon le niveau de stock (vert disponible,
+ * orange faible, rouge rupture) et porte l'étiquette imprimée sur le présentoir.
+ */
+export function DisplayMap(props: DisplayMapProps) {
+  const physical = physicalLayoutFor(props.layoutCode);
+  return physical ? <PhysicalMap {...props} rows={physical.rows} /> : <SimpleGrid {...props} />;
+}
+
+function PhysicalMap({
+  rows,
+  slots,
+  lines,
+  selectedKey,
+  onSelect,
+}: DisplayMapProps & { rows: PhysicalCell[][] }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
+  const bySlot = new Map(slots.map((slot) => [slot.slot_number, slot]));
+  const byProduct = new Map(lines.map((line) => [line.productId, line]));
+  const columns = rows[0]?.length ?? 17;
+
+  return (
+    <View style={styles.wrap}>
+      <View style={styles.hint}>
+        <ChevronsLeftRight size={14} color={colors.textTertiary} />
+        <Text variant="footnote" color="textTertiary">
+          {`${columns} emplacements × ${rows.length} rangées · faites défiler`}
+        </Text>
+      </View>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator
+        contentContainerStyle={styles.scroll}
+        accessibilityLabel="Plan du présentoir">
+        <View style={styles.frame}>
+          {rows.map((cells, rowIndex) => (
+            <View
+              key={rowIndex}
+              style={styles.row}
+              accessibilityLabel={rowIndex === 0 ? 'Rangée 1, iPhone' : `Rangée ${rowIndex + 1}`}>
+              {cells.map((cell, columnIndex) => (
+                <Tile
+                  key={`${rowIndex}-${columnIndex}`}
+                  cell={cell}
+                  slot={cell.kind === 'slot' ? bySlot.get(cell.slotNumber) : undefined}
+                  byProduct={byProduct}
+                  iphoneRow={rowIndex === 0}
+                  selectedKey={selectedKey}
+                  onSelect={onSelect}
+                />
+              ))}
+            </View>
+          ))}
+        </View>
+      </ScrollView>
+    </View>
+  );
+}
+
+function Tile({
+  cell,
+  slot,
+  byProduct,
+  iphoneRow,
+  selectedKey,
+  onSelect,
+}: {
+  cell: PhysicalCell;
+  slot: PlanSlot | undefined;
+  byProduct: Map<string, StockLine>;
+  iphoneRow: boolean;
+  selectedKey: string | null;
+  onSelect: (selection: MapSelection) => void;
 }) {
+  const theme = useTheme();
+  const styles = useStyles();
+
+  if (cell.kind === 'empty') {
+    return (
+      <View
+        style={[styles.tile, styles.empty]}
+        accessible
+        accessibilityLabel={cell.label ? `Emplacement ${cell.label}, vide` : 'Emplacement vide'}>
+        <Text style={styles.code} numberOfLines={1}>
+          {' '}
+        </Text>
+        <Text variant="footnote" color="textTertiary">
+          vide
+        </Text>
+        <View style={[styles.strip, styles.stripMuted]}>
+          <Text style={styles.stripText} numberOfLines={3}>
+            {cell.label ?? '—'}
+          </Text>
+        </View>
+      </View>
+    );
+  }
+
+  if (cell.kind !== 'slot') {
+    const selection: MapSelection = { kind: cell.kind, label: cell.label };
+    const selected = selectedKey === selectionKey(selection);
+    return (
+      <PressableScale
+        onPress={() => {
+          selectionHaptic();
+          onSelect(selection);
+        }}
+        pressedScale={0.94}
+        accessibilityLabel={
+          cell.kind === 'unnumbered'
+            ? `${cell.label}, référence sans numéro AI, stock non suivi`
+            : `${cell.label}, sans référence au catalogue`
+        }
+        accessibilityState={{ selected }}
+        testID={`cell-${cell.label}`}
+        style={[styles.tile, styles.neutral, selected ? styles.selected : null]}>
+        <Text style={styles.code} numberOfLines={1}>
+          {cell.kind === 'unnumbered' ? 'Sans n°' : 'Hors cat.'}
+        </Text>
+        <Text variant="code" color="textTertiary" style={styles.quantity}>
+          —
+        </Text>
+        <View style={styles.strip}>
+          <Text style={styles.stripText} numberOfLines={3}>
+            {cell.label}
+          </Text>
+        </View>
+      </PressableScale>
+    );
+  }
+
+  const line = slot?.product_id ? byProduct.get(slot.product_id) : undefined;
+  const status = line ? getStockStatus(line.quantity, line.alertThreshold) : null;
+  const tone = status ? theme.tones[stockStatusTone[status]] : null;
+  const selected = selectedKey === `slot-${cell.slotNumber}`;
+  const code = line?.code ?? `AI-${String(cell.slotNumber).padStart(2, '0')}`;
+  const label = line
+    ? `${iphoneRow ? cell.label : `Case ${cell.slotNumber}`}, ${code}, quantité ${line.quantity}`
+    : `Case ${cell.label}, à confirmer`;
+
+  return (
+    <PressableScale
+      onPress={() => {
+        if (!slot) return;
+        selectionHaptic();
+        onSelect({ kind: 'slot', slot });
+      }}
+      pressedScale={0.94}
+      accessibilityLabel={label}
+      accessibilityState={{ selected }}
+      testID={`slot-${cell.slotNumber}`}
+      style={[
+        styles.tile,
+        tone ? { borderColor: tone.border, backgroundColor: tone.soft } : styles.neutral,
+        selected ? styles.selected : null,
+      ]}>
+      <Text style={styles.code} numberOfLines={1}>
+        {code}
+      </Text>
+      <Text variant="code" color={tone ? tone.foreground : 'textTertiary'} style={styles.quantity}>
+        {line ? line.quantity : '?'}
+      </Text>
+      <View style={styles.strip}>
+        <Text style={styles.stripText} numberOfLines={3}>
+          {cell.label}
+        </Text>
+      </View>
+    </PressableScale>
+  );
+}
+
+/** Grille simple (plan sans disposition physique connue) : ordre des cases, colonnes de la base. */
+function SimpleGrid({ slots, lines, columns, selectedKey, onSelect }: DisplayMapProps) {
   const theme = useTheme();
   const styles = useStyles();
   const { width } = useWindowDimensions();
@@ -43,60 +231,86 @@ export function DisplayMap({
 
   return (
     <View style={[styles.grid, { gap }]} accessibilityLabel="Plan du présentoir">
-      {slots.map((slot) => {
-        const line = slot.product_id ? byProduct.get(slot.product_id) : undefined;
-        const status = line ? getStockStatus(line.quantity, line.alertThreshold) : null;
-        const tone = status ? theme.tones[stockStatusTone[status]] : null;
-        const selected = selectedSlot === slot.slot_number;
-        const label = line
-          ? `Case ${slot.slot_number}, ${line.code ?? 'référence'}, quantité ${line.quantity}`
-          : `Case ${slot.slot_number}, ${slot.needs_review ? 'à confirmer' : 'vide'}`;
-        return (
-          <PressableScale
-            key={slot.slot_number}
-            onPress={() => {
-              selectionHaptic();
-              onSelect(slot);
-            }}
-            pressedScale={0.94}
-            accessibilityLabel={label}
-            accessibilityState={{ selected }}
-            testID={`slot-${slot.slot_number}`}
-            style={[
-              styles.tile,
-              { width: tileWidth, height: tileHeight },
-              tone ? { borderColor: tone.border, backgroundColor: tone.soft } : styles.empty,
-              selected ? styles.selected : null,
-            ]}>
-            <Text style={styles.code} numberOfLines={1}>
-              {line?.code ?? String(slot.slot_number).padStart(2, '0')}
-            </Text>
-            <Text
-              variant="code"
-              color={tone ? tone.foreground : 'textTertiary'}
-              style={styles.quantity}>
-              {line ? line.quantity : slot.needs_review ? '?' : '—'}
-            </Text>
-          </PressableScale>
-        );
-      })}
+      {slots
+        .filter((slot) => slot.product_id)
+        .map((slot) => {
+          const line = slot.product_id ? byProduct.get(slot.product_id) : undefined;
+          const status = line ? getStockStatus(line.quantity, line.alertThreshold) : null;
+          const tone = status ? theme.tones[stockStatusTone[status]] : null;
+          const selected = selectedKey === `slot-${slot.slot_number}`;
+          return (
+            <PressableScale
+              key={slot.slot_number}
+              onPress={() => {
+                selectionHaptic();
+                onSelect({ kind: 'slot', slot });
+              }}
+              pressedScale={0.94}
+              accessibilityLabel={`Case ${slot.slot_number}, ${line?.code ?? 'référence'}, quantité ${line?.quantity ?? '?'}`}
+              accessibilityState={{ selected }}
+              testID={`slot-${slot.slot_number}`}
+              style={[
+                styles.simpleTile,
+                { width: tileWidth, height: tileHeight },
+                tone ? { borderColor: tone.border, backgroundColor: tone.soft } : styles.neutral,
+                selected ? styles.selected : null,
+              ]}>
+              <Text style={styles.code} numberOfLines={1}>
+                {line?.code ?? String(slot.slot_number).padStart(2, '0')}
+              </Text>
+              <Text
+                variant="code"
+                color={tone ? tone.foreground : 'textTertiary'}
+                style={styles.quantity}>
+                {line ? line.quantity : '?'}
+              </Text>
+            </PressableScale>
+          );
+        })}
     </View>
   );
 }
 
-const useStyles = makeStyles(({ colors }) => ({
-  grid: { flexDirection: 'row', flexWrap: 'wrap' },
+const useStyles = makeStyles(({ colors, isDark }) => ({
+  wrap: { gap: spacing.sm, marginHorizontal: -screenPadding },
+  hint: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs + 2,
+    paddingHorizontal: screenPadding,
+  },
+  scroll: { paddingHorizontal: screenPadding, paddingBottom: spacing.sm },
+  frame: {
+    gap: GAP + 4,
+    padding: spacing.md,
+    borderRadius: radius.lg,
+    backgroundColor: isDark ? colors.surface : colors.surfaceRaised,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.borderStrong,
+  },
+  row: { flexDirection: 'row', gap: GAP },
   tile: {
+    width: TILE_WIDTH,
+    height: TILE_HEIGHT,
+    borderRadius: radius.md - 2,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingTop: 6,
+    overflow: 'hidden',
+  },
+  simpleTile: {
     borderRadius: radius.md,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 2,
   },
+  neutral: { borderColor: colors.borderStrong, backgroundColor: colors.surface },
   empty: {
     borderColor: colors.borderStrong,
     borderStyle: 'dashed',
-    backgroundColor: colors.surface,
+    backgroundColor: 'transparent',
   },
   selected: {
     borderColor: colors.accent,
@@ -106,10 +320,28 @@ const useStyles = makeStyles(({ colors }) => ({
   },
   code: {
     fontFamily: fontFamily.mono,
-    fontSize: 11,
-    lineHeight: 14,
+    fontSize: 10,
+    lineHeight: 13,
     color: colors.textSecondary,
-    letterSpacing: 0.3,
+    letterSpacing: 0.2,
   },
   quantity: { fontSize: 20, lineHeight: 24 },
+  /** Bandeau d'étiquette, comme la bande jaune imprimée sous les cases du présentoir. */
+  strip: {
+    alignSelf: 'stretch',
+    minHeight: 24,
+    paddingHorizontal: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: isDark ? 'rgba(245, 197, 24, 0.22)' : '#F7D84A',
+  },
+  stripMuted: { backgroundColor: isDark ? 'rgba(245, 197, 24, 0.10)' : 'rgba(247, 216, 74, 0.45)' },
+  stripText: {
+    fontFamily: fontFamily.mono,
+    fontSize: 8.5,
+    lineHeight: 10,
+    textAlign: 'center',
+    color: isDark ? '#F4E3A1' : '#3B2F00',
+  },
+  grid: { flexDirection: 'row', flexWrap: 'wrap' },
 }));

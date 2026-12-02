@@ -13,6 +13,7 @@ import {
 import type { LucideIcon } from 'lucide-react-native';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
+import { slotTitle } from '@/features/stock/physical-layout';
 import { useSession } from '@/features/auth/session-provider';
 import { DemoBanner } from '@/features/demo/demo-banner';
 import { DisplaySwitcher } from '@/features/displays/display-switcher';
@@ -279,7 +280,7 @@ export default function HomeScreen() {
                       title={line.code ?? 'Référence'}
                       subtitle={
                         line.slotNumber
-                          ? `Case ${line.slotNumber} · alerte à ${line.alertThreshold}`
+                          ? `${slotTitle(line.slotNumber)} · alerte à ${line.alertThreshold}`
                           : undefined
                       }
                       trailing={

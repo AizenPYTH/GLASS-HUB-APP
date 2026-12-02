@@ -1,11 +1,12 @@
-import { CircleCheck, TriangleAlert } from 'lucide-react-native';
+import { CircleCheck, Layers, TriangleAlert } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 
+import { slotTitle } from '@/features/stock/physical-layout';
 import { getStockStatus, stockStatusLabel, stockStatusTone } from '@/features/stock/stock-status';
 import { Badge, Card, Text, makeStyles, radius, spacing, useTheme } from '@/ui';
 
 import type { CatalogHit } from './api';
-import { describeFlagReasons } from './flag-reasons';
+import { describeCheckReasons, needsCheck } from './flag-reasons';
 
 /**
  * Résultat de recherche : modèle → référence AI, case et stock du présentoir actif.
@@ -15,15 +16,18 @@ export function CatalogHitCard({
   hit,
   onPress,
   showStock,
+  alsoFor = [],
 }: {
   hit: CatalogHit;
   onPress: () => void;
   showStock: boolean;
+  /** Autres références indiquées pour ce même modèle (normal : plusieurs cases possibles). */
+  alsoFor?: readonly string[];
 }) {
   const theme = useTheme();
   const styles = useStyles();
   const status = getStockStatus(hit.stockQuantity, hit.alertThreshold);
-  const flagged = hit.compatibilityStatus === 'flagged';
+  const flagged = needsCheck(hit.compatibilityStatus, hit.flagReasons);
   const validated = hit.compatibilityStatus === 'validated';
   const reference = hit.productCode ?? 'Sans n°';
   const stockTone = theme.tones[stockStatusTone[status]];
@@ -35,7 +39,7 @@ export function CatalogHitCard({
       onPress={onPress}
       style={flagged ? styles.flaggedCard : null}
       accessibilityLabel={`${hit.brandName ?? ''} ${hit.modelName}, référence ${reference}${
-        hit.slotNumber ? `, case ${hit.slotNumber}` : ''
+        hit.slotNumber ? `, ${slotTitle(hit.slotNumber).toLowerCase()}` : ''
       }${showStock ? `, ${stockStatusLabel(status, hit.stockQuantity)}` : ''}${
         flagged ? ', compatibilité à vérifier avant la pose' : ''
       }`}>
@@ -72,7 +76,7 @@ export function CatalogHitCard({
             {reference}
           </Text>
           <Text variant="footnote" color="textSecondary">
-            {hit.slotNumber ? `Case ${hit.slotNumber}` : 'Case à confirmer'}
+            {slotTitle(hit.slotNumber)}
           </Text>
           {showStock ? (
             <Text variant="subhead" color={stockTone.foreground} style={styles.stock}>
@@ -93,9 +97,17 @@ export function CatalogHitCard({
               Compatibilité à vérifier avant la pose
             </Text>
             <Text variant="footnote" color="textSecondary" numberOfLines={3}>
-              {describeFlagReasons(hit.flagReasons).join(' ')}
+              {describeCheckReasons(hit.flagReasons).join(' ')}
             </Text>
           </View>
+        </View>
+      ) : null}
+      {alsoFor.length > 0 ? (
+        <View style={styles.validated}>
+          <Layers size={14} color={theme.colors.accentText} />
+          <Text variant="footnote" color="textSecondary">
+            {`Aussi indiqué pour ${alsoFor.join(', ')}`}
+          </Text>
         </View>
       ) : null}
       {validated ? (

@@ -1,3 +1,4 @@
+import { needsCheck } from './flag-reasons';
 import { compactSearchKey } from './search-key';
 
 export type CompatibilityRow = {
@@ -32,7 +33,7 @@ export function buildCompatibilitySections(
   const groups = new Map<string, CompatibilityRow[]>();
   for (const row of rows) {
     if (row.status === 'rejected') continue;
-    if (options.flaggedOnly && row.status !== 'flagged') continue;
+    if (options.flaggedOnly && !needsCheck(row.status, row.flag_reasons)) continue;
     if (tokens.length > 0) {
       const haystack = compactSearchKey(
         `${row.device_models?.brands?.name ?? ''} ${row.device_models?.display_name ?? ''} ${row.device_models?.supplier_name ?? ''}`,
@@ -62,6 +63,6 @@ export function countVisible(rows: readonly CompatibilityRow[]) {
   const visible = rows.filter((row) => row.status !== 'rejected');
   return {
     total: visible.length,
-    flagged: visible.filter((row) => row.status === 'flagged').length,
+    flagged: visible.filter((row) => needsCheck(row.status, row.flag_reasons)).length,
   };
 }

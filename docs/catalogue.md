@@ -37,11 +37,21 @@ un nouveau fichier met à jour le catalogue sans écraser les décisions de vali
 
 | Élément | Règle | Pourquoi c’est sûr |
 |---|---|---|
-| Case du présentoir | case n ↔ AI-n | Le présentoir est numéroté par référence AI |
+| Case du présentoir | case n ↔ AI-n | Le présentoir est numéroté par référence AI (rangée iPhone : AI-01 à AI-15, sans numéro imprimé) |
 | Marque harmonisée | dictionnaire `scripts/catalog/lib/brands.ts` | Libellé d’origine conservé ; libellés ambigus marqués « à vérifier » |
 | Variante régionale | mentions 国际版, 国内版, 印度版… → International, Chine, Inde… | Nom d’origine affiché, variante en plus |
 | Alias de recherche | SAM → Samsung Galaxy, 红米 → Redmi… | Servent uniquement à la recherche |
 | Même modèle écrit différemment | comparaison sans espaces ni ponctuation | Regroupement signalé (« écrit de plusieurs façons ») |
+| Modèle indiqué pour plusieurs références | **information**, pas « à vérifier » | Un même modèle peut convenir à plusieurs cases (ADR 0013) |
+
+## Plan physique du présentoir (GH76-V1)
+
+Relevé sur photo du présentoir réel (détail : [ADR 0013](decisions/0013-plan-physique-du-presentoir.md)) :
+17 emplacements × 5 rangées. Rangée du haut : les iPhone (AI-01 à AI-15, étiquetés par modèle), puis
+« 17AIR » (référence sans numéro AI) et « 18DUO » (sans référence). Rangées suivantes : Ai16 à Ai76 ;
+les numéros 41, 47 et 48 n’existent pas sur le présentoir. Rangée du bas : Ai77 à Ai82 et 4 autres
+emplacements, vides. La disposition est décrite dans l’application
+(`src/features/stock/physical-layout.ts`) ; la base garde les 76 cases et la règle case n ↔ AI-n.
 
 ## Résultat de l’analyse du fichier fournisseur
 

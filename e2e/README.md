@@ -53,7 +53,7 @@ Chaque script affiche `OK` / `ÉCHEC` par étape et se termine en erreur si une 
 | `security-probes.cjs` | 45 tentatives interdites (anonyme, employé, responsable, autre boutique, fonctions SNOWOLF) |
 | `shop-flows.cjs` | Accueil, recherche, vente depuis le plan, mouvement, seuils, commande, traitement SNOWOLF, réception partielle, droits employé, cohérence du registre |
 | `team-admin-flows.cjs` | Équipe, mot de passe, prix, revue « à vérifier », présentoir (QR, stock initial), suppression d'un compte temporaire en deux étapes (anonymisation, puis suppression effective : l'appareil du compte est déconnecté immédiatement) |
-| `demo-scan.cjs` | Présentoir de démonstration GH-001 : QR visible, ouverture par le lien du QR, stock simulé, vente, rupture, fiche et modèles compatibles, recherche, commandes masquées, sortie ; QR inconnu ; **aucune écriture réseau et base inchangée** |
+| `demo-scan.cjs` | Présentoir de démonstration GH-001 : ouverture par le lien du QR (fourni dans `docs/demo`), stock simulé, vente, rupture, fiche et modèles compatibles, recherche, commandes masquées, sortie ; QR inconnu ; **aucune écriture réseau et base inchangée** |
 | `navigation.cjs` | Chaque écran atteint **uniquement par des clics** pour les trois profils ; « Se déconnecter » ne ferme que l'appareil courant ; « Déconnecter tous mes appareils » fait refuser immédiatement les autres sessions par le serveur |
 
 Les modèles recherchés par ces scripts sont lus dans la base locale : aucun nom du catalogue
