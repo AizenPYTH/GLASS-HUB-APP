@@ -12,7 +12,12 @@ export { IconButton } from './components/icon-button';
 export { ListGroup, ListRow } from './components/list-row';
 export { Logo, LogoMark } from './components/logo';
 export { NavBar } from './components/nav-bar';
-export { lightHaptic, PressableScale, selectionHaptic } from './components/pressable-scale';
+export {
+  lightHaptic,
+  PressableScale,
+  selectionHaptic,
+  successHaptic,
+} from './components/pressable-scale';
 export { QrCode } from './components/qr-code';
 export { FloatingBarInsetProvider, Screen, useFloatingBarInset } from './components/screen';
 export { SearchField } from './components/search-field';

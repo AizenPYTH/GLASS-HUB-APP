@@ -31,6 +31,11 @@ export function lightHaptic() {
 }
 
 /** Retour haptique de sélection (onglet, case du présentoir). */
+/** Vibration de réussite (vente enregistrée…). */
+export function successHaptic() {
+  if (Platform.OS !== 'web') void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+}
+
 export function selectionHaptic() {
   if (Platform.OS !== 'web') void Haptics.selectionAsync();
 }

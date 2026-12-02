@@ -7,6 +7,7 @@ import {
   Smartphone,
   TriangleAlert,
   Euro,
+  Plus,
 } from 'lucide-react-native';
 import { useState } from 'react';
 import { SectionList, StyleSheet, View } from 'react-native';
@@ -14,6 +15,7 @@ import { SectionList, StyleSheet, View } from 'react-native';
 import { displayCode, slotTitle } from '@/features/stock/physical-layout';
 import { useSession } from '@/features/auth/session-provider';
 import { PriceSheet } from '@/features/catalog/price-sheet';
+import { useQuickSale } from '@/features/stock/quick-sale';
 import { useProduct, useShopPrice } from '@/features/catalog/api';
 import {
   buildCompatibilitySections,
@@ -32,6 +34,7 @@ import { formatDate, formatPrice } from '@/lib/format';
 import {
   Badge,
   Button,
+  IconButton,
   Enter,
   Card,
   DataRow,
@@ -66,6 +69,7 @@ export default function ProductScreen() {
   const [movementTarget, setMovementTarget] = useState<MovementTarget | null>(null);
   const [thresholdTarget, setThresholdTarget] = useState<ThresholdTarget | null>(null);
   const [priceOpen, setPriceOpen] = useState(false);
+  const quickSale = useQuickSale();
   const shopPrice = useShopPrice(shop?.shop_id, productId);
 
   const data = product.data;
@@ -160,23 +164,39 @@ export default function ProductScreen() {
           ) : null}
           {line && can('sale.declare') ? (
             <>
-              <Button
-                label="Vendu"
-                icon={PackageCheck}
-                onPress={() =>
-                  setSaleTarget({
-                    displayId: display.id,
-                    displayCode: display.code,
-                    productId: line.productId,
-                    productCode: code,
-                    slotNumber: slot,
-                    available: line.quantity,
-                  })
-                }
-                disabled={line.quantity <= 0}
-                accessibilityHint="Retire une ou plusieurs protections du stock après confirmation"
-                testID="product-sale"
-              />
+              <View style={styles.saleRow}>
+                <Button
+                  label="Vendu"
+                  icon={PackageCheck}
+                  onPress={() =>
+                    void quickSale.sell({
+                      displayId: display.id,
+                      productId: line.productId,
+                      label: code,
+                    })
+                  }
+                  loading={quickSale.pending}
+                  disabled={line.quantity <= 0}
+                  style={styles.flex}
+                  testID="product-sale"
+                />
+                <IconButton
+                  icon={Plus}
+                  accessibilityLabel="Vendre plusieurs vitres"
+                  disabled={line.quantity <= 1}
+                  onPress={() =>
+                    setSaleTarget({
+                      displayId: display.id,
+                      displayCode: display.code,
+                      productId: line.productId,
+                      productCode: code,
+                      slotNumber: slot,
+                      available: line.quantity,
+                    })
+                  }
+                  testID="product-sale-many"
+                />
+              </View>
               {line.quantity <= 0 ? (
                 <Text variant="footnote" color="danger" align="center">
                   Case vide : commandez ou ajoutez du stock.
@@ -457,6 +477,7 @@ function CompatibilityItem({
 
 const useStyles = makeStyles(({ colors, shadows, isDark }) => ({
   flex: { flex: 1 },
+  saleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   loading: { gap: spacing.lg, marginTop: spacing.lg },
   list: { paddingHorizontal: screenPadding, paddingBottom: spacing.huge },
   header: { gap: spacing.lg, marginBottom: spacing.sm },

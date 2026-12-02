@@ -45,7 +45,7 @@ const toast = async (page, text) => page.getByTestId('toast').filter({ hasText: 
   const { ctx, page } = await session(browser, 'proprietaire@glasshub.test');
   try {
     await page.getByText('Activité récente').waitFor({ timeout: 30000 });
-    await page.getByText('Ventes', { exact: true }).first().waitFor();
+    await page.getByText('Ventes · 7 derniers jours').first().waitFor();
     await shot(page, '01-accueil');
     log('Accueil : résumé des ventes, à recommander, activité récente', true);
 
@@ -66,7 +66,7 @@ const toast = async (page, text) => page.getByTestId('toast').filter({ hasText: 
     await page.getByRole('tab', { name: /Présentoir/ }).click();
     await page.getByTestId('slot-16').click();
     await page.getByTestId('slot-panel').waitFor();
-    await page.getByTestId('slot-sale').click();
+    await page.getByTestId('slot-sale-many').click();
     await page.getByRole('button', { name: 'Augmenter Quantité vendue' }).click();
     await shot(page, '05-vente-2-unites');
     await page.getByTestId('sale-confirm').click();

@@ -100,12 +100,17 @@ async function searchAndOpen(page, query, caseLabel) {
     const others = await page.locator('[data-testid^="slot-"][aria-selected="true"]:visible, [data-testid^="cell-"][aria-selected="true"]:visible').count();
     await shot(page, 'presentoir-case-mise-en-evidence');
     log('Le résultat ouvre le présentoir : case Ai16 seule mise en évidence, emplacement exact', label === 'Ai16' && where.startsWith('Rangée 2 · 1re case') && selected === 'true' && others === 1, `${label} · ${where} · sélection=${selected} · cases en évidence=${others} · instances=${await page.locator('[data-testid="slot-16"]').count()}`);
-    await vis(page, 'slot-sale').click();
-    await vis(page, 'sale-confirm').click();
-    await page.getByTestId('toast').filter({ hasText: 'Vente enregistrée' }).waitFor({ timeout: 15000 });
+    await vis(page, 'slot-sale').click(); // un seul geste, sans fenêtre de confirmation
+    await page.getByTestId('toast').filter({ hasText: 'Vendu · Ai16' }).waitFor({ timeout: 15000 });
     await page.waitForTimeout(800);
     const after16 = qty('AI-16');
-    log('« Vendu » : vente confirmée à l’écran et enregistrée', after16 === before16 - 1, `AI-16 ${before16} → ${after16}`);
+    log('« Vendu » en un geste : vente enregistrée, message « Vendu · Ai16 »', after16 === before16 - 1, `AI-16 ${before16} → ${after16}`);
+    await vis(page, 'toast-action').click();
+    await page.getByTestId('toast').filter({ hasText: 'Vente annulée' }).waitFor({ timeout: 15000 });
+    await page.waitForTimeout(800);
+    const undone = qty('AI-16');
+    const traced = sql(`select count(*) from stock_movements m join products p on p.id = m.product_id where p.code = 'AI-16' and m.movement_type = 'manual_in' and m.reason = 'Vente annulée'`);
+    log('« Annuler » : vitre remise en stock, annulation tracée', undone === before16 && Number(traced) >= 1, `AI-16 ${after16} → ${undone}`);
   } catch (e) {
     log('Recherche → présentoir → Vendu', false, String(e).split('\n')[0]);
     await shot(page, 'echec-parcours');

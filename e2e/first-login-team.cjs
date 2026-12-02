@@ -182,8 +182,7 @@ async function firstLogin(page, login, code, password, email) {
     await vis(a, 'slot-16').waitFor({ timeout: 20000 });
     await a.waitForTimeout(1500); // abonnement temps réel établi
     await vis(b, 'slot-16').click();
-    await vis(b, 'slot-sale').click();
-    await vis(b, 'sale-confirm').click();
+    await vis(b, 'slot-sale').click(); // « Vendu » en un geste
     const start = Date.now();
     await a.waitForFunction(
       () => document.querySelector('[data-testid="qty-16"]')?.textContent === '2',
@@ -204,10 +203,9 @@ async function firstLogin(page, login, code, password, email) {
     await b.waitForTimeout(300);
     for (const page of [a, b]) {
       await vis(page, 'slot-17').click();
-      await vis(page, 'slot-sale').click();
-      await vis(page, 'sale-confirm').waitFor();
+      await vis(page, 'slot-sale').waitFor();
     }
-    await Promise.all([vis(a, 'sale-confirm').click(), vis(b, 'sale-confirm').click()]);
+    await Promise.all([vis(a, 'slot-sale').click(), vis(b, 'slot-sale').click()]);
     await a.waitForTimeout(2500);
     const qty = sql(`select quantity from public.stock_levels where display_id = '${displayId}' and product_id = '${product(17)}'`);
     const sales = sql(`select count(*) from public.stock_movements where display_id = '${displayId}' and product_id = '${product(17)}' and movement_type = 'sale'`);

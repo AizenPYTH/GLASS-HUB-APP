@@ -59,7 +59,20 @@ export function cellIdentity(
  * Nom de modèle lisible (affichage seulement ; la recherche utilise les noms d'origine) :
  * « IP 15 PRO MAX » → « iPhone 15 Pro Max », « SAM A54 5G » reste reconnaissable.
  */
+/** Abréviations du fournisseur en tête de nom → nom commercial (affichage seulement). */
+const MODEL_PREFIXES: Record<string, [RegExp, string]> = {
+  Apple: [/^(?:IP|IPHONE)?\s*/i, 'iPhone '],
+  Samsung: [/^(?:SAM|SAMSUNG)?\s*(?:GALAXY\s*)?/i, 'Galaxy '],
+  Redmi: [/^(?:RM|REDMI|红米)?\s*/i, 'Redmi '],
+  Xiaomi: [/^(?:XIAOMI|MI|小米)?\s*/i, 'Xiaomi '],
+  OPPO: [/^(?:OPPO|OP(?=\s))?\s*/i, 'OPPO '],
+  vivo: [/^(?:VIVO)?\s*/i, 'vivo '],
+  Huawei: [/^(?:HUAWEI)?\s*/i, 'Huawei '],
+  Honor: [/^(?:HONOR|荣耀)?\s*/i, 'Honor '],
+};
+
 export function prettyModelName(name: string, brand?: string | null): string {
   const tidied = tidy(name.trim());
-  return brand === 'Apple' ? tidied.replace(/^(?:IP|IPHONE)\s*/i, 'iPhone ') : tidied;
+  const rule = brand ? MODEL_PREFIXES[brand] : undefined;
+  return rule ? tidied.replace(rule[0], rule[1]).trim() : tidied;
 }

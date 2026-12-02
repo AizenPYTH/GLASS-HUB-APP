@@ -35,8 +35,16 @@ export function PriceSheet({
       return;
     }
     try {
-      await setPrice.mutateAsync({ shopId: target.shopId, productId: target.productId, priceCents: cents });
-      toast({ tone: 'success', title: 'Prix enregistré', message: `${target.label} · ${formatPrice(cents)}` });
+      await setPrice.mutateAsync({
+        shopId: target.shopId,
+        productId: target.productId,
+        priceCents: cents,
+      });
+      toast({
+        tone: 'success',
+        title: 'Prix enregistré',
+        message: `${target.label} · ${formatPrice(cents)}`,
+      });
       onClose();
     } catch (e) {
       setError(toUserMessage(e));

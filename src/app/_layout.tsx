@@ -9,6 +9,7 @@ import {
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { SessionRevokedWatcher } from '@/features/auth/session-revoked-watcher';
 import { SessionProvider, useSession } from '@/features/auth/session-provider';
@@ -44,9 +45,11 @@ export default function RootLayout() {
   if (!ready) return null;
 
   return (
-    <ThemeProvider>
-      <ThemedRoot />
-    </ThemeProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <ThemeProvider>
+        <ThemedRoot />
+      </ThemeProvider>
+    </GestureHandlerRootView>
   );
 }
 

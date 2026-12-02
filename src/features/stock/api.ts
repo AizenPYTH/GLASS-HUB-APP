@@ -253,3 +253,26 @@ export const movementLabels: Record<string, string> = {
   adjustment: 'Ajustement',
   order_receipt: 'Réception',
 };
+
+/** Ventes et ventes annulées des 7 derniers jours (résumées par `summarizeSales`). */
+export function useRecentSales(displayId: string | null | undefined) {
+  return useQuery({
+    queryKey: ['stock-movements', displayId, 'sales-7d'],
+    enabled: !!displayId,
+    queryFn: async () => {
+      const since = new Date();
+      since.setHours(0, 0, 0, 0);
+      since.setDate(since.getDate() - 6);
+      const { data, error } = await supabase
+        .from('stock_movements')
+        .select('movement_type, quantity_delta, reason, performed_at, product_id')
+        .eq('display_id', displayId!)
+        .in('movement_type', ['sale', 'manual_in'])
+        .gte('performed_at', since.toISOString())
+        .order('performed_at', { ascending: false })
+        .limit(5000);
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+}

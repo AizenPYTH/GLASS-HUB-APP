@@ -23,6 +23,8 @@ export type ToastInput = {
   message?: string;
   /** Durée d'affichage en millisecondes. */
   duration?: number;
+  /** Action rapide (ex. « Annuler » une vente) ; le message se ferme après l'action. */
+  action?: { label: string; onPress: () => void };
 };
 
 type ToastState = ToastInput & { id: number };
@@ -96,7 +98,7 @@ function ToastHost({ toast, onDismiss }: { toast: ToastState | null; onDismiss: 
         key={toast.id}
         entering={FadeInUp.duration(motion.normal)}
         exiting={FadeOutUp.duration(motion.fast)}
-        style={[styles.toast, { borderColor: tone.border }]}>
+        style={[styles.toast, styles.toastRow, { borderColor: tone.border }]}>
         <Pressable
           onPress={onDismiss}
           accessibilityRole="alert"
@@ -118,12 +120,36 @@ function ToastHost({ toast, onDismiss }: { toast: ToastState | null; onDismiss: 
             ) : null}
           </View>
         </Pressable>
+        {toast.action ? (
+          <Pressable
+            onPress={() => {
+              toast.action?.onPress();
+              onDismiss();
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={toast.action.label}
+            hitSlop={8}
+            style={styles.action}
+            testID="toast-action">
+            <Text variant="subhead" color="accentText">
+              {toast.action.label}
+            </Text>
+          </Pressable>
+        ) : null}
       </Animated.View>
     </View>
   );
 }
 
 const useStyles = makeStyles(({ colors, shadows, isDark }) => ({
+  toastRow: { flexDirection: 'row', alignItems: 'center' },
+  action: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    marginRight: spacing.xs,
+    borderRadius: radius.pill,
+    backgroundColor: colors.accentSurface,
+  },
   host: {
     position: 'absolute',
     left: spacing.lg,
@@ -139,7 +165,7 @@ const useStyles = makeStyles(({ colors, shadows, isDark }) => ({
     backgroundColor: isDark ? colors.surfaceRaised : colors.surface,
     ...shadows.floating,
   },
-  content: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md },
+  content: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md },
   icon: {
     width: 36,
     height: 36,

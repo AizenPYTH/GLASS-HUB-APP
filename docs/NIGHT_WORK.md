@@ -276,6 +276,19 @@ activation 8/8, boutique 13/13, équipe/SNOWOLF **15/15**, par clics **21/21**, 
   (invitation, nouveau code, désactivation, création de boutique) → une seule feuille par action.
 - Tests : `e2e/search-to-sale.cjs` 7/7 (trois exécutions de suite), toutes les suites relancées.
 
+## Finitions visuelles et vente en un geste
+
+- « Vendu » en un geste (vibration + message « Vendu · case » avec « Annuler » 6 s) ; le bouton
+  « + » ouvre la vente de plusieurs vitres. L'annulation est une remise en stock tracée au motif
+  « Vente annulée », déduite des ventes (réservée aux comptes autorisés à corriger le stock).
+- Présentoir comme le meuble : cadre sombre, cases pleines (chiffres blancs), bande jaune sous
+  chaque rangée ; écarter / pincer deux doigts pour zoomer.
+- Accueil : ventes et chiffre d'affaires du jour (prix de la boutique), ventes des 7 derniers
+  jours (graphique), 3 cases les plus vendues, « Tout ajouter à la commande ».
+- Recherche : clavier ouvert d'office, recherches récentes, partie trouvée en gras, pastille de
+  couleur par marque, noms commerciaux (« Galaxy A51 », « iPhone 15 Pro »).
+- Tests : `search-to-sale.cjs` 8/8 (vente en un geste + annulation), toutes les suites vertes.
+
 ## Problèmes restants (connus, non masqués)
 
 1. **Aucun e-mail n'est envoyé** (invitations, activation, mot de passe oublié) : SMTP + fonction Edge

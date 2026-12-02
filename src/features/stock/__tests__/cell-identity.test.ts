@@ -28,7 +28,10 @@ describe('nom de modèle lisible (affichage seulement)', () => {
   it('écrit les iPhone en toutes lettres et adoucit les majuscules', () => {
     expect(prettyModelName('IP 15 PRO MAX', 'Apple')).toBe('iPhone 15 Pro Max');
     expect(prettyModelName('IP 15', 'Apple')).toBe('iPhone 15');
-    expect(prettyModelName('ZX NOTE 99 PRO 5G', 'Redmi')).toBe('ZX Note 99 Pro 5G');
-    expect(prettyModelName('IP 15', 'Samsung')).toBe('IP 15');
+    expect(prettyModelName('ZX NOTE 99 PRO 5G', 'Redmi')).toBe('Redmi ZX Note 99 Pro 5G');
+    expect(prettyModelName('Z99', 'Samsung')).toBe('Galaxy Z99');
+    expect(prettyModelName('SAM Z99', 'Samsung')).toBe('Galaxy Z99');
+    expect(prettyModelName('RM NOTE 99', 'Redmi')).toBe('Redmi Note 99');
+    expect(prettyModelName('IP 15', null)).toBe('IP 15');
   });
 });

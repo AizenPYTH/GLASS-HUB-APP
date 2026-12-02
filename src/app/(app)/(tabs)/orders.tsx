@@ -17,6 +17,7 @@ import { orderStatusTone } from '@/features/orders/status-tone';
 import { cartTotals } from '@/features/orders/totals';
 import { useStockLevels, type StockLine } from '@/features/stock/api';
 import { getStockStatus, stockStatusLabel, stockStatusTone } from '@/features/stock/stock-status';
+import { suggestedQuantity } from '@/features/orders/suggest';
 import { toUserMessage } from '@/lib/errors';
 import { formatPrice, formatRelative, plural } from '@/lib/format';
 import {
@@ -48,11 +49,6 @@ import {
 } from '@/ui';
 
 /** Quantité suggérée : remonter à la quantité cible, sinon au double du seuil d'alerte (minimum 1). */
-function suggestedQuantity(line: StockLine) {
-  const goal = line.targetQuantity ?? Math.max(line.alertThreshold * 2, line.alertThreshold + 1);
-  return Math.max(goal - line.quantity, 1);
-}
-
 export default function OrdersScreen() {
   const { colors } = useTheme();
   const styles = useStyles();

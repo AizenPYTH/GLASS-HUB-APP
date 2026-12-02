@@ -1,6 +1,13 @@
 import { Search, X } from 'lucide-react-native';
 import { useState } from 'react';
-import { Platform, TextInput, View, type TextInputProps } from 'react-native';
+import type { Ref } from 'react';
+import {
+  Platform,
+  TextInput,
+  View,
+  type TextInputInstance,
+  type TextInputProps,
+} from 'react-native';
 
 import { makeStyles, useTheme } from '../theme/theme';
 import { fontFamily, radius, spacing } from '../theme/tokens';
@@ -13,6 +20,7 @@ export type SearchFieldProps = Omit<TextInputProps, 'style' | 'value' | 'onChang
   accessibilityLabel: string;
   /** Champ principal (recherche du modèle) : plus haut et plus contrasté. */
   prominent?: boolean;
+  ref?: Ref<TextInputInstance>;
 };
 
 /**
@@ -26,6 +34,7 @@ export function SearchField({
   prominent = false,
   onFocus,
   onBlur,
+  ref,
   ...inputProps
 }: SearchFieldProps) {
   const theme = useTheme();
@@ -41,6 +50,7 @@ export function SearchField({
         strokeWidth={2.2}
       />
       <TextInput
+        ref={ref}
         value={value}
         onChangeText={onChangeText}
         placeholderTextColor={theme.colors.textTertiary}

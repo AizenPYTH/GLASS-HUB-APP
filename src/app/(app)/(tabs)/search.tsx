@@ -1,10 +1,12 @@
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { SearchX, Smartphone } from 'lucide-react-native';
-import { useState } from 'react';
-import { FlatList, ScrollView, StyleSheet, View } from 'react-native';
+import { useCallback, useRef, useState } from 'react';
+import { FlatList, ScrollView, StyleSheet, View, type TextInputInstance } from 'react-native';
 
 import { useSession } from '@/features/auth/session-provider';
 import { useBrands, useCatalogSearch, useShopPrices } from '@/features/catalog/api';
+import { brandColor } from '@/features/catalog/brand-colors';
+import { useRecentSearches } from '@/features/catalog/recent-searches';
 import { CatalogHitCard } from '@/features/catalog/catalog-hit-card';
 import { needsCheck } from '@/features/catalog/flag-reasons';
 import { PriceSheet } from '@/features/catalog/price-sheet';
@@ -43,6 +45,16 @@ export default function SearchScreen() {
   } | null>(null);
   const barInset = useFloatingBarInset();
   const [query, setQuery] = useState('');
+  const inputRef = useRef<TextInputInstance>(null);
+  const recentSearches = useRecentSearches();
+  // En arrivant sur Recherche, le clavier s'ouvre (sauf si des résultats sont déjà affichés).
+  useFocusEffect(
+    useCallback(() => {
+      if (query.trim()) return undefined;
+      const timer = setTimeout(() => inputRef.current?.focus(), 300);
+      return () => clearTimeout(timer);
+    }, [query]),
+  );
   const [brandId, setBrandId] = useState<string | null>(null);
   const debouncedQuery = useDebouncedValue(query);
   const brands = useBrands();
@@ -66,6 +78,7 @@ export default function SearchScreen() {
     <View style={styles.header}>
       <ScreenHeader title="Recherche" subtitle="Touchez un résultat pour voir sa case." />
       <SearchField
+        ref={inputRef}
         value={query}
         onChangeText={setQuery}
         prominent
@@ -85,6 +98,7 @@ export default function SearchScreen() {
           <Chip
             key={brand.id}
             label={brand.name}
+            dotColor={brandColor(brand.name)}
             selected={brandId === brand.id}
             onPress={() => setBrandId(brandId === brand.id ? null : brand.id)}
           />
@@ -125,6 +139,7 @@ export default function SearchScreen() {
                 (code) => code !== item.productCode,
               )}
               showStock={!!display}
+              highlight={debouncedQuery}
               priceCents={prices.data?.get(item.productId) ?? null}
               onEditPrice={
                 canEditPrice
@@ -137,6 +152,7 @@ export default function SearchScreen() {
                   : undefined
               }
               onPress={() => {
+                recentSearches.remember(debouncedQuery);
                 // Parcours principal : la case est montrée sur le présentoir, prête pour « Vendu ».
                 const focus = item.slotNumber
                   ? String(item.slotNumber)
@@ -179,13 +195,18 @@ export default function SearchScreen() {
                 message="Saisissez au moins 2 caractères du modèle ou choisissez une marque. Les noms d’origine du fichier fournisseur (y compris chinois) sont reconnus."
               />
               <Text variant="caption" color="textTertiary" style={styles.examplesTitle}>
-                Exemples
+                {recentSearches.recent.length > 0 ? 'Recherches récentes' : 'Exemples'}
               </Text>
               <View style={styles.examples}>
-                {EXAMPLES.map((example) => (
-                  <Chip key={example} label={example} onPress={() => setQuery(example)} />
-                ))}
+                {(recentSearches.recent.length > 0 ? recentSearches.recent : EXAMPLES).map(
+                  (example) => (
+                    <Chip key={example} label={example} onPress={() => setQuery(example)} />
+                  ),
+                )}
               </View>
+              {recentSearches.recent.length > 0 ? (
+                <Chip label="Effacer l’historique" onPress={recentSearches.clear} />
+              ) : null}
             </View>
           ) : search.error ? (
             <ErrorState

@@ -8,7 +8,20 @@ import { formatPrice } from '@/lib/format';
 import { PressableScale, Text, fontFamily, makeStyles, radius, spacing, useTheme } from '@/ui';
 
 import type { CatalogHit } from './api';
+import { brandColor } from './brand-colors';
 import { needsCheck } from './flag-reasons';
+
+/** Découpe le nom pour mettre en gras la partie recherchée (insensible à la casse). */
+export function highlightParts(text: string, query: string) {
+  const needle = query.trim().toLowerCase();
+  const index = needle.length >= 2 ? text.toLowerCase().indexOf(needle) : -1;
+  if (index < 0) return [{ text, match: false }];
+  return [
+    { text: text.slice(0, index), match: false },
+    { text: text.slice(index, index + needle.length), match: true },
+    { text: text.slice(index + needle.length), match: false },
+  ].filter((part) => part.text.length > 0);
+}
 
 /** Hauteur fixe : toutes les cartes ont la même taille, quel que soit le nombre de modèles. */
 const CARD_HEIGHT = 112;
@@ -25,6 +38,7 @@ export function CatalogHitCard({
   alsoFor = [],
   priceCents,
   onEditPrice,
+  highlight = '',
 }: {
   hit: CatalogHit;
   onPress: () => void;
@@ -35,6 +49,8 @@ export function CatalogHitCard({
   priceCents: number | null;
   /** Présent seulement pour le propriétaire : ajouter ou modifier le prix. */
   onEditPrice?: () => void;
+  /** Texte recherché : la partie correspondante du nom est mise en gras. */
+  highlight?: string;
 }) {
   const theme = useTheme();
   const styles = useStyles();
@@ -101,11 +117,24 @@ export function CatalogHitCard({
         testID={`hit-${caseLabel}`}
         style={styles.main}>
         <View style={styles.texts}>
-          <Text variant="caption" color="textTertiary" numberOfLines={1}>
-            {hit.brandName ?? 'Marque ?'}
-          </Text>
+          <View style={styles.brandRow}>
+            {brandColor(hit.brandName) ? (
+              <View style={[styles.brandDot, { backgroundColor: brandColor(hit.brandName)! }]} />
+            ) : null}
+            <Text variant="caption" color="textTertiary" numberOfLines={1}>
+              {hit.brandName ?? 'Marque ?'}
+            </Text>
+          </View>
           <Text variant="title3" numberOfLines={1}>
-            {model}
+            {highlightParts(model, highlight).map((part, index) =>
+              part.match ? (
+                <Text key={index} variant="title3" style={styles.match}>
+                  {part.text}
+                </Text>
+              ) : (
+                part.text
+              ),
+            )}
           </Text>
           <Text variant="footnote" color="textSecondary" numberOfLines={1}>
             {where}
@@ -173,6 +202,15 @@ const useStyles = makeStyles(({ colors, shadows, isDark }) => ({
     width: CASE_WIDTH,
   },
   infoRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  match: { fontFamily: fontFamily.bold, color: colors.accentText },
+  brandDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    borderWidth: isDark ? 1 : 0,
+    borderColor: 'rgba(255, 255, 255, 0.35)',
+  },
   flex: { flex: 1 },
   case: {
     width: CASE_WIDTH,

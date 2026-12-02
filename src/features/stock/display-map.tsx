@@ -1,11 +1,7 @@
-import { useEffect, useRef, type ComponentProps } from 'react';
-import {
-  ScrollView,
-  StyleSheet,
-  useWindowDimensions,
-  View,
-  type ScrollViewInstance,
-} from 'react-native';
+import { useEffect, useRef } from 'react';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { scheduleOnRN } from 'react-native-worklets';
+import { ScrollView, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
 
 import {
   PressableScale,
@@ -50,9 +46,35 @@ type DisplayMapProps = {
   selectedKey: string | null;
   onSelect: (selection: MapSelection) => void;
   zoom?: MapZoom;
+  /** Pincement à deux doigts : un cran de zoom en plus ou en moins. */
+  onZoomStep?: (direction: 1 | -1) => void;
 };
 
 const GAP = 3;
+/**
+ * Couleurs du plan, comme le meuble : cadre sombre, cases pleines (chiffres blancs, contraste ≥ 4,5),
+ * bande jaune des étiquettes. Identiques en thème clair et sombre.
+ */
+const PLAN = {
+  frame: '#16181D',
+  frameBorder: '#2A2E37',
+  rowLabel: '#9AA0AB',
+  ok: '#077A55',
+  low: '#975800',
+  out: '#C42638',
+  neutral: '#2C3039',
+  emptyBorder: '#3A3F4A',
+  strip: '#F7D84A',
+  stripText: '#3B2F00',
+} as const;
+const fillFor = (status: ReturnType<typeof getStockStatus> | null) =>
+  status === 'ok'
+    ? PLAN.ok
+    : status === 'low'
+      ? PLAN.low
+      : status === 'out'
+        ? PLAN.out
+        : PLAN.neutral;
 const FRAME_PADDING = 8;
 const ROW_LABEL = 14;
 
@@ -87,6 +109,7 @@ function PhysicalMap({
   selectedKey,
   onSelect,
   zoom = 'fit',
+  onZoomStep,
 }: DisplayMapProps & { rows: PhysicalCell[][] }) {
   const styles = useStyles();
   const { width: windowWidth } = useWindowDimensions();
@@ -123,43 +146,55 @@ function PhysicalMap({
   const frame = (
     <View style={styles.frame} accessibilityLabel="Plan du présentoir">
       {rows.map((cells, rowIndex) => (
-        <View
-          key={rowIndex}
-          style={styles.row}
-          accessibilityLabel={rowIndex === 0 ? 'Rangée du haut, iPhone' : `Rangée ${rowIndex + 1}`}>
-          <Text style={[styles.rowLabel, { lineHeight: size.height }]}>{rowIndex + 1}</Text>
-          {cells.map((cell, columnIndex) => (
-            <Tile
-              key={`${rowIndex}-${columnIndex}`}
-              cell={cell}
-              slot={cell.kind === 'slot' ? bySlot.get(cell.slotNumber) : undefined}
-              byProduct={byProduct}
-              iphoneRow={rowIndex === 0}
-              selectedKey={selectedKey}
-              onSelect={onSelect}
-              zoom={zoom}
-              size={size}
-            />
-          ))}
+        <View key={rowIndex} style={styles.rowBlock}>
+          <View
+            style={styles.row}
+            accessibilityLabel={
+              rowIndex === 0 ? 'Rangée du haut, iPhone' : `Rangée ${rowIndex + 1}`
+            }>
+            <Text style={[styles.rowLabel, { lineHeight: size.height }]}>{rowIndex + 1}</Text>
+            {cells.map((cell, columnIndex) => (
+              <Tile
+                key={`${rowIndex}-${columnIndex}`}
+                cell={cell}
+                slot={cell.kind === 'slot' ? bySlot.get(cell.slotNumber) : undefined}
+                byProduct={byProduct}
+                iphoneRow={rowIndex === 0}
+                selectedKey={selectedKey}
+                onSelect={onSelect}
+                zoom={zoom}
+                size={size}
+              />
+            ))}
+          </View>
+          {zoom === 'fit' ? <View style={styles.rowStrip} /> : null}
         </View>
       ))}
     </View>
   );
 
+  const step = (direction: 1 | -1) => onZoomStep?.(direction);
+  const pinch = Gesture.Pinch().onEnd((event) => {
+    if (event.scale > 1.2) scheduleOnRN(step, 1);
+    else if (event.scale < 0.83) scheduleOnRN(step, -1);
+  });
+
   return (
-    <View style={styles.wrap}>
-      {zoom === 'fit' ? (
-        <View style={styles.fitContainer}>{frame}</View>
-      ) : (
-        <ScrollView
-          ref={scrollRef}
-          horizontal
-          showsHorizontalScrollIndicator
-          contentContainerStyle={styles.scroll}>
-          {frame}
-        </ScrollView>
-      )}
-    </View>
+    <GestureDetector gesture={pinch}>
+      <View style={styles.wrap}>
+        {zoom === 'fit' ? (
+          <View style={styles.fitContainer}>{frame}</View>
+        ) : (
+          <ScrollView
+            ref={scrollRef}
+            horizontal
+            showsHorizontalScrollIndicator
+            contentContainerStyle={styles.scroll}>
+            {frame}
+          </ScrollView>
+        )}
+      </View>
+    </GestureDetector>
   );
 }
 
@@ -182,7 +217,6 @@ function Tile({
   zoom: MapZoom;
   size: { width: number; height: number };
 }) {
-  const theme = useTheme();
   const styles = useStyles();
   const dims = { width: size.width, height: size.height };
   const compact = zoom !== 'large';
@@ -230,9 +264,7 @@ function Tile({
         testID={`cell-${cell.label}`}
         style={[styles.tile, dims, styles.neutral, selected ? styles.selected : null]}>
         {zoom === 'fit' ? (
-          <Text style={[styles.fitQty, qtyFont]} color="textTertiary">
-            –
-          </Text>
+          <Text style={[styles.fitQty, styles.onFillSoft, qtyFont]}>–</Text>
         ) : zoom === 'medium' ? (
           <MediumContent quantity="–" label={cell.label} />
         ) : (
@@ -261,7 +293,6 @@ function Tile({
 
   const line = slot?.product_id ? byProduct.get(slot.product_id) : undefined;
   const status = line ? getStockStatus(line.quantity, line.alertThreshold) : null;
-  const tone = status ? theme.tones[stockStatusTone[status]] : null;
   const selected = selectedKey === `slot-${cell.slotNumber}`;
   const identity = cellIdentity(line?.mainModel, { iphoneRow });
   const label = [
@@ -272,7 +303,7 @@ function Tile({
   ]
     .filter(Boolean)
     .join(', ');
-  const qtyColor = tone ? tone.foreground : 'textTertiary';
+  const fill = fillFor(status);
 
   return (
     <PressableScale
@@ -288,34 +319,32 @@ function Tile({
       style={[
         styles.tile,
         dims,
-        tone ? { borderColor: tone.border, backgroundColor: tone.soft } : styles.neutral,
+        { backgroundColor: fill, borderColor: fill },
         selected ? styles.selected : null,
       ]}>
       {zoom === 'fit' ? (
-        <Text style={[styles.fitQty, qtyFont]} color={qtyColor} testID={`qty-${cell.slotNumber}`}>
+        <Text style={[styles.fitQty, styles.onFill, qtyFont]} testID={`qty-${cell.slotNumber}`}>
           {line ? line.quantity : '?'}
         </Text>
       ) : zoom === 'medium' ? (
         <MediumContent
           quantity={line ? String(line.quantity) : '?'}
-          quantityColor={qtyColor}
           label={cell.label}
           testID={`qty-${cell.slotNumber}`}
         />
       ) : (
         <>
           <View style={styles.body}>
-            <Text style={styles.brand} numberOfLines={1}>
+            <Text style={[styles.brand, styles.onFillSoft]} numberOfLines={1}>
               {identity.brand ?? ' '}
             </Text>
             <Text
               variant="code"
-              color={qtyColor}
-              style={styles.quantity}
+              style={[styles.quantity, styles.onFill]}
               testID={`qty-${cell.slotNumber}`}>
               {line ? line.quantity : '?'}
             </Text>
-            <Text style={styles.name} numberOfLines={2}>
+            <Text style={[styles.name, styles.onFill]} numberOfLines={2}>
               {identity.name ?? ' '}
             </Text>
           </View>
@@ -333,12 +362,10 @@ function Tile({
 /** Contenu d'une case au zoom moyen : quantité et étiquette abrégée. */
 function MediumContent({
   quantity,
-  quantityColor = 'textTertiary',
   label,
   testID,
 }: {
   quantity: string;
-  quantityColor?: ComponentProps<typeof Text>['color'];
   label: string;
   testID?: string;
 }) {
@@ -346,7 +373,7 @@ function MediumContent({
   return (
     <>
       <View style={styles.mediumBody}>
-        <Text variant="code" color={quantityColor} style={styles.mediumQty} testID={testID}>
+        <Text variant="code" style={[styles.mediumQty, styles.onFill]} testID={testID}>
           {quantity}
         </Text>
       </View>
@@ -417,20 +444,24 @@ const useStyles = makeStyles(({ colors, isDark }) => ({
   fitContainer: { paddingHorizontal: screenPadding },
   scroll: { paddingHorizontal: screenPadding, paddingBottom: spacing.sm },
   frame: {
-    gap: GAP + 2,
+    gap: GAP + 3,
     padding: FRAME_PADDING,
     borderRadius: radius.lg,
-    backgroundColor: isDark ? colors.surface : colors.surfaceRaised,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.borderStrong,
+    backgroundColor: PLAN.frame,
+    borderWidth: 1,
+    borderColor: PLAN.frameBorder,
   },
+  rowBlock: { gap: 2 },
   row: { flexDirection: 'row', gap: GAP },
+  rowStrip: { height: 3, marginLeft: ROW_LABEL, borderRadius: 2, backgroundColor: PLAN.strip },
+  onFill: { color: '#FFFFFF' },
+  onFillSoft: { color: 'rgba(255, 255, 255, 0.78)' },
   rowLabel: {
     width: ROW_LABEL - GAP,
     fontFamily: fontFamily.mono,
     fontSize: 9,
     textAlign: 'center',
-    color: colors.textTertiary,
+    color: PLAN.rowLabel,
   },
   fitQty: { fontFamily: fontFamily.monoBold, textAlign: 'center', alignSelf: 'stretch' },
   mediumBody: { flex: 1, alignItems: 'center', justifyContent: 'center' },
@@ -440,7 +471,7 @@ const useStyles = makeStyles(({ colors, isDark }) => ({
     fontSize: 7,
     lineHeight: 8.5,
     textAlign: 'center',
-    color: isDark ? '#F4E3A1' : '#3B2F00',
+    color: PLAN.stripText,
   },
   tile: {
     borderRadius: 6,
@@ -478,17 +509,16 @@ const useStyles = makeStyles(({ colors, isDark }) => ({
     justifyContent: 'center',
     gap: 2,
   },
-  neutral: { borderColor: colors.borderStrong, backgroundColor: colors.surface },
+  neutral: { borderColor: PLAN.neutral, backgroundColor: PLAN.neutral },
   empty: {
-    borderColor: colors.borderStrong,
+    borderColor: PLAN.emptyBorder,
     borderStyle: 'dashed',
     backgroundColor: 'transparent',
   },
   // Case choisie : contour épais et halo bleu, visibles même en vue d'ensemble.
   selected: {
-    borderColor: colors.accent,
+    borderColor: '#FFFFFF',
     borderWidth: 2,
-    backgroundColor: colors.accentSurface,
     boxShadow: `0px 0px 0px 3px ${colors.accent}`,
     zIndex: 2,
   },
@@ -507,15 +537,15 @@ const useStyles = makeStyles(({ colors, isDark }) => ({
     paddingHorizontal: 2,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: isDark ? 'rgba(245, 197, 24, 0.22)' : '#F7D84A',
+    backgroundColor: PLAN.strip,
   },
-  stripMuted: { backgroundColor: isDark ? 'rgba(245, 197, 24, 0.10)' : 'rgba(247, 216, 74, 0.45)' },
+  stripMuted: { backgroundColor: 'rgba(247, 216, 74, 0.35)' },
   stripText: {
     fontFamily: fontFamily.mono,
     fontSize: 8.5,
     lineHeight: 10,
     textAlign: 'center',
-    color: isDark ? '#F4E3A1' : '#3B2F00',
+    color: PLAN.stripText,
   },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
 }));

@@ -8,18 +8,29 @@ import {
   TriangleAlert,
   Truck,
 } from 'lucide-react-native';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { slotTitle } from '@/features/stock/physical-layout';
 import { useSession } from '@/features/auth/session-provider';
 import { DisplaySwitcher } from '@/features/displays/display-switcher';
-import { orderStatusLabels, useOrders } from '@/features/orders/api';
+import { orderStatusLabels, useOrders, useSetCartItem } from '@/features/orders/api';
 import { orderStatusTone } from '@/features/orders/status-tone';
-import { useDisplayOverview, useStockLevels, useStockMovements } from '@/features/stock/api';
+import { useShopPrices } from '@/features/catalog/api';
+import { suggestedQuantity } from '@/features/orders/suggest';
+import {
+  useDisplayOverview,
+  useRecentSales,
+  useStockLevels,
+  useStockMovements,
+} from '@/features/stock/api';
+import { cellIdentity } from '@/features/stock/cell-identity';
+import { SalesChart } from '@/features/stock/sales-chart';
+import { summarizeSales } from '@/features/stock/sales-summary';
 import { MovementRow } from '@/features/stock/movement-row';
 import { getStockStatus, stockStatusLabel, stockStatusTone } from '@/features/stock/stock-status';
 import { toUserMessage } from '@/lib/errors';
-import { formatCount, formatRelative, plural } from '@/lib/format';
+import { formatCount, formatPrice, formatRelative, plural } from '@/lib/format';
 import {
   Badge,
   Button,
@@ -35,13 +46,14 @@ import {
   SectionHeader,
   SkeletonList,
   SkeletonTiles,
-  StatTile,
   Text,
   Enter,
   makeStyles,
   radius,
   spacing,
+  successHaptic,
   useTheme,
+  useToast,
 } from '@/ui';
 
 function greeting(fullName: string | null | undefined) {
@@ -61,6 +73,14 @@ export default function HomeScreen() {
   const overview = useDisplayOverview(display?.id);
   const levels = useStockLevels(display?.id);
   const activity = useStockMovements(display?.id, { limit: 5 });
+  const recentSales = useRecentSales(display?.id);
+  const prices = useShopPrices(shop?.shop_id);
+  const setCartItem = useSetCartItem();
+  const toast = useToast();
+  const [chartWidth, setChartWidth] = useState(0);
+  const [ordering, setOrdering] = useState(false);
+  const summary = summarizeSales(recentSales.data ?? [], prices.data ?? new Map());
+  const lineByProduct = new Map((levels.data ?? []).map((line) => [line.productId, line]));
   const orders = useOrders(canOrder ? display?.id : null);
 
   const alerts = (levels.data ?? [])
@@ -74,8 +94,35 @@ export default function HomeScreen() {
     void overview.refetch();
     void levels.refetch();
     void activity.refetch();
+    void recentSales.refetch();
     if (canOrder) void orders.refetch();
   };
+
+  /** Ajoute toutes les cases à recommander au panier (quantités suggérées), en un geste. */
+  async function orderAll() {
+    if (!display) return;
+    setOrdering(true);
+    try {
+      for (const line of alerts) {
+        await setCartItem.mutateAsync({
+          displayId: display.id,
+          productId: line.productId,
+          quantity: suggestedQuantity(line),
+        });
+      }
+      successHaptic();
+      toast({
+        tone: 'success',
+        title: 'Ajouté à la commande',
+        message: `${alerts.length} case${alerts.length > 1 ? 's' : ''} dans le panier`,
+        action: { label: 'Voir', onPress: () => router.navigate('/orders') },
+      });
+    } catch (e) {
+      toast({ tone: 'error', title: 'Panier non modifié', message: toUserMessage(e) });
+    } finally {
+      setOrdering(false);
+    }
+  }
 
   return (
     <Screen entrance={false} refreshing={refreshing} onRefresh={display ? onRefresh : undefined}>
@@ -126,37 +173,107 @@ export default function HomeScreen() {
               retrying={refreshing}
             />
           ) : !overview.data ? (
-            <SkeletonTiles count={4} />
+            <SkeletonTiles count={2} />
           ) : (
-            <Enter index={3} style={layout.tiles}>
-              <View style={layout.grid}>
-                <StatTile
-                  label="En stock"
-                  value={formatCount(overview.data.units_total)}
-                  caption="vitres sur le présentoir"
-                />
-                <StatTile
-                  label="Ventes"
-                  value={formatCount(overview.data.sales_today)}
-                  tone={overview.data.sales_today ? 'success' : 'default'}
-                  caption="aujourd’hui"
-                />
-              </View>
-              <View style={layout.grid}>
-                <StatTile
-                  label="Cases vides"
-                  value={formatCount(overview.data.out_of_stock)}
-                  tone={overview.data.out_of_stock ? 'danger' : 'default'}
-                  caption="à recommander"
-                />
-                <StatTile
-                  label="Presque vides"
-                  value={formatCount(overview.data.low_stock)}
-                  tone={overview.data.low_stock ? 'warning' : 'default'}
-                  caption="sous le seuil"
-                />
-              </View>
-            </Enter>
+            <>
+              <Enter index={1}>
+                <HeroCard>
+                  <Text variant="caption" color="accentText">
+                    Aujourd’hui
+                  </Text>
+                  <View style={layout.heroRow}>
+                    <View style={layout.heroStat}>
+                      <Text variant="display" testID="home-sales-today">
+                        {formatCount(summary.today)}
+                      </Text>
+                      <Text variant="footnote" color="textSecondary">
+                        {summary.today > 1 ? 'vitres vendues' : 'vitre vendue'}
+                      </Text>
+                    </View>
+                    <View style={layout.heroStat}>
+                      <Text variant="display" testID="home-revenue">
+                        {summary.todayRevenueCents > 0 || summary.todayMissingPrice === 0
+                          ? formatPrice(summary.todayRevenueCents)
+                          : '—'}
+                      </Text>
+                      <Text variant="footnote" color="textSecondary">
+                        {summary.todayMissingPrice > 0
+                          ? 'chiffre d’affaires (prix à fixer)'
+                          : 'chiffre d’affaires'}
+                      </Text>
+                    </View>
+                  </View>
+                  <View style={layout.heroFooter}>
+                    <Badge
+                      label={`${formatCount(overview.data.units_total)} en stock`}
+                      tone="neutral"
+                    />
+                    {overview.data.out_of_stock ? (
+                      <Badge label={`${overview.data.out_of_stock} vides`} tone="danger" />
+                    ) : null}
+                    {overview.data.low_stock ? (
+                      <Badge label={`${overview.data.low_stock} presque vides`} tone="warning" />
+                    ) : null}
+                  </View>
+                </HeroCard>
+              </Enter>
+
+              <Enter index={2}>
+                <View
+                  onLayout={(event) =>
+                    setChartWidth(event.nativeEvent.layout.width - spacing.lg * 2)
+                  }>
+                  <Card>
+                    <Text variant="subhead">Ventes · 7 derniers jours</Text>
+                    {chartWidth > 0 ? <SalesChart days={summary.days} width={chartWidth} /> : null}
+                  </Card>
+                </View>
+              </Enter>
+
+              {summary.top.length > 0 ? (
+                <Enter index={3} style={layout.section}>
+                  <SectionHeader title="Les plus vendues · 7 jours" />
+                  <ListGroup>
+                    {summary.top.map((entry, rank) => {
+                      const line = lineByProduct.get(entry.productId);
+                      const identity = cellIdentity(line?.mainModel, {
+                        iphoneRow: (line?.slotNumber ?? 99) <= 15,
+                      });
+                      return (
+                        <ListRow
+                          key={entry.productId}
+                          leading={
+                            <View style={styles.rank}>
+                              <Text variant="subhead" color="accentText">
+                                {rank + 1}
+                              </Text>
+                            </View>
+                          }
+                          title={line?.code ?? 'Case'}
+                          subtitle={
+                            [identity.brand, identity.name].filter(Boolean).join(' · ') || undefined
+                          }
+                          trailing={
+                            <Badge
+                              label={`${entry.count} vendue${entry.count > 1 ? 's' : ''}`}
+                              tone="accent"
+                            />
+                          }
+                          onPress={() =>
+                            line?.slotNumber
+                              ? router.navigate({
+                                  pathname: '/stock',
+                                  params: { focus: String(line.slotNumber), t: String(Date.now()) },
+                                })
+                              : undefined
+                          }
+                        />
+                      );
+                    })}
+                  </ListGroup>
+                </Enter>
+              ) : null}
+            </>
           )}
 
           {canOrder && (openOrders.length > 0 || cart) ? (
@@ -205,10 +322,20 @@ export default function HomeScreen() {
                 title="À recommander"
                 count={alerts.length}
                 action={{
-                  label: 'Tout voir',
+                  label: 'Voir le présentoir',
                   onPress: () => router.navigate('/stock'),
                 }}
               />
+              {canOrder ? (
+                <Button
+                  label="Tout ajouter à la commande"
+                  icon={ShoppingCart}
+                  variant="secondary"
+                  loading={ordering}
+                  onPress={() => void orderAll()}
+                  testID="home-order-all"
+                />
+              ) : null}
               <ListGroup>
                 {alerts.slice(0, 4).map((line) => {
                   const status = getStockStatus(line.quantity, line.alertThreshold);
@@ -289,9 +416,10 @@ export default function HomeScreen() {
   );
 }
 
-
-
 const layout = StyleSheet.create({
+  heroRow: { flexDirection: 'row', gap: spacing.lg },
+  heroStat: { flex: 1, gap: 2 },
+  heroFooter: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   flex: { flex: 1, gap: 2 },
   row: { flexDirection: 'row', gap: spacing.md, alignItems: 'center' },
   tiles: { gap: spacing.md },
@@ -301,6 +429,14 @@ const layout = StyleSheet.create({
 });
 
 const useStyles = makeStyles(({ colors, shadows, isDark }) => ({
+  rank: {
+    width: 32,
+    height: 32,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.accentSurface,
+  },
   heroIcon: {
     width: 52,
     height: 52,

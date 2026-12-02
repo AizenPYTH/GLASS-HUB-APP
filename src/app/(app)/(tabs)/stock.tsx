@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Boxes, FileText, MapPin, PackageCheck, X } from 'lucide-react-native';
+import { Boxes, FileText, MapPin, PackageCheck, Plus, X } from 'lucide-react-native';
 import { useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
@@ -14,6 +14,7 @@ import {
   type MapZoom,
 } from '@/features/stock/display-map';
 import { slotPosition } from '@/features/stock/physical-layout';
+import { useQuickSale } from '@/features/stock/quick-sale';
 import { SaleSheet, type SaleTarget } from '@/features/stock/sale-sheet';
 import { getStockStatus, stockStatusLabel, stockStatusTone } from '@/features/stock/stock-status';
 import { toUserMessage } from '@/lib/errors';
@@ -74,6 +75,7 @@ export default function DisplayScreen() {
   const [appliedFocus, setAppliedFocus] = useState<string | null>(null);
   const selectedSlot = selected?.kind === 'slot' ? selected.slot : null;
   const [saleTarget, setSaleTarget] = useState<SaleTarget | null>(null);
+  const quickSale = useQuickSale();
   const levels = useStockLevels(display?.id);
   const plan = useDisplayPlan(display?.id);
   const { colors } = useTheme();
@@ -153,7 +155,17 @@ export default function DisplayScreen() {
               setForModel(null);
             }}
             onOpen={() => selectedLine && openProduct(selectedLine.productId)}
+            selling={quickSale.pending}
             onSell={() =>
+              selectedLine &&
+              void quickSale.sell({
+                displayId: display.id,
+                productId: selectedLine.productId,
+                label:
+                  slotPosition(selectedSlot?.slot_number)?.label ?? selectedLine.code ?? 'Case',
+              })
+            }
+            onSellMany={() =>
               selectedLine &&
               setSaleTarget({
                 displayId: display.id,
@@ -200,6 +212,11 @@ export default function DisplayScreen() {
             columns={plan.data.columns}
             selectedKey={selectionKey(selected)}
             zoom={zoom}
+            onZoomStep={(direction) => {
+              const levels: MapZoom[] = ['fit', 'medium', 'large'];
+              const next = levels[levels.indexOf(zoom) + direction];
+              if (next) setZoom(next);
+            }}
             onSelect={(next) => {
               setForModel(null);
               setSelected(selectionKey(selected) === selectionKey(next) ? null : next);
@@ -213,7 +230,7 @@ export default function DisplayScreen() {
           </View>
         )}
         <Text variant="footnote" color="textTertiary">
-          Touchez une case pour vendre. Chiffre = quantité ; rangées numérotées de haut en bas.
+          Touchez une case pour vendre. Écartez deux doigts pour zoomer.
         </Text>
       </ScrollView>
       <SaleSheet target={saleTarget} onClose={() => setSaleTarget(null)} />
@@ -231,6 +248,8 @@ function SlotPanel({
   onClose,
   onOpen,
   onSell,
+  onSellMany,
+  selling,
 }: {
   selection: MapSelection;
   /** Modèle recherché, si l'on arrive depuis la Recherche (confirmation pour le réparateur). */
@@ -242,6 +261,9 @@ function SlotPanel({
   onClose: () => void;
   onOpen: () => void;
   onSell: () => void;
+  /** Vendre plusieurs vitres d'un coup (fenêtre de quantité). */
+  onSellMany: () => void;
+  selling: boolean;
 }) {
   const { colors } = useTheme();
   const styles = useStyles();
@@ -286,14 +308,24 @@ function SlotPanel({
       {selection.kind === 'slot' && line ? (
         <View style={styles.panelActions}>
           {canSell ? (
-            <Button
-              label={line.quantity > 0 ? 'Vendu' : 'Case vide'}
-              icon={PackageCheck}
-              onPress={onSell}
-              disabled={line.quantity <= 0}
-              style={styles.flex}
-              testID="slot-sale"
-            />
+            <>
+              <Button
+                label={line.quantity > 0 ? 'Vendu' : 'Case vide'}
+                icon={PackageCheck}
+                onPress={onSell}
+                loading={selling}
+                disabled={line.quantity <= 0}
+                style={styles.flex}
+                testID="slot-sale"
+              />
+              <IconButton
+                icon={Plus}
+                accessibilityLabel="Vendre plusieurs vitres"
+                onPress={onSellMany}
+                disabled={line.quantity <= 1}
+                testID="slot-sale-many"
+              />
+            </>
           ) : null}
           <Button
             label="Fiche"
@@ -345,8 +377,8 @@ const useStyles = makeStyles(({ colors, shadows, isDark }) => ({
     borderRadius: radius.md,
     backgroundColor: colors.accentSurface,
   },
-  panelActions: { flexDirection: 'row', gap: spacing.sm },
-  ficheButton: { width: 112 },
+  panelActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  ficheButton: { width: 104 },
   flex: { flex: 1 },
   panelCodeText: { fontSize: 24, lineHeight: 30, color: colors.text },
 }));
