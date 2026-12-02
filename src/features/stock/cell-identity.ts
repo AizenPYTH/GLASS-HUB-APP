@@ -1,0 +1,56 @@
+/**
+ * Marque et nom d'une case, lus dans le « modèle principal » de la référence (donnée fournisseur,
+ * affichée seulement : rien n'est modifié ni validé). Rangée iPhone : marque Apple, sans nom AI.
+ * Quand la marque n'est pas certaine, elle n'est pas affichée.
+ */
+const PREFIXES: readonly { pattern: RegExp; brand: string; replaceWith?: string }[] = [
+  { pattern: /^SAM\s*/i, brand: 'Samsung' },
+  { pattern: /^(?:RM|REDMI)\s+/i, brand: 'Redmi' },
+  { pattern: /^REDMI(?=\d)/i, brand: 'Redmi' },
+  { pattern: /^红米\s*/, brand: 'Redmi' },
+  { pattern: /^小米\s*/, brand: 'Xiaomi' },
+  { pattern: /^POCO\s*/i, brand: 'POCO' },
+  { pattern: /^(?:OP|OPPO)\s+/i, brand: 'OPPO' },
+  { pattern: /^(?=RENO)/i, brand: 'OPPO' },
+  { pattern: /^VIVO\s*/i, brand: 'vivo' },
+  { pattern: /^HUAWEI\s*/i, brand: 'Huawei' },
+  { pattern: /^(?=NOVA)/i, brand: 'Huawei' },
+  { pattern: /^荣耀\s*/, brand: 'Honor' },
+  { pattern: /^畅玩\s*/, brand: 'Honor', replaceWith: 'Play ' },
+  { pattern: /^(?=HOT\s)/i, brand: 'Infinix' },
+];
+
+function tidy(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((word) =>
+      /\d/.test(word) || /[^\x00-\x7F]/.test(word) || word.length <= 2
+        ? word.toUpperCase()
+        : word.charAt(0).toUpperCase() + word.slice(1).toLowerCase(),
+    )
+    .join(' ');
+}
+
+export function cellIdentity(
+  mainModel: string | null | undefined,
+  options: { iphoneRow?: boolean } = {},
+): { brand: string | null; name: string | null } {
+  if (options.iphoneRow) return { brand: 'Apple', name: null };
+  if (!mainModel) return { brand: null, name: null };
+  // Annotations entre parenthèses et tailles d'écran (« 6.1寸 ») retirées de l'affichage.
+  let rest = mainModel
+    .replace(/（[^）]*）|\([^)]*\)/g, ' ')
+    .replace(/\d+(?:\.\d+)?寸/g, ' ')
+    .trim();
+  let brand: string | null = null;
+  for (const prefix of PREFIXES) {
+    if (prefix.pattern.test(rest)) {
+      brand = prefix.brand;
+      rest = rest.replace(prefix.pattern, prefix.replaceWith ?? '').trim();
+      break;
+    }
+  }
+  const name = tidy(rest);
+  return { brand, name: name || null };
+}

@@ -7,7 +7,6 @@ import { useSession } from '@/features/auth/session-provider';
 import { useBrands, useCatalogSearch } from '@/features/catalog/api';
 import { CatalogHitCard } from '@/features/catalog/catalog-hit-card';
 import { needsCheck } from '@/features/catalog/flag-reasons';
-import { DemoBanner } from '@/features/demo/demo-banner';
 import { toUserMessage } from '@/lib/errors';
 import { plural } from '@/lib/format';
 import { useDebouncedValue } from '@/lib/use-debounced-value';
@@ -57,7 +56,6 @@ export default function SearchScreen() {
   const header = (
     <View style={styles.header}>
       <ScreenHeader title="Recherche" subtitle="Modèle du client → référence AI, case et stock." />
-      <DemoBanner compact />
       <SearchField
         value={query}
         onChangeText={setQuery}

@@ -42,7 +42,7 @@ export function useAdminShops() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('shops')
-        .select('id, name, city, status, email, created_at, displays ( id, code )')
+        .select('id, name, city, status, email, created_at, displays ( id, code ), shop_members ( id, is_owner )')
         .order('created_at', { ascending: false });
       if (error) throw error;
       return data ?? [];
@@ -88,22 +88,15 @@ function useInvalidateAdmin() {
 export function useCreateShop() {
   const invalidate = useInvalidateAdmin();
   return useMutation({
-    mutationFn: async (input: {
-      name: string;
-      ownerEmail: string;
-      city?: string;
-      postalCode?: string;
-      phone?: string;
-    }) => {
-      const { data, error } = await supabase.rpc('admin_create_shop', {
-        p_name: input.name,
-        p_owner_email: input.ownerEmail,
+    mutationFn: async (input: { name: string; ownerName: string; city?: string }) => {
+      const { data, error } = await supabase.rpc('admin_create_shop_account', {
+        p_shop_name: input.name,
+        p_owner_name: input.ownerName,
         p_city: input.city,
-        p_postal_code: input.postalCode,
-        p_phone: input.phone,
       });
       if (error) throw error;
-      return data;
+      const value = data as { login_id: string; code: string; expires_at: string };
+      return { loginId: value.login_id, code: value.code, expiresAt: value.expires_at };
     },
     onSettled: invalidate,
   });

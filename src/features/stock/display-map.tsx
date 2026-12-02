@@ -14,6 +14,7 @@ import {
 } from '@/ui';
 
 import type { PlanSlot, StockLine } from './api';
+import { cellIdentity } from './cell-identity';
 import { physicalLayoutFor, type PhysicalCell } from './physical-layout';
 import { getStockStatus, stockStatusTone } from './stock-status';
 
@@ -41,8 +42,8 @@ type DisplayMapProps = {
   onSelect: (selection: MapSelection) => void;
 };
 
-const TILE_WIDTH = 66;
-const TILE_HEIGHT = 84;
+const TILE_WIDTH = 80;
+const TILE_HEIGHT = 118;
 const GAP = 6;
 
 /**
@@ -73,7 +74,7 @@ function PhysicalMap({
       <View style={styles.hint}>
         <ChevronsLeftRight size={14} color={colors.textTertiary} />
         <Text variant="footnote" color="textTertiary">
-          {`${columns} emplacements × ${rows.length} rangées · faites défiler`}
+          {`${columns} cases × ${rows.length} rangées · faites glisser`}
         </Text>
       </View>
       <ScrollView
@@ -130,12 +131,11 @@ function Tile({
         style={[styles.tile, styles.empty]}
         accessible
         accessibilityLabel={cell.label ? `Emplacement ${cell.label}, vide` : 'Emplacement vide'}>
-        <Text style={styles.code} numberOfLines={1}>
-          {' '}
-        </Text>
-        <Text variant="footnote" color="textTertiary">
-          vide
-        </Text>
+        <View style={styles.body}>
+          <Text variant="footnote" color="textTertiary">
+            vide
+          </Text>
+        </View>
         <View style={[styles.strip, styles.stripMuted]}>
           <Text style={styles.stripText} numberOfLines={3}>
             {cell.label ?? '—'}
@@ -155,20 +155,21 @@ function Tile({
           onSelect(selection);
         }}
         pressedScale={0.94}
-        accessibilityLabel={
-          cell.kind === 'unnumbered'
-            ? `${cell.label}, référence sans numéro AI, stock non suivi`
-            : `${cell.label}, sans référence au catalogue`
-        }
+        accessibilityLabel={`${cell.label}, Apple, stock non suivi`}
         accessibilityState={{ selected }}
         testID={`cell-${cell.label}`}
         style={[styles.tile, styles.neutral, selected ? styles.selected : null]}>
-        <Text style={styles.code} numberOfLines={1}>
-          {cell.kind === 'unnumbered' ? 'Sans n°' : 'Hors cat.'}
-        </Text>
-        <Text variant="code" color="textTertiary" style={styles.quantity}>
-          —
-        </Text>
+        <View style={styles.body}>
+          <Text style={styles.brand} numberOfLines={1}>
+            Apple
+          </Text>
+          <Text variant="code" color="textTertiary" style={styles.quantity}>
+            —
+          </Text>
+          <Text style={styles.name} numberOfLines={1}>
+            {cell.kind === 'unnumbered' ? 'Sans n°' : 'Hors cat.'}
+          </Text>
+        </View>
         <View style={styles.strip}>
           <Text style={styles.stripText} numberOfLines={3}>
             {cell.label}
@@ -182,10 +183,15 @@ function Tile({
   const status = line ? getStockStatus(line.quantity, line.alertThreshold) : null;
   const tone = status ? theme.tones[stockStatusTone[status]] : null;
   const selected = selectedKey === `slot-${cell.slotNumber}`;
-  const code = line?.code ?? `AI-${String(cell.slotNumber).padStart(2, '0')}`;
-  const label = line
-    ? `${iphoneRow ? cell.label : `Case ${cell.slotNumber}`}, ${code}, quantité ${line.quantity}`
-    : `Case ${cell.label}, à confirmer`;
+  const identity = cellIdentity(line?.mainModel, { iphoneRow });
+  const label = [
+    cell.label,
+    identity.brand,
+    identity.name,
+    line ? `quantité ${line.quantity}` : 'à confirmer',
+  ]
+    .filter(Boolean)
+    .join(', ');
 
   return (
     <PressableScale
@@ -203,12 +209,21 @@ function Tile({
         tone ? { borderColor: tone.border, backgroundColor: tone.soft } : styles.neutral,
         selected ? styles.selected : null,
       ]}>
-      <Text style={styles.code} numberOfLines={1}>
-        {code}
-      </Text>
-      <Text variant="code" color={tone ? tone.foreground : 'textTertiary'} style={styles.quantity}>
-        {line ? line.quantity : '?'}
-      </Text>
+      <View style={styles.body}>
+        <Text style={styles.brand} numberOfLines={1}>
+          {identity.brand ?? ' '}
+        </Text>
+        <Text
+          variant="code"
+          color={tone ? tone.foreground : 'textTertiary'}
+          style={styles.quantity}
+          testID={`qty-${cell.slotNumber}`}>
+          {line ? line.quantity : '?'}
+        </Text>
+        <Text style={styles.name} numberOfLines={2}>
+          {identity.name ?? ' '}
+        </Text>
+      </View>
       <View style={styles.strip}>
         <Text style={styles.stripText} numberOfLines={3}>
           {cell.label}
@@ -296,8 +311,29 @@ const useStyles = makeStyles(({ colors, isDark }) => ({
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingTop: 6,
     overflow: 'hidden',
+  },
+  body: {
+    flex: 1,
+    alignSelf: 'stretch',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingTop: 5,
+    paddingBottom: 3,
+    paddingHorizontal: 3,
+  },
+  brand: {
+    fontFamily: fontFamily.semibold,
+    fontSize: 10,
+    lineHeight: 13,
+    color: colors.textSecondary,
+  },
+  name: {
+    fontFamily: fontFamily.medium,
+    fontSize: 10,
+    lineHeight: 12,
+    textAlign: 'center',
+    color: colors.text,
   },
   simpleTile: {
     borderRadius: radius.md,
@@ -325,7 +361,7 @@ const useStyles = makeStyles(({ colors, isDark }) => ({
     color: colors.textSecondary,
     letterSpacing: 0.2,
   },
-  quantity: { fontSize: 20, lineHeight: 24 },
+  quantity: { fontSize: 22, lineHeight: 26 },
   /** Bandeau d'étiquette, comme la bande jaune imprimée sous les cases du présentoir. */
   strip: {
     alignSelf: 'stretch',

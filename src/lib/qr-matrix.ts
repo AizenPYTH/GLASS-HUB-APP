@@ -31,8 +31,3 @@ export function qrPath(matrix: readonly (readonly boolean[])[]): string {
   });
   return parts.join('');
 }
-
-/** Lien encodé dans le QR d'un présentoir (domaine universel à définir ; schéma de l'app en attendant). */
-export function displayQrLink(token: string, universalDomain?: string | null): string {
-  return universalDomain ? `https://${universalDomain}/d/${token}` : `glasshub://d/${token}`;
-}

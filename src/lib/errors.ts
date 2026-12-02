@@ -54,10 +54,19 @@ const messages: Record<string, string> = {
     'Suppression impossible à cette étape : anonymisez d’abord le profil (la suppression ne se fait qu’une fois).',
   GH_INITIAL_STOCK_NOT_ALLOWED:
     'Le stock initial ne peut être saisi qu’une fois, sur un présentoir sans aucun mouvement. Utilisez une entrée de stock.',
+  GH_INVALID_LOGIN: 'Identifiant invalide : il figure sur votre fiche (ex. julien-4821).',
+  GH_INVALID_INPUT: 'Vérifiez les informations saisies.',
+  GH_LOGIN_ID_UNAVAILABLE: 'Création impossible pour le moment. Réessayez.',
+  GH_TOO_MANY_PENDING_INVITES:
+    'Trop d’invitations en attente : attendez que vos collègues se connectent.',
+  GH_NO_LOGIN_ACCOUNT: 'Ce compte n’utilise pas de code provisoire.',
+  GH_NOT_REQUIRED: 'Votre compte est déjà activé.',
+  GH_CODE_EXPIRED: 'Ce code a expiré. Demandez un nouveau code.',
+  GH_PASSWORD_NOT_CHANGED: 'Choisissez un nouveau mot de passe, différent du code reçu.',
 };
 
 const authMessages: Record<string, string> = {
-  invalid_credentials: 'E-mail ou mot de passe incorrect.',
+  invalid_credentials: 'Identifiant ou mot de passe incorrect.',
   email_not_confirmed: "Votre adresse e-mail n'est pas encore confirmée.",
   user_banned: 'Ce compte est désactivé.',
   over_request_rate_limit: 'Trop de tentatives. Patientez quelques minutes.',
@@ -65,8 +74,7 @@ const authMessages: Record<string, string> = {
   weak_password:
     'Mot de passe trop faible : 10 caractères minimum, avec majuscules, minuscules et chiffres.',
   same_password: 'Le nouveau mot de passe doit être différent de l’ancien.',
-  otp_expired: 'Ce lien a expiré. Demandez un nouvel e-mail.',
-  signup_disabled: 'La création de compte se fait uniquement sur invitation.',
+  signup_disabled: 'Les comptes sont créés par SNOWOLF ou par un collègue.',
   current_password_invalid: 'Mot de passe actuel incorrect.',
   reauthentication_needed: 'Par sécurité, saisissez de nouveau votre mot de passe actuel.',
 };

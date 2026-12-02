@@ -5,7 +5,6 @@ import {
   LogOut,
   MonitorSmartphone,
   Moon,
-  ScanQrCode,
   Smartphone,
   Sun,
   ShieldCheck,
@@ -46,12 +45,6 @@ const themeOptions = [
   { value: 'dark', label: 'Sombre', icon: Moon },
 ] as const satisfies readonly { value: ThemePreference; label: string; icon: typeof Sun }[];
 
-const shopStatus: Record<string, string> = {
-  provisioned: 'En attente',
-  active: 'Active',
-  suspended: 'Suspendue',
-};
-
 export default function AccountScreen() {
   const { context, shop, display, selectDisplay, can, isPlatformStaff, signOut } = useSession();
   const [confirm, setConfirm] = useState<'signout' | 'everywhere' | null>(null);
@@ -60,7 +53,8 @@ export default function AccountScreen() {
   const toast = useToast();
   const styles = useStyles();
   const { preference, setPreference } = useThemePreference();
-  const name = context?.profile?.full_name ?? context?.profile?.email ?? 'Mon compte';
+  const loginId = context?.account?.login_id ?? null;
+  const name = context?.profile?.full_name ?? loginId ?? context?.profile?.email ?? 'Mon compte';
   const initials = name
     .split(/[\s@.]+/)
     .filter(Boolean)
@@ -83,6 +77,11 @@ export default function AccountScreen() {
             <Text variant="title3" numberOfLines={1}>
               {name}
             </Text>
+            {loginId ? (
+              <Text variant="footnote" color="textSecondary" numberOfLines={1} testID="account-login">
+                Identifiant : {loginId}
+              </Text>
+            ) : null}
             {context?.profile?.email ? (
               <Text variant="footnote" color="textSecondary" numberOfLines={1}>
                 {context.profile.email}
@@ -103,32 +102,24 @@ export default function AccountScreen() {
 
       {shop ? (
         <ListGroup title="Ma boutique">
-          <ListRow
-            icon={Store}
-            title={shop.shop_name}
-            subtitle={`Statut : ${shopStatus[shop.shop_status] ?? shop.shop_status}`}
-          />
+          <ListRow icon={Store} title={shop.shop_name} />
           {shop.displays.map((d) => (
             <ListRow
               key={d.id}
               icon={LayoutGrid}
               title={d.name ? `${d.code} · ${d.name}` : d.code}
-              subtitle={d.id === display?.id ? 'Présentoir actif' : 'Toucher pour l’utiliser'}
+              subtitle={d.id === display?.id ? undefined : 'Toucher pour l’utiliser'}
               onPress={d.id === display?.id ? undefined : () => selectDisplay(d.id)}
               trailing={d.id === display?.id ? <Badge label="Actif" tone="success" /> : undefined}
             />
           ))}
-          <ListRow
-            icon={ScanQrCode}
-            title="Scanner un présentoir"
-            onPress={() => router.push('/scan')}
-          />
-          {can('team.manage') ? (
+          {can('team.invite') ? (
             <ListRow
               icon={Users}
               title="Équipe"
-              subtitle="Membres et rôles"
+              subtitle="Inviter un collègue"
               onPress={() => router.push('/team')}
+              testID="account-team"
             />
           ) : null}
         </ListGroup>
@@ -149,18 +140,13 @@ export default function AccountScreen() {
             onChange={setPreference}
             accessibilityLabel="Thème de l’application"
           />
-          <Text variant="footnote" color="textTertiary" style={styles.themeHint}>
-            {preference === 'system'
-              ? 'Suit le réglage d’apparence de votre iPhone.'
-              : 'Choix mémorisé sur cet appareil uniquement.'}
-          </Text>
         </Card>
       </View>
 
       <ListGroup title="Sécurité">
         <ListRow
           icon={KeyRound}
-          title="Modifier le mot de passe"
+          title="Changer le mot de passe"
           onPress={() => router.push('/change-password')}
         />
         <ListRow

@@ -74,8 +74,10 @@ function RootNavigator() {
   const { colors } = useTheme();
   const { status, context, contextLoading, isPlatformStaff } = useSession();
   const signedIn = status === 'signedIn';
+  // Première connexion : tant que le code provisoire n'est pas remplacé, seul cet écran s'ouvre.
+  const mustChangePassword = signedIn && !!context?.account?.must_change_password;
   const hasWorkspace = isPlatformStaff || (context?.memberships.length ?? 0) > 0;
-  const workspaceReady = signedIn && context !== null && hasWorkspace;
+  const workspaceReady = signedIn && context !== null && hasWorkspace && !mustChangePassword;
 
   // Démarrage à froid : on attend la session ET le contexte (boutiques, rôles) avant de monter la
   // navigation, sinon les gardes redirigent trop tôt et un lien profond (fiche, QR…) serait perdu.
@@ -105,22 +107,26 @@ function RootNavigator() {
           <Stack.Screen name="(auth)" />
         </Stack.Protected>
 
-        <Stack.Protected guard={workspaceReady} redirectTo={signedIn ? '/pending' : '/welcome'}>
+        <Stack.Protected
+          guard={workspaceReady}
+          redirectTo={!signedIn ? '/welcome' : mustChangePassword ? '/first-login' : '/pending'}>
           <Stack.Screen name="(app)" />
         </Stack.Protected>
 
-        <Stack.Protected guard={signedIn && !workspaceReady} redirectTo="/">
+        <Stack.Protected guard={mustChangePassword} redirectTo="/">
+          <Stack.Screen name="first-login" />
+        </Stack.Protected>
+
+        <Stack.Protected guard={signedIn && !mustChangePassword && !workspaceReady} redirectTo="/">
           <Stack.Screen name="pending" />
         </Stack.Protected>
 
-        {/* Toujours accessibles : scan de présentoir, liens reçus par e-mail, mot de passe. */}
+        {/* Toujours accessibles : scan du QR commun et lien de connexion (glasshub://connexion). */}
         <Stack.Screen
           name="scan"
           options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }}
         />
-        <Stack.Screen name="d/[token]" />
-        <Stack.Screen name="auth/callback" />
-        <Stack.Screen name="set-password" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="connexion" />
       </Stack>
     </>
   );

@@ -1,9 +1,10 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { ChevronLeft, Lock, Mail, ShieldCheck } from 'lucide-react-native';
+import { ChevronLeft, Lock, ShieldCheck, UserRound } from 'lucide-react-native';
 import { useRef, useState } from 'react';
 import { StyleSheet, View, type TextInputInstance } from 'react-native';
 
-import { emailSchema, signInWithPassword } from '@/features/auth/api';
+import { signInWithLogin } from '@/features/auth/api';
+import { loginEmailFor } from '@/features/auth/login';
 import { toUserMessage } from '@/lib/errors';
 import {
   Button,
@@ -21,29 +22,28 @@ import {
 
 export default function SignInScreen() {
   const { colors } = useTheme();
-  const params = useLocalSearchParams<{ notice?: string }>();
-  const [email, setEmail] = useState('');
+  const params = useLocalSearchParams<{ notice?: string; login?: string }>();
+  const [login, setLogin] = useState(params.login ?? '');
   const [password, setPassword] = useState('');
-  const [emailError, setEmailError] = useState<string | null>(null);
+  const [loginError, setLoginError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const passwordRef = useRef<TextInputInstance>(null);
 
   async function submit() {
     setFormError(null);
-    const parsed = emailSchema.safeParse(email);
-    if (!parsed.success) {
-      setEmailError(parsed.error.issues[0]?.message ?? 'Adresse e-mail invalide.');
+    if (!loginEmailFor(login)) {
+      setLoginError('Saisissez l’identifiant de votre fiche (ex. julien-4821).');
       return;
     }
-    setEmailError(null);
+    setLoginError(null);
     if (!password) {
-      setFormError('Saisissez votre mot de passe.');
+      setFormError('Saisissez votre mot de passe ou votre code.');
       return;
     }
     setLoading(true);
     try {
-      await signInWithPassword(parsed.data, password);
+      await signInWithLogin(login, password);
       // La navigation est assurée par les routes protégées dès que la session est active.
     } catch (error) {
       setFormError(toUserMessage(error, 'Connexion impossible. Réessayez.'));
@@ -71,7 +71,7 @@ export default function SignInScreen() {
             Connexion
           </Text>
           <Text variant="callout" color="textSecondary">
-            Accédez à l’espace de votre boutique.
+            Identifiant et code fournis avec votre présentoir.
           </Text>
         </View>
       </Enter>
@@ -80,23 +80,23 @@ export default function SignInScreen() {
 
       <Enter index={1} style={styles.form}>
         <TextField
-          label="Adresse e-mail"
-          icon={Mail}
-          value={email}
-          onChangeText={setEmail}
-          error={emailError}
+          label="Identifiant"
+          icon={UserRound}
+          value={login}
+          onChangeText={setLogin}
+          error={loginError}
           autoCapitalize="none"
-          autoComplete="email"
-          keyboardType="email-address"
+          autoCorrect={false}
+          autoComplete="username"
           textContentType="username"
           returnKeyType="next"
           onSubmitEditing={() => passwordRef.current?.focus()}
-          placeholder="vous@boutique.fr"
+          placeholder="julien-4821"
           testID="sign-in-email"
         />
         <TextField
           ref={passwordRef}
-          label="Mot de passe"
+          label="Mot de passe ou code"
           icon={Lock}
           secure
           value={password}

@@ -2,10 +2,10 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import { router } from 'expo-router';
 import { Flashlight, FlashlightOff, ScanQrCode, X } from 'lucide-react-native';
 import { useRef, useState } from 'react';
-import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { useDisplayLink } from '@/features/displays/use-display-link';
+import { isConnectionQr } from '@/features/auth/login';
 import {
   Button,
   EmptyState,
@@ -23,7 +23,9 @@ export default function ScanScreen() {
   const styles = useStyles();
   const [permission, requestPermission] = useCameraPermissions();
   const [torch, setTorch] = useState(false);
-  const { state, handle, reset } = useDisplayLink();
+  const [state, setState] = useState<{ status: 'idle' } | { status: 'message'; message: string }>(
+    { status: 'idle' },
+  );
   const locked = useRef(false);
 
   function close() {
@@ -32,19 +34,24 @@ export default function ScanScreen() {
   }
 
   function onScanned(data: string) {
-    if (locked.current || state.status === 'resolving') return;
+    if (locked.current) return;
     locked.current = true;
-    void handle(data);
+    // Seul le QR commun GlassHub est accepté ; son contenu n'est jamais ouvert ni exécuté.
+    if (isConnectionQr(data)) {
+      router.replace('/sign-in');
+      return;
+    }
+    setState({ status: 'message', message: 'Ce QR code n’est pas celui d’un présentoir GlassHub.' });
   }
 
   function retry() {
     locked.current = false;
-    reset();
+    setState({ status: 'idle' });
   }
 
   const header = (
     <View style={styles.topBar}>
-      <Text variant="title3">Scanner le présentoir</Text>
+      <Text variant="title3">Scanner le QR code</Text>
       <PressableScale onPress={close} accessibilityLabel="Fermer" style={styles.iconButton}>
         <X size={22} color={colors.text} />
       </PressableScale>
@@ -64,18 +71,26 @@ export default function ScanScreen() {
           title="Accès à l’appareil photo"
           message={
             Platform.OS === 'web'
-              ? 'Le scan de QR code est disponible dans l’application iPhone.'
-              : 'GlassHub Pro utilise l’appareil photo uniquement pour lire le QR code de votre présentoir.'
+              ? 'Le scan est disponible dans l’application iPhone.'
+              : 'L’appareil photo sert uniquement à lire le QR code du présentoir.'
           }
           action={
-            Platform.OS === 'web' ? null : (
+            <View style={styles.permissionActions}>
+              {Platform.OS === 'web' ? null : (
+                <Button
+                  label={
+                    permission.canAskAgain ? 'Autoriser l’appareil photo' : 'Ouvrir les réglages'
+                  }
+                  onPress={requestPermission}
+                />
+              )}
               <Button
-                label={
-                  permission.canAskAgain ? 'Autoriser l’appareil photo' : 'Ouvrir les réglages'
-                }
-                onPress={requestPermission}
+                label="J’ai mes identifiants"
+                variant="ghost"
+                onPress={() => router.replace('/sign-in')}
+                testID="scan-sign-in"
               />
-            )
+            </View>
           }
         />
       </SafeAreaView>
@@ -94,22 +109,16 @@ export default function ScanScreen() {
           onBarcodeScanned={state.status === 'idle' ? ({ data }) => onScanned(data) : undefined}
         />
         <View style={styles.frame} pointerEvents="none" />
-        {state.status === 'resolving' ? (
-          <View style={styles.overlay}>
-            <ActivityIndicator color={colors.accent} size="large" />
-            <Text variant="subhead">Vérification du présentoir…</Text>
-          </View>
-        ) : null}
       </View>
       <View style={styles.footer}>
         {state.status === 'message' ? (
           <>
-            <Notice tone={state.tone} message={state.message} />
+            <Notice tone="warning" message={state.message} />
             <Button label="Scanner à nouveau" variant="secondary" onPress={retry} />
           </>
         ) : (
           <Text variant="footnote" color="textSecondary" align="center">
-            Visez le QR code « GH-… » collé sur votre présentoir GlassHub 76.
+            Visez le QR code collé sur le présentoir.
           </Text>
         )}
         <Button
@@ -166,4 +175,5 @@ const useStyles = makeStyles(({ colors, shadows }) => ({
     gap: spacing.md,
   },
   footer: { padding: spacing.xl, gap: spacing.md },
+  permissionActions: { gap: spacing.sm, alignSelf: 'stretch' },
 }));

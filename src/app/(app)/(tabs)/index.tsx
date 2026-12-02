@@ -1,23 +1,18 @@
 import { router } from 'expo-router';
 import {
   ArrowRight,
+  Boxes,
   ChevronRight,
-  PackageCheck,
-  ScanQrCode,
-  Search,
   ShieldCheck,
   ShoppingCart,
   TriangleAlert,
   Truck,
 } from 'lucide-react-native';
-import type { LucideIcon } from 'lucide-react-native';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { slotTitle } from '@/features/stock/physical-layout';
 import { useSession } from '@/features/auth/session-provider';
-import { DemoBanner } from '@/features/demo/demo-banner';
 import { DisplaySwitcher } from '@/features/displays/display-switcher';
-import { InvitationList } from '@/features/invitations/invitation-list';
 import { orderStatusLabels, useOrders } from '@/features/orders/api';
 import { orderStatusTone } from '@/features/orders/status-tone';
 import { useDisplayOverview, useStockLevels, useStockMovements } from '@/features/stock/api';
@@ -92,9 +87,6 @@ export default function HomeScreen() {
         />
       </Enter>
 
-      <DemoBanner />
-      <InvitationList />
-
       {!display ? (
         isPlatformStaff && !shop ? (
           <Enter index={1}>
@@ -120,64 +112,13 @@ export default function HomeScreen() {
           </Enter>
         ) : (
           <EmptyState
-            icon={ScanQrCode}
-            title="Aucun présentoir associé"
-            message="Scannez le QR code de votre présentoir GlassHub 76 pour l’associer à cet espace, ou contactez SNOWOLF."
-            action={
-              <Button
-                label="Scanner mon présentoir"
-                icon={ScanQrCode}
-                onPress={() => router.push('/scan')}
-              />
-            }
+            icon={Boxes}
+            title="Aucun présentoir"
+            message="SNOWOLF n’a pas encore relié de présentoir à votre boutique."
           />
         )
       ) : (
         <>
-          <Enter index={1}>
-            <HeroCard
-              onPress={() => router.navigate('/search')}
-              accessibilityLabel="Trouver une protection"
-              testID="home-search">
-              <View style={layout.row}>
-                <View style={layout.flex}>
-                  <Text variant="caption" color="accentText">
-                    Recherche
-                  </Text>
-                  <Text variant="title2">Trouver une protection</Text>
-                  <Text variant="footnote" color="textSecondary">
-                    Modèle du client → référence AI, case et stock
-                  </Text>
-                </View>
-                <View style={styles.heroIcon}>
-                  <Search size={24} color={colors.textOnAccent} strokeWidth={2.3} />
-                </View>
-              </View>
-              <View style={styles.fakeSearch} pointerEvents="none">
-                <Search size={17} color={colors.textTertiary} />
-                <Text variant="callout" color="textTertiary" style={layout.flex} numberOfLines={1}>
-                  Marque ou modèle du téléphone
-                </Text>
-                <ArrowRight size={17} color={colors.accentText} />
-              </View>
-            </HeroCard>
-          </Enter>
-
-          <Enter index={2} style={layout.actions}>
-            <QuickAction
-              icon={PackageCheck}
-              label="Vente rapide"
-              hint="Depuis le plan"
-              onPress={() => router.navigate({ pathname: '/stock', params: { view: 'map' } })}
-            />
-            <QuickAction
-              icon={ScanQrCode}
-              label="Scanner"
-              hint="QR présentoir"
-              onPress={() => router.push('/scan')}
-            />
-          </Enter>
-
           {overview.error ? (
             <ErrorState
               message={toUserMessage(overview.error)}
@@ -190,31 +131,29 @@ export default function HomeScreen() {
             <Enter index={3} style={layout.tiles}>
               <View style={layout.grid}>
                 <StatTile
-                  label="Unités en stock"
+                  label="En stock"
                   value={formatCount(overview.data.units_total)}
-                  caption={plural(overview.data.references_total, 'référence')}
+                  caption="vitres sur le présentoir"
                 />
                 <StatTile
-                  label="Ventes du jour"
+                  label="Ventes"
                   value={formatCount(overview.data.sales_today)}
                   tone={overview.data.sales_today ? 'success' : 'default'}
-                  caption={
-                    overview.data.sales_today > 1 ? 'protections vendues' : 'protection vendue'
-                  }
+                  caption="aujourd’hui"
                 />
               </View>
               <View style={layout.grid}>
                 <StatTile
-                  label="Ruptures"
+                  label="Cases vides"
                   value={formatCount(overview.data.out_of_stock)}
                   tone={overview.data.out_of_stock ? 'danger' : 'default'}
-                  caption="références à 0"
+                  caption="à recommander"
                 />
                 <StatTile
-                  label="Stock faible"
+                  label="Presque vides"
                   value={formatCount(overview.data.low_stock)}
                   tone={overview.data.low_stock ? 'warning' : 'default'}
-                  caption="sous le seuil d’alerte"
+                  caption="sous le seuil"
                 />
               </View>
             </Enter>
@@ -263,11 +202,11 @@ export default function HomeScreen() {
           {alerts.length > 0 ? (
             <Enter index={5} style={layout.section}>
               <SectionHeader
-                title="Alertes de stock"
+                title="À recommander"
                 count={alerts.length}
                 action={{
                   label: 'Tout voir',
-                  onPress: () => router.navigate({ pathname: '/stock', params: { view: 'list' } }),
+                  onPress: () => router.navigate('/stock'),
                 }}
               />
               <ListGroup>
@@ -306,7 +245,7 @@ export default function HomeScreen() {
           <Enter index={6} style={layout.section}>
             <SectionHeader
               title="Activité récente"
-              action={{ label: 'Historique', onPress: () => router.push('/history') }}
+              action={{ label: 'Tout voir', onPress: () => router.navigate('/history') }}
             />
             {activity.isLoading ? (
               <SkeletonList rows={3} />
@@ -350,41 +289,7 @@ export default function HomeScreen() {
   );
 }
 
-function QuickAction({
-  icon: Icon,
-  label,
-  hint,
-  onPress,
-}: {
-  icon: LucideIcon;
-  label: string;
-  hint: string;
-  onPress: () => void;
-}) {
-  const { colors } = useTheme();
-  const styles = useStyles();
-  // Petits écrans : pictogramme au-dessus du texte pour ne pas tronquer le libellé.
-  const compact = useWindowDimensions().width < 400;
-  return (
-    <PressableScale
-      onPress={onPress}
-      accessibilityLabel={label}
-      accessibilityHint={hint}
-      style={[styles.quick, compact ? styles.quickCompact : null]}>
-      <View style={styles.quickIcon}>
-        <Icon size={20} color={colors.accentText} strokeWidth={2.1} />
-      </View>
-      <View style={layout.flex}>
-        <Text variant="bodyStrong" numberOfLines={1}>
-          {label}
-        </Text>
-        <Text variant="footnote" color="textTertiary" numberOfLines={1}>
-          {hint}
-        </Text>
-      </View>
-    </PressableScale>
-  );
-}
+
 
 const layout = StyleSheet.create({
   flex: { flex: 1, gap: 2 },

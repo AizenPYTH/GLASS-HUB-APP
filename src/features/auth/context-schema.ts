@@ -29,6 +29,15 @@ export const myContextSchema = z.object({
       phone: z.string().nullable(),
     })
     .nullable(),
+  /** Compte à identifiant (null pour les comptes à adresse e-mail, ex. équipe SNOWOLF). */
+  account: z
+    .object({
+      login_id: z.string(),
+      must_change_password: z.boolean(),
+      code_expired: z.boolean().nullable(),
+    })
+    .nullable()
+    .optional(),
   platform_role: z.enum(['admin', 'support']).nullable(),
   memberships: z.array(membershipSchema),
 });

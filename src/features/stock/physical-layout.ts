@@ -117,3 +117,13 @@ export function slotLabel(slotNumber: number | null | undefined): string {
 export function slotTitle(slotNumber: number | null | undefined): string {
   return slotNumber ? `Case ${slotLabel(slotNumber)}` : 'Case à confirmer';
 }
+
+/**
+ * Nom affiché d'une référence : sur la rangée iPhone, l'étiquette du présentoir (ex. « IP12PM »),
+ * jamais un numéro AI ; ailleurs, le code AI (ex. « AI-16 »).
+ */
+export function displayCode(code: string | null | undefined): string | null {
+  const match = code?.match(/^AI-(\d{2})$/);
+  const n = match ? Number(match[1]) : 0;
+  return n >= 1 && n <= 15 ? slotLabel(n) : (code ?? null);
+}

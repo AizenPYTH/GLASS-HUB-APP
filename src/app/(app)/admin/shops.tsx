@@ -1,11 +1,12 @@
-import { Mail, MapPin, Plus, Store } from 'lucide-react-native';
+import { MapPin, Plus, Store, UserRound } from 'lucide-react-native';
 import { useState } from 'react';
 
 import { AdminHeader } from '@/features/admin/admin-header';
 import { InitialsAvatar } from '@/features/admin/initials-avatar';
 import { shopStatusLabels, useAdminShops, useCreateShop } from '@/features/admin/api';
-import { emailSchema } from '@/features/auth/api';
 import { useSession } from '@/features/auth/session-provider';
+import { useRenewCode, type NewCredentials } from '@/features/team/api';
+import { CredentialsSheet } from '@/features/team/credentials-sheet';
 import { toUserMessage } from '@/lib/errors';
 import {
   Badge,
@@ -26,10 +27,13 @@ export default function AdminShopsScreen() {
   const createShop = useCreateShop();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
-  const [ownerEmail, setOwnerEmail] = useState('');
+  const [ownerName, setOwnerName] = useState('');
+  const renew = useRenewCode();
+  const [credentials, setCredentials] = useState<(NewCredentials & { shopName: string }) | null>(
+    null,
+  );
   const [city, setCity] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
 
   async function submit() {
     setError(null);
@@ -37,22 +41,19 @@ export default function AdminShopsScreen() {
       setError('Indiquez le nom de la boutique.');
       return;
     }
-    const email = emailSchema.safeParse(ownerEmail);
-    if (!email.success) {
-      setError('Adresse e-mail du propriétaire invalide.');
+    if (ownerName.trim().length < 2) {
+      setError('Indiquez le prénom et le nom du propriétaire.');
       return;
     }
     try {
-      await createShop.mutateAsync({
+      const result = await createShop.mutateAsync({
         name: name.trim(),
-        ownerEmail: email.data,
+        ownerName: ownerName.trim(),
         city: city.trim() || undefined,
       });
-      setSuccess(
-        `Boutique « ${name.trim()} » préparée. L’invitation du propriétaire est enregistrée.`,
-      );
+      setCredentials({ ...result, shopName: name.trim() });
       setName('');
-      setOwnerEmail('');
+      setOwnerName('');
       setCity('');
       setOpen(false);
     } catch (e) {
@@ -63,7 +64,6 @@ export default function AdminShopsScreen() {
   return (
     <Screen refreshing={shops.isRefetching} onRefresh={() => void shops.refetch()}>
       <AdminHeader title="Boutiques" subtitle={`${shops.data?.length ?? 0} boutique(s)`} />
-      {success ? <Notice tone="info" message={success} /> : null}
       {isPlatformAdmin ? (
         <Button
           label="Préparer une boutique"
@@ -74,6 +74,10 @@ export default function AdminShopsScreen() {
       ) : null}
       {shops.isLoading ? <LoadingState /> : null}
       {shops.error ? <Notice tone="danger" message={toUserMessage(shops.error)} /> : null}
+      {error && !open ? <Notice tone="danger" message={error} /> : null}
+      {isPlatformAdmin && (shops.data?.length ?? 0) > 0 ? (
+        <Notice tone="info" message="Touchez une boutique pour donner un nouveau code à son propriétaire." />
+      ) : null}
       {shops.data && shops.data.length === 0 ? (
         <EmptyState
           icon={Store}
@@ -86,6 +90,18 @@ export default function AdminShopsScreen() {
           {shops.data.map((shop) => (
             <ListRow
               key={shop.id}
+              onPress={
+                isPlatformAdmin
+                  ? () => {
+                      const owner = shop.shop_members?.find((m) => m.is_owner);
+                      if (!owner) return;
+                      renew.mutate(owner.id, {
+                        onSuccess: (result) => setCredentials({ ...result, shopName: shop.name }),
+                        onError: (e) => setError(toUserMessage(e)),
+                      });
+                    }
+                  : undefined
+              }
               leading={<InitialsAvatar name={shop.name} />}
               title={shop.name}
               subtitle={[
@@ -117,21 +133,23 @@ export default function AdminShopsScreen() {
         title="Préparer une boutique"
         icon={Store}
         tone="admin"
-        subtitle="Le propriétaire recevra son invitation d’activation et définira lui-même son mot de passe.">
+        subtitle="Un identifiant et un code sont créés pour le propriétaire, à remettre avec la livraison.">
         <TextField
           label="Nom de la boutique"
           icon={Store}
           value={name}
           onChangeText={setName}
           maxLength={120}
+          testID="admin-shop-name"
         />
         <TextField
-          label="E-mail du propriétaire"
-          icon={Mail}
-          value={ownerEmail}
-          onChangeText={setOwnerEmail}
-          autoCapitalize="none"
-          keyboardType="email-address"
+          label="Propriétaire (prénom et nom)"
+          icon={UserRound}
+          value={ownerName}
+          onChangeText={setOwnerName}
+          autoCapitalize="words"
+          maxLength={80}
+          testID="admin-owner-name"
         />
         <TextField label="Ville" icon={MapPin} value={city} onChangeText={setCity} maxLength={80} />
         {error ? <Notice tone="danger" message={error} /> : null}
@@ -140,8 +158,16 @@ export default function AdminShopsScreen() {
           variant="admin"
           onPress={submit}
           loading={createShop.isPending}
+          testID="admin-create-shop"
         />
       </Sheet>
+
+      <CredentialsSheet
+        credentials={credentials}
+        shopName={credentials?.shopName ?? ''}
+        title="Identifiants du propriétaire"
+        onClose={() => setCredentials(null)}
+      />
     </Screen>
   );
 }

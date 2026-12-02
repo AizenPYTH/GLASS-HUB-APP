@@ -126,8 +126,11 @@ export function GlassTabBar({ items, tone = 'accent', accessibilityLabel }: Glas
                   styles.label,
                   item.focused ? styles.labelFocused : null,
                   itemWidth > 0 && itemWidth < 76 ? styles.labelCompact : null,
+                  itemWidth > 0 && itemWidth < 64 ? styles.labelTight : null,
                 ]}
                 numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.85}
                 maxFontSizeMultiplier={1.2}>
                 {item.label}
               </Text>
@@ -185,4 +188,6 @@ const useStyles = makeStyles(({ colors, shadows }) => ({
   labelFocused: { fontFamily: 'Inter_600SemiBold' },
   /** Petits écrans (iPhone SE) : 5 onglets de moins de 76 pt. */
   labelCompact: { fontSize: 10, letterSpacing: -0.2 },
+  // Six onglets sur un petit iPhone : « Commandes » reste lisible en entier.
+  labelTight: { fontSize: 9, letterSpacing: -0.35 },
 }));

@@ -6,6 +6,7 @@ import {
   ScanBarcode,
   Truck,
 } from 'lucide-react-native';
+import { displayCode } from '@/features/stock/physical-layout';
 import { StyleSheet, View } from 'react-native';
 
 import { formatDateTime, formatRelative } from '@/lib/format';
@@ -43,7 +44,7 @@ export function MovementRow({
   const delta =
     movement.quantity_delta > 0 ? `+${movement.quantity_delta}` : String(movement.quantity_delta);
   const label = movementLabels[movement.movement_type] ?? movement.movement_type;
-  const code = movement.products?.code ?? 'Référence';
+  const code = displayCode(movement.products?.code) ?? 'Référence';
   return (
     <View
       style={styles.row}

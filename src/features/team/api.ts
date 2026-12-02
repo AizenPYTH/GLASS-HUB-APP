@@ -12,7 +12,13 @@ export type TeamMember = {
   joinedAt: string;
   name: string | null;
   email: string | null;
+  /** Identifiant de connexion (comptes créés par SNOWOLF ou par un collègue). */
+  loginId: string | null;
+  /** Invitation pas encore utilisée : le collègue ne s'est pas encore connecté. */
+  pending: boolean;
 };
+
+export type NewCredentials = { loginId: string; code: string; expiresAt: string };
 
 /** Membres d'une boutique (lecture soumise aux règles RLS du serveur). */
 export function useTeam(shopId: string | undefined) {
@@ -27,11 +33,22 @@ export function useTeam(shopId: string | undefined) {
         .order('joined_at');
       if (error) throw error;
       const ids = (data ?? []).map((m) => m.user_id);
-      const profiles = ids.length
-        ? await supabase.from('profiles').select('id, full_name, email').in('id', ids)
-        : { data: [], error: null };
+      const [profiles, logins] = ids.length
+        ? await Promise.all([
+            supabase.from('profiles').select('id, full_name, email').in('id', ids),
+            supabase
+              .from('account_logins')
+              .select('user_id, login_id, must_change_password')
+              .in('user_id', ids),
+          ])
+        : [
+            { data: [], error: null },
+            { data: [], error: null },
+          ];
       if (profiles.error) throw profiles.error;
+      if (logins.error) throw logins.error;
       const byId = new Map((profiles.data ?? []).map((p) => [p.id, p]));
+      const loginById = new Map((logins.data ?? []).map((l) => [l.user_id, l]));
       return (data ?? []).map((m) => ({
         id: m.id,
         userId: m.user_id,
@@ -41,77 +58,47 @@ export function useTeam(shopId: string | undefined) {
         joinedAt: m.joined_at,
         name: byId.get(m.user_id)?.full_name ?? null,
         email: byId.get(m.user_id)?.email ?? null,
+        loginId: loginById.get(m.user_id)?.login_id ?? null,
+        pending: loginById.get(m.user_id)?.must_change_password ?? false,
       }));
-    },
-  });
-}
-
-/** Invitations encore en attente (ni acceptées, ni refusées, ni révoquées, ni expirées). */
-export function useShopInvitations(shopId: string | undefined, enabled = true) {
-  return useQuery({
-    queryKey: ['team-invitations', shopId],
-    enabled: !!shopId && enabled,
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('shop_invitations')
-        .select('id, email, role, is_owner, created_at, expires_at')
-        .eq('shop_id', shopId!)
-        .is('accepted_at', null)
-        .is('revoked_at', null)
-        .is('declined_at', null)
-        .gt('expires_at', new Date().toISOString())
-        .order('created_at', { ascending: false });
-      if (error) throw error;
-      return data ?? [];
     },
   });
 }
 
 function useInvalidateTeam() {
   const queryClient = useQueryClient();
-  return () =>
-    Promise.all([
-      queryClient.invalidateQueries({ queryKey: ['team'] }),
-      queryClient.invalidateQueries({ queryKey: ['team-invitations'] }),
-    ]);
+  return () => queryClient.invalidateQueries({ queryKey: ['team'] });
 }
 
-export function useInviteMember() {
+function toCredentials(data: unknown): NewCredentials {
+  const value = data as { login_id: string; code: string; expires_at: string };
+  return { loginId: value.login_id, code: value.code, expiresAt: value.expires_at };
+}
+
+/** Invite un collègue : son compte (identifiant + code provisoire) rejoint la boutique. */
+export function useInviteColleague() {
   const invalidate = useInvalidateTeam();
   return useMutation({
-    mutationFn: async (input: { shopId: string; email: string; role: ShopRole }) => {
-      const { data, error } = await supabase.rpc('invite_shop_member', {
+    mutationFn: async (input: { shopId: string; name: string }) => {
+      const { data, error } = await supabase.rpc('invite_colleague', {
         p_shop_id: input.shopId,
-        p_email: input.email.trim().toLowerCase(),
-        p_role: input.role,
+        p_full_name: input.name.trim(),
       });
       if (error) throw error;
-      return data;
+      return toCredentials(data);
     },
     onSettled: invalidate,
   });
 }
 
-export function useRevokeInvitation() {
+/** Nouveau code provisoire (code perdu, expiré ou mot de passe oublié). */
+export function useRenewCode() {
   const invalidate = useInvalidateTeam();
   return useMutation({
-    mutationFn: async (invitationId: string) => {
-      const { error } = await supabase.rpc('revoke_invitation', { p_invitation_id: invitationId });
+    mutationFn: async (memberId: string) => {
+      const { data, error } = await supabase.rpc('renew_member_code', { p_member_id: memberId });
       if (error) throw error;
-    },
-    onSettled: invalidate,
-  });
-}
-
-export function useSetMemberRole() {
-  const invalidate = useInvalidateTeam();
-  return useMutation({
-    mutationFn: async (input: { memberId: string; role: ShopRole }) => {
-      const { error } = await supabase.rpc('set_member_role', {
-        p_member_id: input.memberId,
-        p_role: input.role,
-      });
-      if (error) throw error;
+      return toCredentials(data);
     },
     onSettled: invalidate,
   });

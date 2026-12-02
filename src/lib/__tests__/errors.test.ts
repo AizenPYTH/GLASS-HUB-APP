@@ -9,7 +9,7 @@ describe('toUserMessage', () => {
   it("traduit les erreurs d'authentification", () => {
     expect(
       toUserMessage({ code: 'invalid_credentials', message: 'Invalid login credentials' }),
-    ).toBe('E-mail ou mot de passe incorrect.');
+    ).toBe('Identifiant ou mot de passe incorrect.');
   });
 
   it('ne montre jamais un message technique brut', () => {

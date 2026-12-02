@@ -1,6 +1,4 @@
-import { extractDisplayToken } from '@/features/displays/qr';
-
-import { displayQrLink, qrMatrix, qrPath } from '../qr-matrix';
+import { qrMatrix, qrPath } from '../qr-matrix';
 
 describe('qrMatrix / qrPath', () => {
   it('produit une matrice carrée avec les trois motifs de positionnement', () => {
@@ -18,13 +16,5 @@ describe('qrMatrix / qrPath', () => {
   it('regroupe les modules sombres contigus en segments', () => {
     expect(qrPath([[true, true, false, true]])).toBe('M0 0h2v1h-2zM3 0h1v1h-1z');
     expect(qrPath([[false, false]])).toBe('');
-  });
-});
-
-describe('displayQrLink', () => {
-  it('encode un lien relisible par le lecteur de QR de l’application', () => {
-    const token = 'fake-display-token-0002';
-    expect(extractDisplayToken(displayQrLink(token))).toBe(token);
-    expect(extractDisplayToken(displayQrLink(token, 'app.exemple.fr'))).toBe(token);
   });
 });

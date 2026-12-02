@@ -1,16 +1,25 @@
 import { Tabs } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/tabs';
-import { Boxes, House, Search, ShoppingCart, User, type LucideIcon } from 'lucide-react-native';
+import {
+  Boxes,
+  History,
+  House,
+  Search,
+  ShoppingCart,
+  User,
+  type LucideIcon,
+} from 'lucide-react-native';
 
 import { useSession } from '@/features/auth/session-provider';
-import { isDemoDisplay } from '@/features/demo/demo-display';
+import { useStockRealtime } from '@/features/stock/use-stock-realtime';
 import { FloatingBarInsetProvider, GlassTabBar, useGlassTabBarInset, useTheme } from '@/ui';
 
 const tabIcons: Record<string, LucideIcon> = {
   index: House,
-  search: Search,
   stock: Boxes,
   orders: ShoppingCart,
+  search: Search,
+  history: History,
   account: User,
 };
 
@@ -38,12 +47,14 @@ function ShopTabBar({ state, descriptors, emitter, navigateToTab }: BottomTabBar
   return <GlassTabBar items={items} accessibilityLabel="Navigation principale" />;
 }
 
+/** Six espaces : Accueil, Présentoir, Commandes, Recherche, Historique, Compte. */
 export default function TabsLayout() {
   const { can, display } = useSession();
   const { colors } = useTheme();
-  // Les commandes sont réelles (traitées par SNOWOLF) : pas d'onglet sur le présentoir de démo.
-  const showOrders = !!display && can('order.manage') && !isDemoDisplay(display.id);
+  const showOrders = !!display && can('order.manage');
   const inset = useGlassTabBarInset();
+  // Quantités synchronisées en direct entre les téléphones de la boutique.
+  useStockRealtime(display?.id);
 
   return (
     <FloatingBarInsetProvider inset={inset}>
@@ -55,12 +66,13 @@ export default function TabsLayout() {
           animation: 'fade',
         }}>
         <Tabs.Screen name="index" options={{ title: 'Accueil' }} />
-        <Tabs.Screen name="search" options={{ title: 'Recherche' }} />
-        <Tabs.Screen name="stock" options={{ title: 'Stock' }} />
+        <Tabs.Screen name="stock" options={{ title: 'Présentoir' }} />
         <Tabs.Screen
           name="orders"
           options={{ title: 'Commandes', href: showOrders ? undefined : null }}
         />
+        <Tabs.Screen name="search" options={{ title: 'Recherche' }} />
+        <Tabs.Screen name="history" options={{ title: 'Historique' }} />
         <Tabs.Screen name="account" options={{ title: 'Compte' }} />
       </Tabs>
     </FloatingBarInsetProvider>

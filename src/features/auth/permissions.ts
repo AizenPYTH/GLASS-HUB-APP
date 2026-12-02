@@ -10,8 +10,10 @@ export const PERMISSIONS = [
   'stock.adjust',
   'stock.thresholds',
   'order.manage',
+  'team.invite',
   'team.manage',
   'shop.manage',
+  'price.manage',
   'activity.read',
 ] as const;
 
@@ -27,8 +29,9 @@ const matrix: Record<ShopRole, readonly Permission[]> = {
     'stock.adjust',
     'stock.thresholds',
     'order.manage',
+    'team.invite',
   ],
-  employee: ['catalog.read', 'stock.read', 'sale.declare'],
+  employee: ['catalog.read', 'stock.read', 'sale.declare', 'team.invite'],
 };
 
 export function roleHasPermission(role: ShopRole, permission: Permission): boolean {
@@ -36,13 +39,13 @@ export function roleHasPermission(role: ShopRole, permission: Permission): boole
 }
 
 export const roleLabels: Record<ShopRole, string> = {
-  admin: 'Administrateur',
-  manager: 'Responsable',
-  employee: 'Employé',
+  admin: 'Propriétaire',
+  manager: 'Réparateur',
+  employee: 'Vendeur',
 };
 
 export const roleDescriptions: Record<ShopRole, string> = {
-  admin: 'Accès complet : équipe, boutique, stock, ventes et commandes.',
-  manager: 'Gestion des stocks, des ventes et des commandes.',
-  employee: 'Recherche, consultation du stock et déclaration des ventes.',
+  admin: 'Tout gérer : équipe, prix, stock, ventes et commandes.',
+  manager: 'Ventes, stock, commandes et historique.',
+  employee: 'Ventes et consultation du stock.',
 };

@@ -6,20 +6,21 @@ import {
   SlidersHorizontal,
   Smartphone,
   TriangleAlert,
+  Euro,
 } from 'lucide-react-native';
 import { useState } from 'react';
 import { SectionList, StyleSheet, View } from 'react-native';
 
-import { slotTitle } from '@/features/stock/physical-layout';
+import { displayCode, slotTitle } from '@/features/stock/physical-layout';
 import { useSession } from '@/features/auth/session-provider';
-import { useProduct } from '@/features/catalog/api';
+import { PriceSheet } from '@/features/catalog/price-sheet';
+import { useProduct, useShopPrice } from '@/features/catalog/api';
 import {
   buildCompatibilitySections,
   countVisible,
   type CompatibilityRow,
 } from '@/features/catalog/compatibility-list';
 import { describeCheckReasons, needsCheck } from '@/features/catalog/flag-reasons';
-import { DemoBanner } from '@/features/demo/demo-banner';
 import { useStockLevels, useStockMovements } from '@/features/stock/api';
 import { MovementRow } from '@/features/stock/movement-row';
 import { MovementSheet, type MovementTarget } from '@/features/stock/movement-sheet';
@@ -55,7 +56,7 @@ export default function ProductScreen() {
   const theme = useTheme();
   const styles = useStyles();
   const { productId } = useLocalSearchParams<{ productId: string }>();
-  const { display, can } = useSession();
+  const { display, shop, can } = useSession();
   const product = useProduct(productId);
   const levels = useStockLevels(display?.id);
   const movements = useStockMovements(display?.id, { productId, limit: 5 });
@@ -64,11 +65,13 @@ export default function ProductScreen() {
   const [saleTarget, setSaleTarget] = useState<SaleTarget | null>(null);
   const [movementTarget, setMovementTarget] = useState<MovementTarget | null>(null);
   const [thresholdTarget, setThresholdTarget] = useState<ThresholdTarget | null>(null);
+  const [priceOpen, setPriceOpen] = useState(false);
+  const shopPrice = useShopPrice(shop?.shop_id, productId);
 
   const data = product.data;
   const line = levels.data?.find((l) => l.productId === productId);
   const status = getStockStatus(line?.quantity, line?.alertThreshold);
-  const code = data?.code ?? 'Sans numéro';
+  const code = displayCode(data?.code) ?? 'Sans numéro';
   const slot = data?.display_layout_slots?.[0]?.slot_number ?? null;
   const rows = (data?.compatibilities ?? []) as CompatibilityRow[];
   const counts = countVisible(rows);
@@ -105,11 +108,7 @@ export default function ProductScreen() {
   const header = (
     <View style={styles.header}>
       <NavBar title={code} />
-      <DemoBanner compact />
       <View style={styles.hero}>
-        <Text variant="caption" color="accentText">
-          Référence GlassHub
-        </Text>
         <Text variant="codeLarge" accessibilityRole="header">
           {code}
         </Text>
@@ -162,7 +161,7 @@ export default function ProductScreen() {
           {line && can('sale.declare') ? (
             <>
               <Button
-                label="Déclarer une vente"
+                label="Vendu"
                 icon={PackageCheck}
                 onPress={() =>
                   setSaleTarget({
@@ -180,7 +179,7 @@ export default function ProductScreen() {
               />
               {line.quantity <= 0 ? (
                 <Text variant="footnote" color="danger" align="center">
-                  Vente impossible : stock à zéro. Faites une entrée de stock ou commandez.
+                  Case vide : commandez ou ajoutez du stock.
                 </Text>
               ) : null}
             </>
@@ -189,7 +188,7 @@ export default function ProductScreen() {
             <View style={styles.secondaryActions}>
               {can('stock.adjust') ? (
                 <Button
-                  label="Mouvement"
+                  label="Retirer / ajouter"
                   icon={SlidersHorizontal}
                   variant="secondary"
                   size="md"
@@ -228,6 +227,24 @@ export default function ProductScreen() {
           ) : null}
         </Card>
       ) : null}
+
+      <Card>
+        <DataRow
+          label="Votre prix de vente"
+          value={shopPrice.data === undefined ? '…' : formatPrice(shopPrice.data)}
+          valueColor={shopPrice.data == null ? 'textTertiary' : 'text'}
+        />
+        {shop && can('price.manage') ? (
+          <Button
+            label="Modifier le prix"
+            icon={Euro}
+            variant="secondary"
+            size="md"
+            onPress={() => setPriceOpen(true)}
+            testID="product-price"
+          />
+        ) : null}
+      </Card>
 
       <Card>
         <DataRow
@@ -347,10 +364,7 @@ export default function ProductScreen() {
         }
         ListFooterComponent={
           <Text variant="footnote" color="textTertiary" style={styles.footer}>
-            Données fournisseur : référence « {data.supplier_ref_label} », modèle principal «{' '}
-            {data.supplier_main_model ?? '—'} ». Les compatibilités proviennent du fichier
-            fournisseur ; seules celles marquées « Validée SNOWOLF » ont été confirmées par une
-            personne.
+            Liste du fournisseur : vérifiez le modèle avant la pose.
           </Text>
         }
       />
@@ -358,6 +372,19 @@ export default function ProductScreen() {
       <SaleSheet target={saleTarget} onClose={() => setSaleTarget(null)} />
       <MovementSheet target={movementTarget} onClose={() => setMovementTarget(null)} />
       <ThresholdSheet target={thresholdTarget} onClose={() => setThresholdTarget(null)} />
+      <PriceSheet
+        target={
+          priceOpen && shop
+            ? {
+                shopId: shop.shop_id,
+                productId,
+                label: code,
+                priceCents: shopPrice.data ?? null,
+              }
+            : null
+        }
+        onClose={() => setPriceOpen(false)}
+      />
     </Screen>
   );
 }

@@ -4,9 +4,6 @@ import * as SecureStore from 'expo-secure-store';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { Platform } from 'react-native';
 
-import { demoDisplaySummary } from '@/features/demo/demo-display';
-import { stopDemo } from '@/features/demo/demo-store';
-import { useDemoMode } from '@/features/demo/use-demo';
 import { supabase } from '@/lib/supabase/client';
 
 import {
@@ -67,7 +64,6 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>('loading');
   const [session, setSession] = useState<Session | null>(null);
   const [selectedDisplayId, setSelectedDisplayId] = useState<string | null>(null);
-  const demo = useDemoMode();
 
   useEffect(() => {
     let mounted = true;
@@ -85,7 +81,6 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setSession(nextSession);
       setStatus(nextSession ? 'signedIn' : 'signedOut');
       if (!nextSession) {
-        stopDemo();
         queryClient.clear();
       }
     });
@@ -117,12 +112,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       break;
     }
   }
-  // Démonstration : le présentoir GH-001 simulé devient le présentoir actif. La boutique, le rôle
-  // et les droits restent ceux du compte (aucun droit n'est ajouté pour la démonstration).
-  if (demo.active) display = demoDisplaySummary;
 
   function selectDisplay(displayId: string) {
-    stopDemo();
     setSelectedDisplayId(displayId);
     void writeSelection(displayId);
   }
@@ -137,7 +128,6 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   /** Déconnexion de CET appareil uniquement (les autres appareils restent connectés). */
   async function signOut() {
-    stopDemo();
     await supabase.auth.signOut({ scope: 'local' });
     await writeSelection(null);
     setSelectedDisplayId(null);

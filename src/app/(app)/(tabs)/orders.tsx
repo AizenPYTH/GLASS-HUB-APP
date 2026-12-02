@@ -3,11 +3,9 @@ import { PackageCheck, Plus, Send, ShoppingCart, Truck } from 'lucide-react-nati
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { slotTitle } from '@/features/stock/physical-layout';
+import { displayCode, slotTitle } from '@/features/stock/physical-layout';
 import { useSession } from '@/features/auth/session-provider';
 import { compactSearchKey } from '@/features/catalog/search-key';
-import { DemoBanner } from '@/features/demo/demo-banner';
-import { isDemoDisplay } from '@/features/demo/demo-display';
 import { DisplaySwitcher } from '@/features/displays/display-switcher';
 import {
   orderStatusLabels,
@@ -68,20 +66,6 @@ export default function OrdersScreen() {
   const [addOpen, setAddOpen] = useState(false);
   const [notes, setNotes] = useState('');
   const [submitError, setSubmitError] = useState<string | null>(null);
-
-  if (isDemoDisplay(display?.id)) {
-    return (
-      <Screen>
-        <ScreenHeader title="Commandes" />
-        <DemoBanner />
-        <EmptyState
-          icon={ShoppingCart}
-          title="Commandes indisponibles en démonstration"
-          message="Les commandes sont réelles et traitées par SNOWOLF : quittez la démonstration pour gérer celles de votre boutique."
-        />
-      </Screen>
-    );
-  }
 
   if (!display || !can('order.manage')) {
     return (
@@ -205,7 +189,7 @@ export default function OrdersScreen() {
           {cartItems.map((item) => (
             <View key={item.id} style={styles.cartItem}>
               <View style={styles.flex}>
-                <Text variant="code">{item.products?.code ?? 'Réf.'}</Text>
+                <Text variant="code">{displayCode(item.products?.code) ?? 'Réf.'}</Text>
                 <Text
                   variant="footnote"
                   color={item.products?.unit_price_cents == null ? 'warning' : 'textSecondary'}>
@@ -215,12 +199,12 @@ export default function OrdersScreen() {
                 </Text>
               </View>
               <Stepper
-                label={`Quantité ${item.products?.code ?? ''}`}
+                label={`Quantité ${displayCode(item.products?.code) ?? ''}`}
                 value={item.quantity}
                 min={0}
                 disabled={setItem.isPending}
                 onChange={(quantity) =>
-                  void setQuantity(item.product_id, quantity, item.products?.code ?? null)
+                  void setQuantity(item.product_id, quantity, displayCode(item.products?.code) ?? null)
                 }
               />
             </View>
@@ -380,7 +364,7 @@ export default function OrdersScreen() {
           {cartItems.map((item, index) => (
             <DataRow
               key={item.id}
-              label={`${item.products?.code ?? 'Réf.'} × ${item.quantity}`}
+              label={`${displayCode(item.products?.code) ?? 'Réf.'} × ${item.quantity}`}
               value={
                 item.products?.unit_price_cents == null
                   ? 'Prix à confirmer'

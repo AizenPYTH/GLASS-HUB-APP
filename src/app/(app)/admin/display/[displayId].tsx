@@ -16,7 +16,7 @@ import {
 import { useSession } from '@/features/auth/session-provider';
 import { toUserMessage } from '@/lib/errors';
 import { formatCount, formatDate, plural } from '@/lib/format';
-import { displayQrLink } from '@/lib/qr-matrix';
+import { CONNECTION_QR_VALUE } from '@/features/auth/login';
 import {
   Badge,
   Button,
@@ -75,7 +75,6 @@ export default function AdminDisplayScreen() {
   }
 
   const d = display.data;
-  const link = displayQrLink(d.qr_token);
   const assigned = !!d.shop_id;
   const canInitial = isPlatformAdmin && assigned && d.movementCount === 0;
   const totalInitial = Object.values(quantities).reduce((sum, q) => sum + q, 0);
@@ -112,14 +111,18 @@ export default function AdminDisplayScreen() {
 
       <HeroCard tone="admin" style={styles.qrCard}>
         <View style={styles.qrFrame}>
-          <QrCode value={link} size={212} accessibilityLabel={`QR code du présentoir ${d.code}`} />
+          <QrCode
+            value={CONNECTION_QR_VALUE}
+            size={212}
+            accessibilityLabel="QR code de connexion, commun à tous les présentoirs"
+          />
         </View>
         <Text variant="codeLarge" align="center">
           {d.code}
         </Text>
         <Text variant="footnote" color="textSecondary" align="center">
-          À coller sur le présentoir. Le scan ouvre l’application et ne donne accès à rien sans
-          connexion.
+          QR commun à tous les présentoirs : il ouvre la connexion. Le présentoir affiché est
+          celui attribué à la boutique.
         </Text>
         <Notice
           tone="warning"

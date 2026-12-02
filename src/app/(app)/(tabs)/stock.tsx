@@ -1,33 +1,16 @@
-import { router, useLocalSearchParams } from 'expo-router';
-import {
-  Boxes,
-  ChevronRight,
-  History,
-  LayoutGrid,
-  ListChecks,
-  PackageCheck,
-  ScanQrCode,
-  X,
-} from 'lucide-react-native';
-import { useState, type ReactElement } from 'react';
-import { FlatList, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { router } from 'expo-router';
+import { Boxes, ChevronRight, PackageCheck, X } from 'lucide-react-native';
+import { useState } from 'react';
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
 import { useSession } from '@/features/auth/session-provider';
 import { DisplaySwitcher } from '@/features/displays/display-switcher';
-import { DemoBanner } from '@/features/demo/demo-banner';
 import { useDisplayPlan, useStockLevels, type StockLine } from '@/features/stock/api';
-import { useUnnumberedProducts } from '@/features/catalog/api';
+import { cellIdentity } from '@/features/stock/cell-identity';
 import { DisplayMap, selectionKey, type MapSelection } from '@/features/stock/display-map';
-import { physicalLayoutFor, slotTitle } from '@/features/stock/physical-layout';
-import { MovementHistory } from '@/features/stock/movement-history';
+import { slotPosition } from '@/features/stock/physical-layout';
 import { SaleSheet, type SaleTarget } from '@/features/stock/sale-sheet';
-import {
-  getStockStatus,
-  stockStatusLabel,
-  stockStatusTone,
-  type StockStatus,
-} from '@/features/stock/stock-status';
-import { compactSearchKey } from '@/features/catalog/search-key';
+import { getStockStatus, stockStatusLabel, stockStatusTone } from '@/features/stock/stock-status';
 import { toUserMessage } from '@/lib/errors';
 import {
   Badge,
@@ -35,14 +18,10 @@ import {
   EmptyState,
   ErrorState,
   IconButton,
-  ListRow,
   PressableScale,
   Screen,
   ScreenHeader,
-  SearchField,
-  SegmentedControl,
   Skeleton,
-  SkeletonList,
   Text,
   Enter,
   makeStyles,
@@ -53,15 +32,6 @@ import {
   useTheme,
 } from '@/ui';
 
-type View_ = 'map' | 'list' | 'history';
-type Filter = 'all' | Exclude<StockStatus, 'unknown'>;
-
-const views = [
-  { value: 'map', label: 'Plan', icon: LayoutGrid },
-  { value: 'list', label: 'Liste', icon: ListChecks },
-  { value: 'history', label: 'Historique', icon: History },
-] as const;
-
 function countByStatus(lines: readonly StockLine[]) {
   const counts = { out: 0, low: 0, ok: 0 };
   for (const line of lines) {
@@ -71,40 +41,29 @@ function countByStatus(lines: readonly StockLine[]) {
   return counts;
 }
 
-export default function StockScreen() {
-  const params = useLocalSearchParams<{ view?: string }>();
+/**
+ * Présentoir : le plan réel 17 × 5. Touchez une case : quantité, « Vendu », fiche de la référence.
+ * Les quantités se mettent à jour d'elles-mêmes quand un collègue vend (temps réel).
+ */
+export default function DisplayScreen() {
   const { display, can } = useSession();
-  const [view, setView] = useState<View_>(
-    params.view === 'list' || params.view === 'history' ? params.view : 'map',
-  );
-  const [filter, setFilter] = useState<Filter>('all');
-  const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<MapSelection | null>(null);
   const selectedSlot = selected?.kind === 'slot' ? selected.slot : null;
-  const unnumbered = useUnnumberedProducts();
   const [saleTarget, setSaleTarget] = useState<SaleTarget | null>(null);
   const levels = useStockLevels(display?.id);
   const plan = useDisplayPlan(display?.id);
   const { colors } = useTheme();
   const styles = useStyles();
   const barInset = useFloatingBarInset();
-  const bottomSpace = { paddingBottom: Math.max(spacing.huge, barInset) };
 
   if (!display) {
     return (
       <Screen>
-        <ScreenHeader title="Stock" />
+        <ScreenHeader title="Présentoir" />
         <EmptyState
           icon={Boxes}
           title="Aucun présentoir"
-          message="Associez un présentoir pour suivre son stock case par case."
-          action={
-            <Button
-              label="Scanner mon présentoir"
-              icon={ScanQrCode}
-              onPress={() => router.push('/scan')}
-            />
-          }
+          message="SNOWOLF n’a pas encore relié de présentoir à votre boutique."
         />
       </Screen>
     );
@@ -116,13 +75,6 @@ export default function StockScreen() {
   const selectedLine = selectedSlot?.product_id
     ? byProduct.get(selectedSlot.product_id)
     : undefined;
-  const key = compactSearchKey(query);
-  const filtered = lines.filter((line) => {
-    if (filter !== 'all' && getStockStatus(line.quantity, line.alertThreshold) !== filter)
-      return false;
-    if (!key) return true;
-    return compactSearchKey(line.code).includes(key) || String(line.slotNumber ?? '') === key;
-  });
   const openProduct = (productId: string) =>
     router.push({ pathname: '/product/[productId]', params: { productId } });
   const refresh = () => {
@@ -130,28 +82,12 @@ export default function StockScreen() {
     void plan.refetch();
   };
 
-  const header: ReactElement = (
-    <View style={styles.header}>
-      <ScreenHeader
-        title="Stock"
-        subtitle={plan.data?.name ?? 'Présentoir'}
-        accessory={<DisplaySwitcher />}
-      />
-      <DemoBanner compact />
-      <SegmentedControl
-        options={views}
-        value={view}
-        onChange={(next) => {
-          setView(next);
-          setSelected(null);
-        }}
-        accessibilityLabel="Affichage du stock"
-      />
-    </View>
+  const header = (
+    <ScreenHeader title="Présentoir" accessory={<DisplaySwitcher />} />
   );
 
   const loadError = levels.error ?? plan.error;
-  if (loadError && view !== 'history') {
+  if (loadError) {
     return (
       <Screen>
         {header}
@@ -159,97 +95,6 @@ export default function StockScreen() {
           message={toUserMessage(loadError)}
           onRetry={refresh}
           retrying={levels.isRefetching}
-        />
-      </Screen>
-    );
-  }
-
-  if (view === 'history') {
-    return (
-      <Screen scroll={false} padded={false}>
-        <MovementHistory displayId={display.id} header={header} />
-      </Screen>
-    );
-  }
-
-  if (view === 'list') {
-    return (
-      <Screen scroll={false} padded={false}>
-        <FlatList
-          data={levels.isLoading ? [] : filtered}
-          keyExtractor={(line) => line.productId}
-          contentContainerStyle={[styles.flatList, bottomSpace]}
-          scrollIndicatorInsets={{ bottom: barInset }}
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag"
-          refreshControl={
-            <RefreshControl
-              refreshing={levels.isRefetching}
-              onRefresh={refresh}
-              tintColor={colors.textSecondary}
-            />
-          }
-          ListHeaderComponent={
-            <View style={styles.listHeader}>
-              {header}
-              <SegmentedControl
-                options={[
-                  { value: 'all', label: 'Tout', count: lines.length },
-                  { value: 'out', label: 'Rupture', count: counts.out },
-                  { value: 'low', label: 'Faible', count: counts.low },
-                ]}
-                value={filter === 'ok' ? 'all' : filter}
-                onChange={setFilter}
-                accessibilityLabel="Filtrer par niveau de stock"
-              />
-              <SearchField
-                value={query}
-                onChangeText={setQuery}
-                placeholder="Référence ou n° de case (ex. AI-16, 16)"
-                autoCapitalize="characters"
-                accessibilityLabel="Rechercher une référence du présentoir"
-                testID="stock-filter"
-              />
-            </View>
-          }
-          renderItem={({ item, index }) => {
-            const status = getStockStatus(item.quantity, item.alertThreshold);
-            return (
-              <Enter
-                index={index}
-                style={[
-                  styles.row,
-                  index === 0 ? styles.first : styles.separator,
-                  index === filtered.length - 1 ? styles.last : null,
-                ]}>
-                <ListRow
-                  title={item.code ?? 'Référence'}
-                  subtitle={`${slotTitle(item.slotNumber)} · alerte à ${item.alertThreshold}`}
-                  trailing={
-                    <Badge
-                      label={stockStatusLabel(status, item.quantity)}
-                      tone={stockStatusTone[status]}
-                    />
-                  }
-                  accessibilityLabel={`${item.code ?? 'Référence'}, ${stockStatusLabel(status, item.quantity)}, case ${
-                    item.slotNumber ?? 'à confirmer'
-                  }`}
-                  onPress={() => openProduct(item.productId)}
-                />
-              </Enter>
-            );
-          }}
-          ListEmptyComponent={
-            levels.isLoading ? (
-              <SkeletonList rows={8} />
-            ) : (
-              <EmptyState
-                icon={Boxes}
-                title="Aucune référence"
-                message="Aucune référence ne correspond à ce filtre."
-              />
-            )
-          }
         />
       </Screen>
     );
@@ -263,8 +108,6 @@ export default function StockScreen() {
         selected ? (
           <SlotPanel
             selection={selected}
-            unnumberedProductId={unnumbered.data?.length === 1 ? unnumbered.data[0]!.id : null}
-            onOpenProduct={openProduct}
             line={selectedLine}
             canSell={can('sale.declare')}
             bottomOffset={barInset}
@@ -287,8 +130,7 @@ export default function StockScreen() {
       <ScrollView
         contentContainerStyle={[
           styles.list,
-          bottomSpace,
-          selected ? { paddingBottom: barInset + 190 } : null,
+          { paddingBottom: Math.max(spacing.huge, barInset) + (selected ? 200 : 0) },
         ]}
         scrollIndicatorInsets={{ bottom: barInset }}
         refreshControl={
@@ -302,7 +144,7 @@ export default function StockScreen() {
         <View style={styles.legend}>
           <Badge label={`En stock · ${counts.ok}`} tone="success" />
           <Badge label={`Faible · ${counts.low}`} tone="warning" />
-          <Badge label={`Rupture · ${counts.out}`} tone="danger" />
+          <Badge label={`Vide · ${counts.out}`} tone="danger" />
         </View>
         {plan.data && levels.data ? (
           <DisplayMap
@@ -318,15 +160,12 @@ export default function StockScreen() {
         ) : (
           <View style={styles.mapSkeleton}>
             {Array.from({ length: 12 }, (_, index) => (
-              <Skeleton key={index} width="22%" height={64} radius={radius.md} />
+              <Skeleton key={index} width="22%" height={80} radius={radius.md} />
             ))}
           </View>
         )}
-        <Text variant="footnote" color="textTertiary" style={styles.note}>
-          Touchez une case pour voir sa référence et déclarer une vente.
-          {plan.data && !physicalLayoutFor(plan.data.layoutCode) && plan.data.notes
-            ? ` ${plan.data.notes}`
-            : ''}
+        <Text variant="footnote" color="textTertiary">
+          Touchez une case pour vendre ou voir le détail.
         </Text>
       </ScrollView>
       <SaleSheet target={saleTarget} onClose={() => setSaleTarget(null)} />
@@ -334,70 +173,58 @@ export default function StockScreen() {
   );
 }
 
-/** Panneau de la case sélectionnée : référence, quantité, accès direct à la fiche et à la vente. */
+/** Case sélectionnée : nom, quantité, « Vendu » et accès à la fiche. */
 function SlotPanel({
   selection,
   line,
-  unnumberedProductId,
   canSell,
   bottomOffset,
   onClose,
   onOpen,
-  onOpenProduct,
   onSell,
 }: {
   selection: MapSelection;
   line: StockLine | undefined;
-  /** Fiche de la référence sans numéro (iPhone 17 Air), si elle est identifiée dans le catalogue. */
-  unnumberedProductId: string | null;
   canSell: boolean;
   /** Espace occupé en bas par la barre d'onglets flottante. */
   bottomOffset: number;
   onClose: () => void;
   onOpen: () => void;
-  onOpenProduct: (productId: string) => void;
   onSell: () => void;
 }) {
   const { colors } = useTheme();
   const styles = useStyles();
   const status = getStockStatus(line?.quantity, line?.alertThreshold);
   const slotNumber = selection.kind === 'slot' ? selection.slot.slot_number : null;
-  const title = selection.kind === 'slot' ? slotTitle(slotNumber) : `Case ${selection.label}`;
-  const canOpen =
-    selection.kind === 'slot' ? !!line : selection.kind === 'unnumbered' && !!unnumberedProductId;
-  const open = () => {
-    if (selection.kind === 'slot') onOpen();
-    else if (unnumberedProductId) onOpenProduct(unnumberedProductId);
-  };
+  const position = slotPosition(slotNumber);
+  const label = selection.kind === 'slot' ? (position?.label ?? `Case ${slotNumber}`) : selection.label;
+  const identity =
+    selection.kind === 'slot'
+      ? cellIdentity(line?.mainModel, { iphoneRow: position?.row === 1 })
+      : { brand: 'Apple', name: null };
+  const subtitle = [identity.brand, identity.name].filter(Boolean).join(' · ');
+  const canOpen = selection.kind === 'slot' && !!line;
   return (
     <Enter
       style={[styles.panel, { bottom: Math.max(spacing.md, bottomOffset - spacing.sm) }]}
       testID="slot-panel">
       <View style={styles.panelTop}>
         <PressableScale
-          onPress={open}
+          onPress={onOpen}
           disabled={!canOpen}
           style={styles.panelInfo}
-          accessibilityLabel={
-            !canOpen
-              ? title
-              : selection.kind === 'slot'
-                ? `Ouvrir la fiche ${line?.code ?? ''}`
-                : 'Ouvrir la fiche iPhone 17 Air'
-          }>
-          <Text variant="caption" color="textTertiary">
-            {title}
-          </Text>
+          accessibilityLabel={canOpen ? `Ouvrir la fiche ${label}` : label}>
           <View style={styles.panelCode}>
             <Text variant="code" style={styles.panelCodeText}>
-              {selection.kind === 'slot'
-                ? (line?.code ?? 'À confirmer')
-                : selection.kind === 'unnumbered'
-                  ? 'Sans n° AI'
-                  : 'Hors catalogue'}
+              {label}
             </Text>
             {canOpen ? <ChevronRight size={18} color={colors.textTertiary} /> : null}
           </View>
+          {subtitle ? (
+            <Text variant="footnote" color="textSecondary">
+              {subtitle}
+            </Text>
+          ) : null}
         </PressableScale>
         {line ? (
           <Badge label={stockStatusLabel(status, line.quantity)} tone={stockStatusTone[status]} />
@@ -407,7 +234,7 @@ function SlotPanel({
       {selection.kind === 'slot' && line ? (
         canSell ? (
           <Button
-            label={line.quantity > 0 ? 'Déclarer une vente' : 'Rupture : vente impossible'}
+            label={line.quantity > 0 ? 'Vendu' : 'Case vide'}
             icon={PackageCheck}
             onPress={onSell}
             disabled={line.quantity <= 0}
@@ -417,10 +244,10 @@ function SlotPanel({
       ) : (
         <Text variant="footnote" color="textSecondary">
           {selection.kind === 'unnumbered'
-            ? 'iPhone 17 Air : présent sur le présentoir, sans numéro AI dans le catalogue fournisseur. Son stock sera suivi dès que son numéro aura été validé par SNOWOLF.'
+            ? 'Stock pas encore suivi : SNOWOLF doit d’abord valider cette case.'
             : selection.kind === 'unlisted'
-              ? 'Étiquette présente sur le présentoir, sans référence dans le catalogue fournisseur actuel : à confirmer avec le fournisseur.'
-              : 'Aucune référence n’est attribuée à cette case.'}
+              ? 'Pas encore au catalogue : à confirmer avec SNOWOLF.'
+              : 'Aucun produit dans cette case.'}
         </Text>
       )}
     </Enter>
@@ -428,30 +255,9 @@ function SlotPanel({
 }
 
 const useStyles = makeStyles(({ colors, shadows, isDark }) => ({
-  header: { gap: spacing.lg },
   list: { paddingHorizontal: screenPadding, gap: spacing.lg },
-  flatList: { paddingHorizontal: screenPadding },
-  listHeader: { gap: spacing.lg, marginBottom: spacing.lg },
   legend: { flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' },
   mapSkeleton: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  note: { marginTop: -spacing.xs },
-  row: {
-    backgroundColor: colors.surface,
-    borderLeftWidth: isDark ? StyleSheet.hairlineWidth : 0,
-    borderRightWidth: isDark ? StyleSheet.hairlineWidth : 0,
-    borderColor: colors.border,
-  },
-  first: {
-    borderTopWidth: isDark ? StyleSheet.hairlineWidth : 0,
-    borderTopLeftRadius: radius.card,
-    borderTopRightRadius: radius.card,
-  },
-  last: {
-    borderBottomWidth: isDark ? StyleSheet.hairlineWidth : 0,
-    borderBottomLeftRadius: radius.card,
-    borderBottomRightRadius: radius.card,
-  },
-  separator: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   panel: {
     position: 'absolute',
     left: spacing.md,
