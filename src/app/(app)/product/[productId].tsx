@@ -1,7 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import {
   BellRing,
-  CircleCheck,
   PackageCheck,
   SlidersHorizontal,
   Smartphone,
@@ -384,7 +383,7 @@ export default function ProductScreen() {
         }
         ListFooterComponent={
           <Text variant="footnote" color="textTertiary" style={styles.footer}>
-            Liste du fournisseur : vérifiez le modèle avant la pose.
+            Modèles compatibles avec cette case.
           </Text>
         }
       />
@@ -425,7 +424,6 @@ function CompatibilityItem({
   const styles = useStyles();
   const model = row.device_models;
   const flagged = needsCheck(row.status, row.flag_reasons);
-  const validated = row.status === 'validated';
   const supplierName =
     model?.supplier_name && model.supplier_name !== model.display_name ? model.supplier_name : null;
   return (
@@ -437,14 +435,10 @@ function CompatibilityItem({
         last ? styles.itemLast : null,
       ]}
       accessible
-      accessibilityLabel={`${model?.display_name ?? 'Modèle'}${flagged ? ', compatibilité à vérifier' : ''}${
-        validated ? ', validée par SNOWOLF' : ''
-      }`}>
+      accessibilityLabel={model?.display_name ?? 'Modèle'}>
       <View style={[styles.itemIcon, flagged ? { backgroundColor: colors.warningSoft } : null]}>
         {flagged ? (
           <TriangleAlert size={16} color={colors.warning} />
-        ) : validated ? (
-          <CircleCheck size={16} color={colors.success} />
         ) : (
           <Smartphone size={16} color={colors.accentText} />
         )}
@@ -463,11 +457,6 @@ function CompatibilityItem({
         {flagged ? (
           <Text variant="footnote" color="warning">
             {describeCheckReasons(row.flag_reasons).join(' ')}
-          </Text>
-        ) : null}
-        {validated ? (
-          <Text variant="footnote" color="success">
-            Validée par SNOWOLF
           </Text>
         ) : null}
       </View>

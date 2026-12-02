@@ -61,7 +61,7 @@ const zoomOptions = [
 function locationText(selection: MapSelection) {
   if (selection.kind !== 'slot') return 'Rangée du haut (iPhone) · à droite';
   const position = slotPosition(selection.slot.slot_number);
-  if (!position) return 'Emplacement à confirmer';
+  if (!position) return 'Hors présentoir';
   const row = position.row === 1 ? 'Rangée du haut (iPhone)' : `Rangée ${position.row}`;
   return `${row} · ${position.column}${position.column === 1 ? 're' : 'e'} case en partant de la gauche`;
 }
@@ -339,9 +339,9 @@ function SlotPanel({
       ) : (
         <Text variant="footnote" color="textSecondary">
           {selection.kind === 'unnumbered'
-            ? 'Stock pas encore suivi : SNOWOLF doit d’abord valider cette case.'
+            ? 'iPhone 17 Air : stock non suivi dans l’application.'
             : selection.kind === 'unlisted'
-              ? 'Pas encore au catalogue : à confirmer avec SNOWOLF.'
+              ? 'Case sans référence au catalogue.'
               : 'Aucun produit dans cette case.'}
         </Text>
       )}

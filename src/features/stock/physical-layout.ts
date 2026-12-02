@@ -113,9 +113,9 @@ export function slotLabel(slotNumber: number | null | undefined): string {
   return position && position.row === 1 ? position.label : String(slotNumber);
 }
 
-/** « Case 16 », « Case IP12PM » ; « Case à confirmer » si la référence n'a pas de case. */
+/** « Case 16 », « Case IP12PM » ; « Hors présentoir » si la référence n'a pas de case. */
 export function slotTitle(slotNumber: number | null | undefined): string {
-  return slotNumber ? `Case ${slotLabel(slotNumber)}` : 'Case à confirmer';
+  return slotNumber ? `Case ${slotLabel(slotNumber)}` : 'Hors présentoir';
 }
 
 /**

@@ -63,27 +63,17 @@ describe('buildCompatibilitySections', () => {
     ).toEqual(['6', '1']);
   });
 
-  it('peut n’afficher que les compatibilités à vérifier', () => {
+  it('aucune compatibilité n’est présentée « à vérifier » dans la boutique', () => {
     expect(
       buildCompatibilitySections(rows, { flaggedOnly: true })
         .flatMap((s) => s.data)
         .map((r) => r.id),
-    ).toEqual(['3']);
-  });
-
-  it('un modèle indiqué pour plusieurs références n’est pas « à vérifier »', () => {
-    const multi = {
-      ...row('7', 'Galaxy A15', 'Samsung', 'flagged'),
-      flag_reasons: ['model_in_multiple_refs'],
-    };
-    const sections = buildCompatibilitySections([...rows, multi], { flaggedOnly: true });
-    expect(sections.flatMap((s) => s.data).map((r) => r.id)).toEqual(['3']);
-    expect(countVisible([...rows, multi])).toEqual({ total: 6, flagged: 1 });
+    ).toEqual([]);
   });
 });
 
 describe('countVisible', () => {
-  it('compte les compatibilités visibles et celles à vérifier', () => {
-    expect(countVisible(rows)).toEqual({ total: 5, flagged: 1 });
+  it('compte les compatibilités visibles (aucune à vérifier)', () => {
+    expect(countVisible(rows)).toEqual({ total: 5, flagged: 0 });
   });
 });

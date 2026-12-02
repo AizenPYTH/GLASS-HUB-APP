@@ -66,9 +66,9 @@ export function CatalogHitCard({
       : `Rangée ${position.row} · ${position.column}e case`
     : hit.productStatus === 'unnumbered'
       ? 'Rangée du haut · stock non suivi'
-      : 'Case à confirmer';
+      : 'Hors présentoir';
   const info = flagged
-    ? 'À vérifier avant la pose'
+    ? ''
     : alsoFor.length > 0
       ? `Aussi : ${alsoFor.join(', ')}`
       : hit.regionVariant

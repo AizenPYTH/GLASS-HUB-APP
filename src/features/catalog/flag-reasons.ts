@@ -25,15 +25,17 @@ export function describeFlagReasons(reasons: readonly string[] | null | undefine
  */
 export const INFORMATIONAL_FLAG_REASONS: ReadonlySet<string> = new Set(['model_in_multiple_refs']);
 
-/** Vrai si la compatibilité doit être présentée « à vérifier avant la pose ». */
+/**
+ * Vrai si la compatibilité doit être présentée « à vérifier avant la pose » dans la boutique.
+ * Décision du 02/12/2026 : SNOWOLF a vérifié les compatibilités signalées ; l'application des
+ * boutiques n'affiche plus aucun avertissement. Les signalements restent en base, inchangés, pour
+ * l'outil de catalogue de SNOWOLF.
+ */
 export function needsCheck(
-  status: string | null | undefined,
-  reasons: readonly string[] | null | undefined,
+  _status: string | null | undefined,
+  _reasons: readonly string[] | null | undefined,
 ): boolean {
-  if (status !== 'flagged') return false;
-  const list = reasons ?? [];
-  // Signalement sans motif (revue manuelle) : toujours à vérifier.
-  return list.length === 0 || list.some((reason) => !INFORMATIONAL_FLAG_REASONS.has(reason));
+  return false;
 }
 
 /** Motifs à afficher pour une compatibilité à vérifier (sans les motifs informatifs). */

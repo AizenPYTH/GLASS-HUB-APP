@@ -190,7 +190,7 @@ export default function OrdersScreen() {
                   variant="footnote"
                   color={item.products?.unit_price_cents == null ? 'warning' : 'textSecondary'}>
                   {item.products?.unit_price_cents == null
-                    ? 'Prix à confirmer par SNOWOLF'
+                    ? 'Prix communiqué par SNOWOLF'
                     : `${formatPrice(item.products.unit_price_cents)} HT / unité`}
                 </Text>
               </View>
@@ -230,7 +230,7 @@ export default function OrdersScreen() {
                 last
               />
               <Button
-                label="Vérifier et envoyer"
+                label="Voir et envoyer"
                 icon={Send}
                 onPress={() => {
                   setSubmitError(null);
@@ -363,7 +363,7 @@ export default function OrdersScreen() {
               label={`${displayCode(item.products?.code) ?? 'Réf.'} × ${item.quantity}`}
               value={
                 item.products?.unit_price_cents == null
-                  ? 'Prix à confirmer'
+                  ? 'Prix SNOWOLF'
                   : formatPrice(item.products.unit_price_cents * item.quantity)
               }
               valueColor={item.products?.unit_price_cents == null ? 'warning' : 'text'}

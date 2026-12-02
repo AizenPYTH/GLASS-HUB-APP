@@ -56,12 +56,14 @@ const toast = async (page, text) => page.getByTestId('toast').filter({ hasText: 
     await page.getByText(/résultats?/).first().waitFor({ timeout: 20000 });
     await shot(page, '03-recherche-a12');
     log('Recherche via suggestion « A12 »', true, await page.getByText(/\d+ résultats?/).first().innerText());
-    // Modèle « à vérifier » choisi dans la base locale : aucun nom du catalogue n'est écrit ici.
+    // Modèle signalé en base (vérifié par SNOWOLF), choisi dans la base locale : aucun nom écrit ici.
     const flaggedModel = sql(`select dm.display_name from compatibilities c join device_models dm on dm.id = c.device_model_id where c.status = 'flagged' and not (c.flag_reasons <@ array['model_in_multiple_refs']::text[]) order by dm.display_name limit 1`);
     await page.getByTestId('search-input').fill(flaggedModel);
-    await page.getByText('À vérifier avant la pose').first().waitFor({ timeout: 20000 });
-    await shot(page, '04-recherche-compatibilite-douteuse');
-    log('Compatibilité douteuse signalée avec motif', true);
+    await page.locator('[data-testid^="hit-"]:visible').first().waitFor({ timeout: 20000 });
+    await page.waitForTimeout(800);
+    const warnings = await page.getByText(/vérifier/i).count();
+    await shot(page, '04-recherche-sans-avertissement');
+    log('Compatibilité signalée en base : affichée normalement, sans « à vérifier »', warnings === 0, `mentions = ${warnings}`);
 
     await page.getByRole('tab', { name: /Présentoir/ }).click();
     await page.getByTestId('slot-16').click();

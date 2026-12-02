@@ -299,7 +299,7 @@ function Tile({
     cell.label,
     identity.brand,
     identity.name,
-    line ? `quantité ${line.quantity}` : 'à confirmer',
+    line ? `quantité ${line.quantity}` : 'stock non suivi',
   ]
     .filter(Boolean)
     .join(', ');

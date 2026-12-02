@@ -209,13 +209,13 @@ export default function OrderScreen() {
                 item.quantity_received !== null
                   ? `${item.quantity_received} reçue(s)${short ? ' · manquant' : ''}`
                   : item.unit_price_cents === null
-                    ? 'Prix à confirmer par SNOWOLF'
+                    ? 'Prix communiqué par SNOWOLF'
                     : `${formatPrice(item.unit_price_cents)} HT / unité`
               }
               value={
                 item.unit_price_cents === null ? (
                   <Text variant="footnote" color="textTertiary">
-                    Prix à confirmer
+                    Prix SNOWOLF
                   </Text>
                 ) : (
                   formatPrice(item.unit_price_cents * item.quantity)

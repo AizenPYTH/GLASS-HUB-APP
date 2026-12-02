@@ -57,7 +57,7 @@ describe('disposition physique du présentoir GlassHub 76', () => {
     expect(slotTitle(16)).toBe('Case 16');
     expect(slotLabel(7)).toBe('IP12PM');
     expect(slotTitle(7)).toBe('Case IP12PM');
-    expect(slotTitle(null)).toBe('Case à confirmer');
+    expect(slotTitle(null)).toBe('Hors présentoir');
     expect(slotPosition(16)).toEqual({ row: 2, column: 1, label: 'Ai16' });
     expect(slotPosition(76)).toEqual({ row: 5, column: 7, label: 'Ai76' });
   });

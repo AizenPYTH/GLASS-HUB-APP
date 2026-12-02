@@ -61,3 +61,11 @@ existants à adresse e-mail continuent de fonctionner.
 
 QR à imprimer (identique pour tous les présentoirs) : `docs/qr/qr-presentoir.png` (avec légende),
 `docs/qr/qr-connexion-seul.png` et `docs/qr/qr-connexion.svg` (impression grand format).
+
+## Compatibilités « à vérifier » (décision du 02/12/2026)
+
+SNOWOLF a vérifié les compatibilités signalées par l'import (libellés de marque ambigus, doublons,
+marque absente). L'application des boutiques n'affiche plus aucun avertissement « à vérifier » ;
+les signalements restent en base, inchangés, et l'écran « Catalogue fournisseur » de SNOWOLF les
+garde consultables. Aucune donnée de production n'a été modifiée pour ce changement.
+

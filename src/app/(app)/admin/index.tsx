@@ -137,20 +137,6 @@ export default function AdminHomeScreen() {
             </View>
           </Enter>
 
-          {o.catalog_flagged > 0 || o.catalog_issues_open > 0 ? (
-            <Enter index={2}>
-              <Notice
-                tone="warning"
-                title="Catalogue fournisseur à vérifier"
-                message={`${plural(o.catalog_issues_open, 'anomalie ouverte', 'anomalies ouvertes')} et ${plural(
-                  o.catalog_flagged,
-                  'compatibilité signalée',
-                  'compatibilités signalées',
-                )}. Aucune n’est validée automatiquement.`}
-                action={{ label: 'Ouvrir la revue', onPress: () => router.push('/admin/catalog') }}
-              />
-            </Enter>
-          ) : null}
         </>
       )}
 
@@ -173,12 +159,7 @@ export default function AdminHomeScreen() {
           icon={ClipboardList}
           tone="admin"
           title="Catalogue fournisseur"
-          subtitle="Compatibilités à vérifier, anomalies"
-          trailing={
-            o?.catalog_flagged ? (
-              <Badge label={String(o.catalog_flagged)} tone="warning" />
-            ) : undefined
-          }
+          subtitle="Catalogue et compatibilités"
           onPress={() => router.push('/admin/catalog')}
         />
         <ListRow
