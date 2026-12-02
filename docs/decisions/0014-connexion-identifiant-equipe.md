@@ -54,7 +54,10 @@ n’est affichée que lorsqu’elle est certaine (préfixe connu), sinon seul le
 
 ## Mise en service (production)
 
-La migration `20261202100000_comptes_identifiant_equipe.sql` n’est appliquée qu’en local. Elle doit
-être appliquée sur le serveur SNOWOLF **après validation et avant le build** ; l’ancien build
-TestFlight ne reconnaît pas les nouvelles permissions et doit être remplacé. Les comptes existants à
-adresse e-mail continuent de fonctionner.
+La migration `20261202100000_comptes_identifiant_equipe.sql` a été appliquée sur le serveur SNOWOLF
+le 02/12/2026, après validation (aucune donnée existante modifiée). L’ancien build TestFlight ne
+reconnaît pas les nouvelles permissions et doit être remplacé par un nouveau build. Les comptes
+existants à adresse e-mail continuent de fonctionner.
+
+QR à imprimer (identique pour tous les présentoirs) : `docs/qr/qr-presentoir.png` (avec légende),
+`docs/qr/qr-connexion-seul.png` et `docs/qr/qr-connexion.svg` (impression grand format).
