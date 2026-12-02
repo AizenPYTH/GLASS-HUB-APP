@@ -1,5 +1,5 @@
-import { router } from 'expo-router';
-import { Boxes, ChevronRight, PackageCheck, X } from 'lucide-react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import { Boxes, FileText, MapPin, PackageCheck, X } from 'lucide-react-native';
 import { useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
@@ -7,7 +7,12 @@ import { useSession } from '@/features/auth/session-provider';
 import { DisplaySwitcher } from '@/features/displays/display-switcher';
 import { useDisplayPlan, useStockLevels, type StockLine } from '@/features/stock/api';
 import { cellIdentity } from '@/features/stock/cell-identity';
-import { DisplayMap, selectionKey, type MapSelection } from '@/features/stock/display-map';
+import {
+  DisplayMap,
+  selectionKey,
+  type MapSelection,
+  type MapZoom,
+} from '@/features/stock/display-map';
 import { slotPosition } from '@/features/stock/physical-layout';
 import { SaleSheet, type SaleTarget } from '@/features/stock/sale-sheet';
 import { getStockStatus, stockStatusLabel, stockStatusTone } from '@/features/stock/stock-status';
@@ -18,9 +23,9 @@ import {
   EmptyState,
   ErrorState,
   IconButton,
-  PressableScale,
   Screen,
   ScreenHeader,
+  SegmentedControl,
   Skeleton,
   Text,
   Enter,
@@ -45,9 +50,28 @@ function countByStatus(lines: readonly StockLine[]) {
  * Présentoir : le plan réel 17 × 5. Touchez une case : quantité, « Vendu », fiche de la référence.
  * Les quantités se mettent à jour d'elles-mêmes quand un collègue vend (temps réel).
  */
+const zoomOptions = [
+  { value: 'fit', label: 'Tout' },
+  { value: 'medium', label: 'Zoom' },
+  { value: 'large', label: 'Détail' },
+] as const;
+
+/** Position lisible d'une case : « Rangée 2 · 3e case en partant de la gauche ». */
+function locationText(selection: MapSelection) {
+  if (selection.kind !== 'slot') return 'Rangée du haut (iPhone) · à droite';
+  const position = slotPosition(selection.slot.slot_number);
+  if (!position) return 'Emplacement à confirmer';
+  const row = position.row === 1 ? 'Rangée du haut (iPhone)' : `Rangée ${position.row}`;
+  return `${row} · ${position.column}${position.column === 1 ? 're' : 'e'} case en partant de la gauche`;
+}
+
 export default function DisplayScreen() {
   const { display, can } = useSession();
+  const params = useLocalSearchParams<{ focus?: string; model?: string; t?: string }>();
   const [selected, setSelected] = useState<MapSelection | null>(null);
+  const [zoom, setZoom] = useState<MapZoom>('fit');
+  const [forModel, setForModel] = useState<string | null>(null);
+  const [appliedFocus, setAppliedFocus] = useState<string | null>(null);
   const selectedSlot = selected?.kind === 'slot' ? selected.slot : null;
   const [saleTarget, setSaleTarget] = useState<SaleTarget | null>(null);
   const levels = useStockLevels(display?.id);
@@ -55,6 +79,20 @@ export default function DisplayScreen() {
   const { colors } = useTheme();
   const styles = useStyles();
   const barInset = useFloatingBarInset();
+
+  // Case demandée par la Recherche : sélectionnée et mise en évidence, panneau « Vendu » ouvert
+  // (mise à jour pendant le rendu, une seule fois par demande).
+  const planSlots = plan.data?.slots;
+  if (params.t && params.focus && planSlots && appliedFocus !== params.t) {
+    setAppliedFocus(params.t);
+    if (params.focus === '17AIR') {
+      setSelected({ kind: 'unnumbered', label: '17AIR' });
+    } else {
+      const slot = planSlots.find((item) => item.slot_number === Number(params.focus));
+      setSelected(slot ? { kind: 'slot', slot } : null);
+    }
+    setForModel(params.model ?? null);
+  }
 
   if (!display) {
     return (
@@ -82,9 +120,7 @@ export default function DisplayScreen() {
     void plan.refetch();
   };
 
-  const header = (
-    <ScreenHeader title="Présentoir" accessory={<DisplaySwitcher />} />
-  );
+  const header = <ScreenHeader title="Présentoir" accessory={<DisplaySwitcher />} />;
 
   const loadError = levels.error ?? plan.error;
   if (loadError) {
@@ -108,10 +144,14 @@ export default function DisplayScreen() {
         selected ? (
           <SlotPanel
             selection={selected}
+            forModel={forModel}
             line={selectedLine}
             canSell={can('sale.declare')}
             bottomOffset={barInset}
-            onClose={() => setSelected(null)}
+            onClose={() => {
+              setSelected(null);
+              setForModel(null);
+            }}
             onOpen={() => selectedLine && openProduct(selectedLine.productId)}
             onSell={() =>
               selectedLine &&
@@ -130,7 +170,7 @@ export default function DisplayScreen() {
       <ScrollView
         contentContainerStyle={[
           styles.list,
-          { paddingBottom: Math.max(spacing.huge, barInset) + (selected ? 200 : 0) },
+          { paddingBottom: Math.max(spacing.huge, barInset) + (selected ? 230 : 0) },
         ]}
         scrollIndicatorInsets={{ bottom: barInset }}
         refreshControl={
@@ -146,6 +186,12 @@ export default function DisplayScreen() {
           <Badge label={`Faible · ${counts.low}`} tone="warning" />
           <Badge label={`Vide · ${counts.out}`} tone="danger" />
         </View>
+        <SegmentedControl
+          options={zoomOptions}
+          value={zoom}
+          onChange={setZoom}
+          accessibilityLabel="Taille du plan"
+        />
         {plan.data && levels.data ? (
           <DisplayMap
             layoutCode={plan.data.layoutCode}
@@ -153,9 +199,11 @@ export default function DisplayScreen() {
             lines={levels.data}
             columns={plan.data.columns}
             selectedKey={selectionKey(selected)}
-            onSelect={(next) =>
-              setSelected(selectionKey(selected) === selectionKey(next) ? null : next)
-            }
+            zoom={zoom}
+            onSelect={(next) => {
+              setForModel(null);
+              setSelected(selectionKey(selected) === selectionKey(next) ? null : next);
+            }}
           />
         ) : (
           <View style={styles.mapSkeleton}>
@@ -165,7 +213,7 @@ export default function DisplayScreen() {
           </View>
         )}
         <Text variant="footnote" color="textTertiary">
-          Touchez une case pour vendre ou voir le détail.
+          Touchez une case pour vendre. Chiffre = quantité ; rangées numérotées de haut en bas.
         </Text>
       </ScrollView>
       <SaleSheet target={saleTarget} onClose={() => setSaleTarget(null)} />
@@ -173,9 +221,10 @@ export default function DisplayScreen() {
   );
 }
 
-/** Case sélectionnée : nom, quantité, « Vendu » et accès à la fiche. */
+/** Case sélectionnée : où elle se trouve, ce qu'elle contient, « Vendu » et la fiche. */
 function SlotPanel({
   selection,
+  forModel,
   line,
   canSell,
   bottomOffset,
@@ -184,6 +233,8 @@ function SlotPanel({
   onSell,
 }: {
   selection: MapSelection;
+  /** Modèle recherché, si l'on arrive depuis la Recherche (confirmation pour le réparateur). */
+  forModel: string | null;
   line: StockLine | undefined;
   canSell: boolean;
   /** Espace occupé en bas par la barre d'onglets flottante. */
@@ -197,50 +248,62 @@ function SlotPanel({
   const status = getStockStatus(line?.quantity, line?.alertThreshold);
   const slotNumber = selection.kind === 'slot' ? selection.slot.slot_number : null;
   const position = slotPosition(slotNumber);
-  const label = selection.kind === 'slot' ? (position?.label ?? `Case ${slotNumber}`) : selection.label;
+  const label =
+    selection.kind === 'slot' ? (position?.label ?? `Case ${slotNumber}`) : selection.label;
   const identity =
     selection.kind === 'slot'
       ? cellIdentity(line?.mainModel, { iphoneRow: position?.row === 1 })
       : { brand: 'Apple', name: null };
-  const subtitle = [identity.brand, identity.name].filter(Boolean).join(' · ');
-  const canOpen = selection.kind === 'slot' && !!line;
+  const subtitle = forModel
+    ? `Pour ${forModel}`
+    : [identity.brand, identity.name].filter(Boolean).join(' · ');
   return (
     <Enter
       style={[styles.panel, { bottom: Math.max(spacing.md, bottomOffset - spacing.sm) }]}
       testID="slot-panel">
       <View style={styles.panelTop}>
-        <PressableScale
-          onPress={onOpen}
-          disabled={!canOpen}
-          style={styles.panelInfo}
-          accessibilityLabel={canOpen ? `Ouvrir la fiche ${label}` : label}>
-          <View style={styles.panelCode}>
-            <Text variant="code" style={styles.panelCodeText}>
-              {label}
-            </Text>
-            {canOpen ? <ChevronRight size={18} color={colors.textTertiary} /> : null}
-          </View>
+        <View style={styles.panelInfo}>
+          <Text variant="code" style={styles.panelCodeText} testID="slot-panel-label">
+            {label}
+          </Text>
           {subtitle ? (
-            <Text variant="footnote" color="textSecondary">
+            <Text variant="footnote" color="textSecondary" numberOfLines={1}>
               {subtitle}
             </Text>
           ) : null}
-        </PressableScale>
+        </View>
         {line ? (
           <Badge label={stockStatusLabel(status, line.quantity)} tone={stockStatusTone[status]} />
         ) : null}
         <IconButton icon={X} variant="plain" accessibilityLabel="Fermer" onPress={onClose} />
       </View>
+      <View style={styles.location}>
+        <MapPin size={15} color={colors.accentText} />
+        <Text variant="subhead" style={styles.flex} testID="slot-location">
+          {locationText(selection)}
+        </Text>
+      </View>
       {selection.kind === 'slot' && line ? (
-        canSell ? (
+        <View style={styles.panelActions}>
+          {canSell ? (
+            <Button
+              label={line.quantity > 0 ? 'Vendu' : 'Case vide'}
+              icon={PackageCheck}
+              onPress={onSell}
+              disabled={line.quantity <= 0}
+              style={styles.flex}
+              testID="slot-sale"
+            />
+          ) : null}
           <Button
-            label={line.quantity > 0 ? 'Vendu' : 'Case vide'}
-            icon={PackageCheck}
-            onPress={onSell}
-            disabled={line.quantity <= 0}
-            testID="slot-sale"
+            label="Fiche"
+            icon={FileText}
+            variant="secondary"
+            onPress={onOpen}
+            style={canSell ? styles.ficheButton : styles.flex}
+            testID="slot-open"
           />
-        ) : null
+        </View>
       ) : (
         <Text variant="footnote" color="textSecondary">
           {selection.kind === 'unnumbered'
@@ -273,6 +336,17 @@ const useStyles = makeStyles(({ colors, shadows, isDark }) => ({
   },
   panelTop: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   panelInfo: { flex: 1, gap: 2 },
-  panelCode: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  location: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs + 2,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.md,
+    backgroundColor: colors.accentSurface,
+  },
+  panelActions: { flexDirection: 'row', gap: spacing.sm },
+  ficheButton: { width: 112 },
+  flex: { flex: 1 },
   panelCodeText: { fontSize: 24, lineHeight: 30, color: colors.text },
 }));

@@ -4,9 +4,11 @@ import { useState } from 'react';
 import { FlatList, ScrollView, StyleSheet, View } from 'react-native';
 
 import { useSession } from '@/features/auth/session-provider';
-import { useBrands, useCatalogSearch } from '@/features/catalog/api';
+import { useBrands, useCatalogSearch, useShopPrices } from '@/features/catalog/api';
 import { CatalogHitCard } from '@/features/catalog/catalog-hit-card';
 import { needsCheck } from '@/features/catalog/flag-reasons';
+import { PriceSheet } from '@/features/catalog/price-sheet';
+import { prettyModelName } from '@/features/stock/cell-identity';
 import { toUserMessage } from '@/lib/errors';
 import { plural } from '@/lib/format';
 import { useDebouncedValue } from '@/lib/use-debounced-value';
@@ -31,7 +33,14 @@ const EXAMPLES = ['A12', 'Redmi Note 13', 'iPhone 15'];
 const RESULT_LIMIT = 80;
 
 export default function SearchScreen() {
-  const { display } = useSession();
+  const { display, shop, can } = useSession();
+  const prices = useShopPrices(shop?.shop_id);
+  const canEditPrice = !!shop && can('price.manage');
+  const [priceTarget, setPriceTarget] = useState<{
+    productId: string;
+    label: string;
+    priceCents: number | null;
+  } | null>(null);
   const barInset = useFloatingBarInset();
   const [query, setQuery] = useState('');
   const [brandId, setBrandId] = useState<string | null>(null);
@@ -55,7 +64,7 @@ export default function SearchScreen() {
 
   const header = (
     <View style={styles.header}>
-      <ScreenHeader title="Recherche" subtitle="Modèle du client → référence AI, case et stock." />
+      <ScreenHeader title="Recherche" subtitle="Touchez un résultat pour voir sa case." />
       <SearchField
         value={query}
         onChangeText={setQuery}
@@ -116,12 +125,40 @@ export default function SearchScreen() {
                 (code) => code !== item.productCode,
               )}
               showStock={!!display}
-              onPress={() =>
-                router.push({
-                  pathname: '/product/[productId]',
-                  params: { productId: item.productId },
-                })
+              priceCents={prices.data?.get(item.productId) ?? null}
+              onEditPrice={
+                canEditPrice
+                  ? () =>
+                      setPriceTarget({
+                        productId: item.productId,
+                        label: item.productCode ?? 'Référence',
+                        priceCents: prices.data?.get(item.productId) ?? null,
+                      })
+                  : undefined
               }
+              onPress={() => {
+                // Parcours principal : la case est montrée sur le présentoir, prête pour « Vendu ».
+                const focus = item.slotNumber
+                  ? String(item.slotNumber)
+                  : item.productStatus === 'unnumbered'
+                    ? '17AIR'
+                    : null;
+                if (display && focus) {
+                  router.navigate({
+                    pathname: '/stock',
+                    params: {
+                      focus,
+                      model: prettyModelName(item.modelName, item.brandName),
+                      t: String(Date.now()),
+                    },
+                  });
+                } else {
+                  router.push({
+                    pathname: '/product/[productId]',
+                    params: { productId: item.productId },
+                  });
+                }
+              }}
             />
           </Enter>
         )}
@@ -166,6 +203,10 @@ export default function SearchScreen() {
             />
           )
         }
+      />
+      <PriceSheet
+        target={priceTarget && shop ? { ...priceTarget, shopId: shop.shop_id } : null}
+        onClose={() => setPriceTarget(null)}
       />
     </Screen>
   );

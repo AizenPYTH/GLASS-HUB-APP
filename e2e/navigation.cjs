@@ -29,7 +29,6 @@ const sql = (q) =>
   })
     .toString()
     .trim();
-const escape = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const results = [];
 const log = (step, ok, info = '') => {
   results.push(ok);
@@ -99,10 +98,12 @@ async function main() {
     await heading(page, 'Historique');
     await page.getByRole('tab', { name: /Accueil/ }).click();
   });
-  await step(page, 'Propriétaire · Recherche → résultat → Fiche → « Tout voir » → historique de la référence', async () => {
+  await step(page, 'Propriétaire · Recherche → résultat → case sur le présentoir → Fiche → « Tout voir » → historique de la référence', async () => {
     await page.getByRole('tab', { name: /Recherche/ }).click();
     await page.getByTestId('search-input').fill(ai16Model);
-    await page.getByRole('button', { name: new RegExp(`${escape(ai16Model)}, référence AI-16`) }).first().click();
+    await page.locator('[data-testid="hit-AI-16"]:visible').first().click();
+    await page.locator('[data-testid="slot-panel"]:visible').first().waitFor({ timeout: 20000 });
+    await page.locator('[data-testid="slot-open"]:visible').first().click();
     await page.locator('[data-testid="product-sale"]:visible').first().waitFor({ timeout: 20000 });
     await page.getByRole('button', { name: 'Tout voir' }).click();
     await page.getByText(/AI-16 · tout afficher/).waitFor({ timeout: 20000 });
@@ -110,9 +111,9 @@ async function main() {
   });
   await step(page, 'Propriétaire · Présentoir : case iPhone → panneau → fiche ; Historique', async () => {
     await page.getByRole('tab', { name: /Présentoir/ }).click();
-    await page.getByTestId('slot-5').click();
-    await page.getByTestId('slot-panel').waitFor();
-    await page.getByRole('button', { name: /Ouvrir la fiche IP11PM XSM/ }).click();
+    await page.locator('[data-testid="slot-5"]:visible').first().click();
+    await page.locator('[data-testid="slot-panel"]:visible').first().waitFor({ timeout: 15000 });
+    await page.locator('[data-testid="slot-open"]:visible').first().click();
     await page.locator('[data-testid="product-sale"]:visible').first().waitFor({ timeout: 20000 });
     await back(page);
     await page.getByRole('tab', { name: /Historique/ }).click();

@@ -78,11 +78,8 @@ if (!process.env.ONLY || process.env.ONLY === 'team') {
     await toast(page, 'Accès réactivé');
     log('Désactivation (avec confirmation) puis réactivation d’un employé', st === 'disabled' && sql(`select sm.status from shop_members sm join profiles p on p.id=sm.user_id where p.email='employe@glasshub.test'`) === 'active');
 
-    await page.getByRole('button', { name: /^Karim Démo/ }).click();
-    await page.waitForTimeout(600);
-    const selfActions = await page.locator('[data-testid="member-toggle"]:visible, [data-testid="member-renew"]:visible').count();
-    log('Propriétaire (soi-même) non modifiable depuis l’app', selfActions === 0);
-    await page.getByRole('button', { name: 'Fermer', exact: true }).first().click();
+    const selfButton = await page.getByRole('button', { name: /^Karim Démo/ }).count();
+    log('Propriétaire (soi-même) non modifiable depuis l’app (ligne non cliquable)', selfButton === 0);
     await shot(page, '04-equipe');
 
     await go(page, '/change-password');

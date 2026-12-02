@@ -127,7 +127,7 @@ async function firstLogin(page, login, code, password, email) {
     await vis(a, 'tab-stock').click();
     await vis(a, 'slot-16').waitFor({ timeout: 20000 });
     const qty = await vis(a, 'qty-16').textContent();
-    const top = await vis(a, 'slot-7').textContent();
+    const top = await vis(a, 'slot-7').getAttribute('aria-label');
     const air = await a.locator('[data-testid="cell-17AIR"]').count();
     const tabs = await a.locator('[data-testid^="tab-"]:visible').count();
     await shot(a, 'proprietaire-presentoir');

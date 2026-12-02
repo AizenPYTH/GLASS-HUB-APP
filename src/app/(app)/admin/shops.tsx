@@ -6,7 +6,7 @@ import { InitialsAvatar } from '@/features/admin/initials-avatar';
 import { shopStatusLabels, useAdminShops, useCreateShop } from '@/features/admin/api';
 import { useSession } from '@/features/auth/session-provider';
 import { useRenewCode, type NewCredentials } from '@/features/team/api';
-import { CredentialsSheet } from '@/features/team/credentials-sheet';
+import { CredentialsView } from '@/features/team/credentials-view';
 import { toUserMessage } from '@/lib/errors';
 import {
   Badge,
@@ -35,6 +35,12 @@ export default function AdminShopsScreen() {
   const [city, setCity] = useState('');
   const [error, setError] = useState<string | null>(null);
 
+  function closeSheet() {
+    setOpen(false);
+    setCredentials(null);
+    setError(null);
+  }
+
   async function submit() {
     setError(null);
     if (name.trim().length < 2) {
@@ -51,11 +57,11 @@ export default function AdminShopsScreen() {
         ownerName: ownerName.trim(),
         city: city.trim() || undefined,
       });
+      // Identifiants affichés dans la MÊME feuille (iOS n'enchaîne pas deux feuilles).
       setCredentials({ ...result, shopName: name.trim() });
       setName('');
       setOwnerName('');
       setCity('');
-      setOpen(false);
     } catch (e) {
       setError(toUserMessage(e));
     }
@@ -76,7 +82,10 @@ export default function AdminShopsScreen() {
       {shops.error ? <Notice tone="danger" message={toUserMessage(shops.error)} /> : null}
       {error && !open ? <Notice tone="danger" message={error} /> : null}
       {isPlatformAdmin && (shops.data?.length ?? 0) > 0 ? (
-        <Notice tone="info" message="Touchez une boutique pour donner un nouveau code à son propriétaire." />
+        <Notice
+          tone="info"
+          message="Touchez une boutique pour donner un nouveau code à son propriétaire."
+        />
       ) : null}
       {shops.data && shops.data.length === 0 ? (
         <EmptyState
@@ -128,46 +137,59 @@ export default function AdminShopsScreen() {
       ) : null}
 
       <Sheet
-        visible={open}
-        onClose={() => setOpen(false)}
-        title="Préparer une boutique"
+        visible={open || !!credentials}
+        onClose={closeSheet}
+        title={credentials ? 'Identifiants du propriétaire' : 'Préparer une boutique'}
         icon={Store}
         tone="admin"
-        subtitle="Un identifiant et un code sont créés pour le propriétaire, à remettre avec la livraison.">
-        <TextField
-          label="Nom de la boutique"
-          icon={Store}
-          value={name}
-          onChangeText={setName}
-          maxLength={120}
-          testID="admin-shop-name"
-        />
-        <TextField
-          label="Propriétaire (prénom et nom)"
-          icon={UserRound}
-          value={ownerName}
-          onChangeText={setOwnerName}
-          autoCapitalize="words"
-          maxLength={80}
-          testID="admin-owner-name"
-        />
-        <TextField label="Ville" icon={MapPin} value={city} onChangeText={setCity} maxLength={80} />
-        {error ? <Notice tone="danger" message={error} /> : null}
-        <Button
-          label="Créer la boutique"
-          variant="admin"
-          onPress={submit}
-          loading={createShop.isPending}
-          testID="admin-create-shop"
-        />
+        subtitle={
+          credentials
+            ? credentials.shopName
+            : 'Un identifiant et un code sont créés pour le propriétaire, à remettre avec la livraison.'
+        }>
+        {credentials ? (
+          <CredentialsView
+            credentials={credentials}
+            shopName={credentials.shopName}
+            onDone={closeSheet}
+          />
+        ) : (
+          <>
+            <TextField
+              label="Nom de la boutique"
+              icon={Store}
+              value={name}
+              onChangeText={setName}
+              maxLength={120}
+              testID="admin-shop-name"
+            />
+            <TextField
+              label="Propriétaire (prénom et nom)"
+              icon={UserRound}
+              value={ownerName}
+              onChangeText={setOwnerName}
+              autoCapitalize="words"
+              maxLength={80}
+              testID="admin-owner-name"
+            />
+            <TextField
+              label="Ville"
+              icon={MapPin}
+              value={city}
+              onChangeText={setCity}
+              maxLength={80}
+            />
+            {error ? <Notice tone="danger" message={error} /> : null}
+            <Button
+              label="Créer la boutique"
+              variant="admin"
+              onPress={submit}
+              loading={createShop.isPending}
+              testID="admin-create-shop"
+            />
+          </>
+        )}
       </Sheet>
-
-      <CredentialsSheet
-        credentials={credentials}
-        shopName={credentials?.shopName ?? ''}
-        title="Identifiants du propriétaire"
-        onClose={() => setCredentials(null)}
-      />
     </Screen>
   );
 }

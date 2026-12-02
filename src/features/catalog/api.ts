@@ -153,3 +153,19 @@ export function useSetShopPrice() {
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['shop-price'] }),
   });
 }
+
+/** Tous les prix de vente de la boutique (référence → centimes), pour la liste de recherche. */
+export function useShopPrices(shopId: string | null | undefined) {
+  return useQuery({
+    queryKey: ['shop-price', shopId, 'all'],
+    enabled: !!shopId,
+    queryFn: async (): Promise<Map<string, number>> => {
+      const { data, error } = await supabase
+        .from('shop_prices')
+        .select('product_id, price_cents')
+        .eq('shop_id', shopId!);
+      if (error) throw error;
+      return new Map((data ?? []).map((row) => [row.product_id, row.price_cents]));
+    },
+  });
+}

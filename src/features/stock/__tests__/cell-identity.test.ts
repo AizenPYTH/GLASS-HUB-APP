@@ -1,4 +1,4 @@
-import { cellIdentity } from '../cell-identity';
+import { cellIdentity, prettyModelName } from '../cell-identity';
 import { displayCode } from '../physical-layout';
 
 describe('marque et nom d’une case', () => {
@@ -21,5 +21,14 @@ describe('marque et nom d’une case', () => {
     expect(cellIdentity('ZX99')).toEqual({ brand: null, name: 'ZX99' });
     expect(cellIdentity(null)).toEqual({ brand: null, name: null });
     expect(cellIdentity('6.1寸')).toEqual({ brand: null, name: null });
+  });
+});
+
+describe('nom de modèle lisible (affichage seulement)', () => {
+  it('écrit les iPhone en toutes lettres et adoucit les majuscules', () => {
+    expect(prettyModelName('IP 15 PRO MAX', 'Apple')).toBe('iPhone 15 Pro Max');
+    expect(prettyModelName('IP 15', 'Apple')).toBe('iPhone 15');
+    expect(prettyModelName('ZX NOTE 99 PRO 5G', 'Redmi')).toBe('ZX Note 99 Pro 5G');
+    expect(prettyModelName('IP 15', 'Samsung')).toBe('IP 15');
   });
 });

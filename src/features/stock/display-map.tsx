@@ -1,5 +1,11 @@
-import { ChevronsLeftRight } from 'lucide-react-native';
-import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useEffect, useRef, type ComponentProps } from 'react';
+import {
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+  type ScrollViewInstance,
+} from 'react-native';
 
 import {
   PressableScale,
@@ -31,6 +37,9 @@ export function selectionKey(selection: MapSelection | null): string | null {
     : `${selection.kind}-${selection.label}`;
 }
 
+/** Niveau de zoom du plan : « fit » montre les 85 emplacements d'un coup d'œil. */
+export type MapZoom = 'fit' | 'medium' | 'large';
+
 type DisplayMapProps = {
   /** Code du plan (ex. « GH76-V1 ») : choisit la disposition physique réelle si elle est connue. */
   layoutCode: string | null;
@@ -40,16 +49,31 @@ type DisplayMapProps = {
   columns: number;
   selectedKey: string | null;
   onSelect: (selection: MapSelection) => void;
+  zoom?: MapZoom;
 };
 
-const TILE_WIDTH = 80;
-const TILE_HEIGHT = 118;
-const GAP = 6;
+const GAP = 3;
+const FRAME_PADDING = 8;
+const ROW_LABEL = 14;
+
+/** Taille des cases selon le zoom ; en « fit », tout le présentoir tient dans la largeur. */
+function tileSize(zoom: MapZoom, windowWidth: number, columns: number) {
+  if (zoom === 'large') return { width: 80, height: 118 };
+  if (zoom === 'medium') return { width: 48, height: 60 };
+  const available =
+    Math.min(windowWidth, 700) -
+    screenPadding * 2 -
+    FRAME_PADDING * 2 -
+    ROW_LABEL -
+    GAP * (columns - 1);
+  const width = Math.max(14, Math.floor(available / columns));
+  return { width, height: Math.round(width * 1.35) };
+}
 
 /**
- * Plan visuel du présentoir, conforme au présentoir réel : 17 emplacements × 5 rangées, à faire
- * défiler horizontalement. Chaque case est colorée selon le niveau de stock (vert disponible,
- * orange faible, rouge rupture) et porte l'étiquette imprimée sur le présentoir.
+ * Plan visuel du présentoir, conforme au présentoir réel : 17 emplacements × 5 rangées. Par défaut,
+ * tout le présentoir est visible ; « Zoom » et « Détail » agrandissent les cases et centrent la vue
+ * sur la case choisie. Couleurs : vert disponible, orange faible, rouge vide.
  */
 export function DisplayMap(props: DisplayMapProps) {
   const physical = physicalLayoutFor(props.layoutCode);
@@ -62,47 +86,79 @@ function PhysicalMap({
   lines,
   selectedKey,
   onSelect,
+  zoom = 'fit',
 }: DisplayMapProps & { rows: PhysicalCell[][] }) {
-  const { colors } = useTheme();
   const styles = useStyles();
+  const { width: windowWidth } = useWindowDimensions();
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const bySlot = new Map(slots.map((slot) => [slot.slot_number, slot]));
   const byProduct = new Map(lines.map((line) => [line.productId, line]));
   const columns = rows[0]?.length ?? 17;
+  const size = tileSize(zoom, windowWidth, columns);
+
+  // Colonne de la case choisie : la vue zoomée se centre dessus (jamais besoin de la chercher).
+  let selectedColumn = -1;
+  rows.forEach((cells) =>
+    cells.forEach((cell, index) => {
+      const key =
+        cell.kind === 'slot'
+          ? `slot-${cell.slotNumber}`
+          : cell.kind === 'empty'
+            ? null
+            : `${cell.kind}-${cell.label}`;
+      if (key && key === selectedKey) selectedColumn = index;
+    }),
+  );
+  useEffect(() => {
+    if (zoom === 'fit' || selectedColumn < 0) return;
+    const x =
+      FRAME_PADDING +
+      ROW_LABEL +
+      selectedColumn * (size.width + GAP) -
+      (windowWidth - size.width) / 2 +
+      screenPadding;
+    scrollRef.current?.scrollTo({ x: Math.max(0, x), animated: true });
+  }, [zoom, selectedColumn, size.width, windowWidth]);
+
+  const frame = (
+    <View style={styles.frame} accessibilityLabel="Plan du présentoir">
+      {rows.map((cells, rowIndex) => (
+        <View
+          key={rowIndex}
+          style={styles.row}
+          accessibilityLabel={rowIndex === 0 ? 'Rangée du haut, iPhone' : `Rangée ${rowIndex + 1}`}>
+          <Text style={[styles.rowLabel, { lineHeight: size.height }]}>{rowIndex + 1}</Text>
+          {cells.map((cell, columnIndex) => (
+            <Tile
+              key={`${rowIndex}-${columnIndex}`}
+              cell={cell}
+              slot={cell.kind === 'slot' ? bySlot.get(cell.slotNumber) : undefined}
+              byProduct={byProduct}
+              iphoneRow={rowIndex === 0}
+              selectedKey={selectedKey}
+              onSelect={onSelect}
+              zoom={zoom}
+              size={size}
+            />
+          ))}
+        </View>
+      ))}
+    </View>
+  );
 
   return (
     <View style={styles.wrap}>
-      <View style={styles.hint}>
-        <ChevronsLeftRight size={14} color={colors.textTertiary} />
-        <Text variant="footnote" color="textTertiary">
-          {`${columns} cases × ${rows.length} rangées · faites glisser`}
-        </Text>
-      </View>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator
-        contentContainerStyle={styles.scroll}
-        accessibilityLabel="Plan du présentoir">
-        <View style={styles.frame}>
-          {rows.map((cells, rowIndex) => (
-            <View
-              key={rowIndex}
-              style={styles.row}
-              accessibilityLabel={rowIndex === 0 ? 'Rangée 1, iPhone' : `Rangée ${rowIndex + 1}`}>
-              {cells.map((cell, columnIndex) => (
-                <Tile
-                  key={`${rowIndex}-${columnIndex}`}
-                  cell={cell}
-                  slot={cell.kind === 'slot' ? bySlot.get(cell.slotNumber) : undefined}
-                  byProduct={byProduct}
-                  iphoneRow={rowIndex === 0}
-                  selectedKey={selectedKey}
-                  onSelect={onSelect}
-                />
-              ))}
-            </View>
-          ))}
-        </View>
-      </ScrollView>
+      {zoom === 'fit' ? (
+        <View style={styles.fitContainer}>{frame}</View>
+      ) : (
+        <ScrollView
+          ref={scrollRef}
+          horizontal
+          showsHorizontalScrollIndicator
+          contentContainerStyle={styles.scroll}>
+          {frame}
+        </ScrollView>
+      )}
     </View>
   );
 }
@@ -114,6 +170,8 @@ function Tile({
   iphoneRow,
   selectedKey,
   onSelect,
+  zoom,
+  size,
 }: {
   cell: PhysicalCell;
   slot: PlanSlot | undefined;
@@ -121,26 +179,38 @@ function Tile({
   iphoneRow: boolean;
   selectedKey: string | null;
   onSelect: (selection: MapSelection) => void;
+  zoom: MapZoom;
+  size: { width: number; height: number };
 }) {
   const theme = useTheme();
   const styles = useStyles();
+  const dims = { width: size.width, height: size.height };
+  const compact = zoom !== 'large';
+  const qtyFont =
+    zoom === 'fit'
+      ? { fontSize: Math.min(11, Math.round(size.width * 0.6)), lineHeight: size.height }
+      : null;
 
   if (cell.kind === 'empty') {
     return (
       <View
-        style={[styles.tile, styles.empty]}
+        style={[styles.tile, dims, styles.empty]}
         accessible
         accessibilityLabel={cell.label ? `Emplacement ${cell.label}, vide` : 'Emplacement vide'}>
-        <View style={styles.body}>
-          <Text variant="footnote" color="textTertiary">
-            vide
-          </Text>
-        </View>
-        <View style={[styles.strip, styles.stripMuted]}>
-          <Text style={styles.stripText} numberOfLines={3}>
-            {cell.label ?? '—'}
-          </Text>
-        </View>
+        {compact ? null : (
+          <>
+            <View style={styles.body}>
+              <Text variant="footnote" color="textTertiary">
+                vide
+              </Text>
+            </View>
+            <View style={[styles.strip, styles.stripMuted]}>
+              <Text style={styles.stripText} numberOfLines={3}>
+                {cell.label ?? '—'}
+              </Text>
+            </View>
+          </>
+        )}
       </View>
     );
   }
@@ -156,25 +226,35 @@ function Tile({
         }}
         pressedScale={0.94}
         accessibilityLabel={`${cell.label}, Apple, stock non suivi`}
-        accessibilityState={{ selected }}
+        aria-selected={selected}
         testID={`cell-${cell.label}`}
-        style={[styles.tile, styles.neutral, selected ? styles.selected : null]}>
-        <View style={styles.body}>
-          <Text style={styles.brand} numberOfLines={1}>
-            Apple
+        style={[styles.tile, dims, styles.neutral, selected ? styles.selected : null]}>
+        {zoom === 'fit' ? (
+          <Text style={[styles.fitQty, qtyFont]} color="textTertiary">
+            –
           </Text>
-          <Text variant="code" color="textTertiary" style={styles.quantity}>
-            —
-          </Text>
-          <Text style={styles.name} numberOfLines={1}>
-            {cell.kind === 'unnumbered' ? 'Sans n°' : 'Hors cat.'}
-          </Text>
-        </View>
-        <View style={styles.strip}>
-          <Text style={styles.stripText} numberOfLines={3}>
-            {cell.label}
-          </Text>
-        </View>
+        ) : zoom === 'medium' ? (
+          <MediumContent quantity="–" label={cell.label} />
+        ) : (
+          <>
+            <View style={styles.body}>
+              <Text style={styles.brand} numberOfLines={1}>
+                Apple
+              </Text>
+              <Text variant="code" color="textTertiary" style={styles.quantity}>
+                —
+              </Text>
+              <Text style={styles.name} numberOfLines={1}>
+                {cell.kind === 'unnumbered' ? 'Sans n°' : 'Hors cat.'}
+              </Text>
+            </View>
+            <View style={styles.strip}>
+              <Text style={styles.stripText} numberOfLines={3}>
+                {cell.label}
+              </Text>
+            </View>
+          </>
+        )}
       </PressableScale>
     );
   }
@@ -192,6 +272,7 @@ function Tile({
   ]
     .filter(Boolean)
     .join(', ');
+  const qtyColor = tone ? tone.foreground : 'textTertiary';
 
   return (
     <PressableScale
@@ -202,34 +283,79 @@ function Tile({
       }}
       pressedScale={0.94}
       accessibilityLabel={label}
-      accessibilityState={{ selected }}
+      aria-selected={selected}
       testID={`slot-${cell.slotNumber}`}
       style={[
         styles.tile,
+        dims,
         tone ? { borderColor: tone.border, backgroundColor: tone.soft } : styles.neutral,
         selected ? styles.selected : null,
       ]}>
-      <View style={styles.body}>
-        <Text style={styles.brand} numberOfLines={1}>
-          {identity.brand ?? ' '}
-        </Text>
-        <Text
-          variant="code"
-          color={tone ? tone.foreground : 'textTertiary'}
-          style={styles.quantity}
-          testID={`qty-${cell.slotNumber}`}>
+      {zoom === 'fit' ? (
+        <Text style={[styles.fitQty, qtyFont]} color={qtyColor} testID={`qty-${cell.slotNumber}`}>
           {line ? line.quantity : '?'}
         </Text>
-        <Text style={styles.name} numberOfLines={2}>
-          {identity.name ?? ' '}
+      ) : zoom === 'medium' ? (
+        <MediumContent
+          quantity={line ? String(line.quantity) : '?'}
+          quantityColor={qtyColor}
+          label={cell.label}
+          testID={`qty-${cell.slotNumber}`}
+        />
+      ) : (
+        <>
+          <View style={styles.body}>
+            <Text style={styles.brand} numberOfLines={1}>
+              {identity.brand ?? ' '}
+            </Text>
+            <Text
+              variant="code"
+              color={qtyColor}
+              style={styles.quantity}
+              testID={`qty-${cell.slotNumber}`}>
+              {line ? line.quantity : '?'}
+            </Text>
+            <Text style={styles.name} numberOfLines={2}>
+              {identity.name ?? ' '}
+            </Text>
+          </View>
+          <View style={styles.strip}>
+            <Text style={styles.stripText} numberOfLines={3}>
+              {cell.label}
+            </Text>
+          </View>
+        </>
+      )}
+    </PressableScale>
+  );
+}
+
+/** Contenu d'une case au zoom moyen : quantité et étiquette abrégée. */
+function MediumContent({
+  quantity,
+  quantityColor = 'textTertiary',
+  label,
+  testID,
+}: {
+  quantity: string;
+  quantityColor?: ComponentProps<typeof Text>['color'];
+  label: string;
+  testID?: string;
+}) {
+  const styles = useStyles();
+  return (
+    <>
+      <View style={styles.mediumBody}>
+        <Text variant="code" color={quantityColor} style={styles.mediumQty} testID={testID}>
+          {quantity}
         </Text>
       </View>
       <View style={styles.strip}>
-        <Text style={styles.stripText} numberOfLines={3}>
-          {cell.label}
+        <Text style={styles.mediumLabel} numberOfLines={2}>
+          {label}
         </Text>
       </View>
-    </PressableScale>
+    </>
   );
 }
 
@@ -262,7 +388,7 @@ function SimpleGrid({ slots, lines, columns, selectedKey, onSelect }: DisplayMap
               }}
               pressedScale={0.94}
               accessibilityLabel={`Case ${slot.slot_number}, ${line?.code ?? 'référence'}, quantité ${line?.quantity ?? '?'}`}
-              accessibilityState={{ selected }}
+              aria-selected={selected}
               testID={`slot-${slot.slot_number}`}
               style={[
                 styles.simpleTile,
@@ -287,27 +413,37 @@ function SimpleGrid({ slots, lines, columns, selectedKey, onSelect }: DisplayMap
 }
 
 const useStyles = makeStyles(({ colors, isDark }) => ({
-  wrap: { gap: spacing.sm, marginHorizontal: -screenPadding },
-  hint: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs + 2,
-    paddingHorizontal: screenPadding,
-  },
+  wrap: { marginHorizontal: -screenPadding },
+  fitContainer: { paddingHorizontal: screenPadding },
   scroll: { paddingHorizontal: screenPadding, paddingBottom: spacing.sm },
   frame: {
-    gap: GAP + 4,
-    padding: spacing.md,
+    gap: GAP + 2,
+    padding: FRAME_PADDING,
     borderRadius: radius.lg,
     backgroundColor: isDark ? colors.surface : colors.surfaceRaised,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.borderStrong,
   },
   row: { flexDirection: 'row', gap: GAP },
+  rowLabel: {
+    width: ROW_LABEL - GAP,
+    fontFamily: fontFamily.mono,
+    fontSize: 9,
+    textAlign: 'center',
+    color: colors.textTertiary,
+  },
+  fitQty: { fontFamily: fontFamily.monoBold, textAlign: 'center', alignSelf: 'stretch' },
+  mediumBody: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  mediumQty: { fontSize: 16, lineHeight: 20 },
+  mediumLabel: {
+    fontFamily: fontFamily.mono,
+    fontSize: 7,
+    lineHeight: 8.5,
+    textAlign: 'center',
+    color: isDark ? '#F4E3A1' : '#3B2F00',
+  },
   tile: {
-    width: TILE_WIDTH,
-    height: TILE_HEIGHT,
-    borderRadius: radius.md - 2,
+    borderRadius: 6,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -348,11 +484,13 @@ const useStyles = makeStyles(({ colors, isDark }) => ({
     borderStyle: 'dashed',
     backgroundColor: 'transparent',
   },
+  // Case choisie : contour épais et halo bleu, visibles même en vue d'ensemble.
   selected: {
     borderColor: colors.accent,
     borderWidth: 2,
     backgroundColor: colors.accentSurface,
-    boxShadow: `0px 0px 0px 3px ${colors.accentSoft}`,
+    boxShadow: `0px 0px 0px 3px ${colors.accent}`,
+    zIndex: 2,
   },
   code: {
     fontFamily: fontFamily.mono,
@@ -365,7 +503,7 @@ const useStyles = makeStyles(({ colors, isDark }) => ({
   /** Bandeau d'étiquette, comme la bande jaune imprimée sous les cases du présentoir. */
   strip: {
     alignSelf: 'stretch',
-    minHeight: 24,
+    minHeight: 18,
     paddingHorizontal: 2,
     alignItems: 'center',
     justifyContent: 'center',

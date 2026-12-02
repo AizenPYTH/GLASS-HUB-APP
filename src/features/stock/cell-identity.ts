@@ -54,3 +54,12 @@ export function cellIdentity(
   const name = tidy(rest);
   return { brand, name: name || null };
 }
+
+/**
+ * Nom de modèle lisible (affichage seulement ; la recherche utilise les noms d'origine) :
+ * « IP 15 PRO MAX » → « iPhone 15 Pro Max », « SAM A54 5G » reste reconnaissable.
+ */
+export function prettyModelName(name: string, brand?: string | null): string {
+  const tidied = tidy(name.trim());
+  return brand === 'Apple' ? tidied.replace(/^(?:IP|IPHONE)\s*/i, 'iPhone ') : tidied;
+}

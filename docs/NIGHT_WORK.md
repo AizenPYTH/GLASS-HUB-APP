@@ -264,6 +264,18 @@ activation 8/8, boutique 13/13, équipe/SNOWOLF **15/15**, par clics **21/21**, 
   comptes `e2e/first-login-team.cjs` (14/14, vente visible sur l'autre téléphone en moins d'une seconde).
 - Migration 10 appliquée en local seulement : à appliquer sur SNOWOLF après validation, avant le build.
 
+## Parcours Recherche → case → Vendu, prix, zoom, boutons iPhone
+
+- Toucher un résultat ouvre le Présentoir sur la case (contour bleu, seule mise en évidence),
+  avec l'emplacement en clair (« Rangée 2 · 1re case en partant de la gauche ») et « Vendu ».
+- Recherche : cartes de hauteur identique, noms lisibles (« iPhone 15 Pro »), rangée et rang de la
+  case, stock, prix de la boutique ; bouton « Prix » (propriétaire seulement) directement sur la carte.
+- Présentoir : vue « Tout » par défaut (tout le présentoir d'un coup d'œil), « Zoom » et « Détail »
+  centrés sur la case choisie ; panneau avec « Vendu » et « Fiche ».
+- Boutons sans effet sur iPhone corrigés : une feuille fermée et une autre ouverte au même instant
+  (invitation, nouveau code, désactivation, création de boutique) → une seule feuille par action.
+- Tests : `e2e/search-to-sale.cjs` 7/7 (trois exécutions de suite), toutes les suites relancées.
+
 ## Problèmes restants (connus, non masqués)
 
 1. **Aucun e-mail n'est envoyé** (invitations, activation, mot de passe oublié) : SMTP + fonction Edge
