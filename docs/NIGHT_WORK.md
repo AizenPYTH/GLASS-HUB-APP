@@ -251,6 +251,19 @@ activation 8/8, boutique 13/13, équipe/SNOWOLF **15/15**, par clics **21/21**, 
   Les données déjà importées sur le serveur ne sont pas modifiées.
 - Tests : 7 tests de disposition, 3 tests des motifs « à vérifier », test d’import mis à jour.
 
+## Connexion simplifiée, équipe et application en six espaces (ADR 0014)
+
+- QR commun à tous les présentoirs ; identifiant + code provisoire (7 jours, usage unique) remis
+  avec la livraison ; première connexion : mot de passe, confirmation, e-mail ; aucun e-mail requis.
+- Équipe : tout réparateur invite un collègue (identifiant + code à partager) qui rejoint la même
+  boutique sans scanner ; le propriétaire désactive un accès ou donne un nouveau code.
+- Stock synchronisé en temps réel entre téléphones ; prix de vente propre à la boutique.
+- Six espaces : Accueil, Présentoir, Commandes, Recherche, Historique, Compte. Mode démonstration,
+  liens par e-mail et invitations par adresse e-mail retirés de l'application (données conservées).
+- Tests : 203 pgTAP (dont 38 nouveaux), 4 scénarios de concurrence, Jest, parcours navigateur à deux
+  comptes `e2e/first-login-team.cjs` (14/14, vente visible sur l'autre téléphone en moins d'une seconde).
+- Migration 10 appliquée en local seulement : à appliquer sur SNOWOLF après validation, avant le build.
+
 ## Problèmes restants (connus, non masqués)
 
 1. **Aucun e-mail n'est envoyé** (invitations, activation, mot de passe oublié) : SMTP + fonction Edge

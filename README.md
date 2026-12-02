@@ -21,20 +21,20 @@ au format iPhone. **Rien n’a encore été exécuté sur un iPhone** (aucune co
 | Domaine | État | Détail |
 |---|---|---|
 | Socle : Expo SDK 58, TypeScript strict, lint, tests, CI | ✅ | Compilation du bundle iOS reproductible ; **aucune compilation native iOS exécutée** |
-| Base de données : RLS, rôles, isolation des boutiques | ✅ | 165 tests pgTAP + 4 scénarios de concurrence |
+| Base de données : RLS, rôles, isolation des boutiques | ✅ | 203 tests pgTAP + 4 scénarios de concurrence |
 | Design system (toasts, confirmations, squelettes, erreurs, segments, QR) | ✅ | Contrôle visuel navigateur (iPhone 15 Pro) |
-| Connexion, démarrage à froid sur un lien profond | ✅ | Parcours navigateur |
-| Invitations : acceptation **explicite** obligatoire | ✅ | Serveur + écran d’acceptation / refus |
-| Équipe : inviter, annuler, changer de rôle, désactiver / réactiver | ✅ | Parcours navigateur ; **l’e-mail d’invitation n’est pas envoyé** (service d’e-mails à brancher) |
-| Activation du propriétaire | 🟡 | Fonctionne avec un lien généré par le serveur ; **aucun e-mail n’est encore envoyé** |
-| Mot de passe oublié | 🟡 | Écran présent, non testé (dépend de l’envoi d’e-mails) |
+| Connexion : QR commun → identifiant + code provisoire → première connexion (mot de passe, e-mail) | ✅ | pgTAP + parcours navigateur ; **aucun e-mail nécessaire** (ADR 0014) |
+| Équipe : tout réparateur invite un collègue (identifiant + code à partager), le propriétaire désactive | ✅ | Parcours navigateur à deux comptes dans la même boutique |
+| Mot de passe oublié : nouveau code provisoire (propriétaire pour son équipe, SNOWOLF pour le propriétaire) | ✅ | pgTAP + écran |
+| Stock synchronisé en temps réel entre les téléphones de la boutique | ✅ | Parcours navigateur à deux comptes (mise à jour < 1 s) |
+| Prix de vente propre à la boutique (fixé par le propriétaire) | ✅ | pgTAP + parcours navigateur |
 | Changement de mot de passe (mot de passe actuel exigé) | ✅ | Parcours navigateur |
 | Déconnexion : simple (cet appareil seulement) et de tous les appareils (sessions **révoquées côté serveur**, refus immédiat) | ✅ | pgTAP + parcours navigateur à plusieurs sessions |
 | Suppression de compte (exigence App Store) : demande dans l’app, anonymisation puis suppression effective du compte de connexion par SNOWOLF | ✅ | pgTAP + parcours navigateur (l’appareil du compte supprimé est déconnecté immédiatement) |
 | Recherche (marque / modèle → référence AI, case, stock) | ✅ | Données fournisseur réelles, compatibilités douteuses et validées distinguées |
 | Fiche référence (liste virtualisée des modèles compatibles, filtre, vente, mouvement, seuils, historique) | ✅ | Parcours navigateur |
 | Ventes (bloquées à 0, anti-doublon, ventes simultanées, quantité) | ✅ | Serveur + écran (plan et fiche) |
-| Plan du présentoir (disposition lue en base, marquée provisoire), historique filtrable | ✅ | Parcours navigateur |
+| Présentoir : plan réel 17 × 5 (marque, nom, quantité ; rangée iPhone sans AI), historique | ✅ | Parcours navigateur |
 | Mouvements de stock (entrée, sortie, inventaire) et seuils d’alerte | ✅ | Serveur + écrans testés |
 | Commandes : panier, ajout libre, récapitulatif, envoi, réception totale ou partielle, annulation | ✅ | Parcours navigateur (dont réception partielle) |
 | Traitement des commandes par SNOWOLF (confirmer, expédier) | ✅ | Parcours navigateur |
@@ -94,7 +94,7 @@ src/
   app/            Écrans (Expo Router : 1 fichier = 1 route)
     (auth)/       Bienvenue, connexion, mot de passe oublié
     (app)/        Espace connecté : onglets, fiche référence, équipe, administration
-  features/       Logique par domaine : auth, invitations, catalog, stock, orders, displays, admin
+  features/       Logique par domaine : auth, team, catalog, stock, orders, displays, admin
   ui/             Design system : tokens (couleurs, typographie…) et composants
   lib/            Client Supabase, gestion des erreurs, configuration
 supabase/
@@ -118,6 +118,8 @@ docs/             Architecture, décisions, catalogue, Supabase, feuille de rout
 
 Détails : [docs/architecture.md](docs/architecture.md) et [docs/decisions/](docs/decisions/).
 
-## Démonstration sans présentoir
+## QR code du présentoir
 
-QR code de test et parcours de scan complet : [docs/demo](docs/demo/README.md).
+Un seul QR, identique sur tous les présentoirs : `glasshub://connexion`. Il ouvre la connexion ; le
+présentoir affiché est celui que SNOWOLF a attribué à la boutique (ADR 0014). Il est affiché dans
+l’administration (fiche d’un présentoir) pour l’impression.

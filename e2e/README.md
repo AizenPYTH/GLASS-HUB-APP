@@ -19,11 +19,11 @@ retour haptique, le trousseau iOS et les liens universels ne sont pas couverts.
 ## Ordre conseillé
 
 ```bash
-node e2e/activation.cjs "$SECRET_KEY" "$PUBLISHABLE_KEY" .data/demo-password.txt /tmp/captures
+node e2e/create-test-owner.cjs "$PUBLISHABLE_KEY" .data/demo-password.txt
 ```
 
 ```bash
-OTHER_OWNER_PASSWORD=<valeur affichée par activation> node e2e/security-probes.cjs "$PUBLISHABLE_KEY" .data/demo-password.txt <e-mail affiché par activation> <jeton QR de GH-001>
+OTHER_OWNER_PASSWORD=<valeur affichée par create-test-owner> node e2e/security-probes.cjs "$PUBLISHABLE_KEY" .data/demo-password.txt <adresse affichée par create-test-owner> <jeton QR de GH-001>
 ```
 
 Les mots de passe des comptes fictifs créés par les scripts sont générés aléatoirement à chaque
@@ -42,18 +42,18 @@ node e2e/navigation.cjs /tmp/captures .data/demo-password.txt "$PUBLISHABLE_KEY"
 ```
 
 ```bash
-node e2e/demo-scan.cjs /tmp/captures .data/demo-password.txt
+PUBLISHABLE_KEY="$PUBLISHABLE_KEY" node e2e/first-login-team.cjs /tmp/captures .data/demo-password.txt
 ```
 
 Chaque script affiche `OK` / `ÉCHEC` par étape et se termine en erreur si une étape échoue.
 
 | Script | Ce qui est vérifié |
 |---|---|
-| `activation.cjs` | Activation d'un propriétaire, invitation **acceptée explicitement** (F1), refus d'une invitation |
+| `create-test-owner.cjs` | Seconde boutique fictive et son propriétaire (première connexion faite) pour les sondes d'isolation |
 | `security-probes.cjs` | 45 tentatives interdites (anonyme, employé, responsable, autre boutique, fonctions SNOWOLF) |
 | `shop-flows.cjs` | Accueil, recherche, vente depuis le plan, mouvement, seuils, commande, traitement SNOWOLF, réception partielle, droits employé, cohérence du registre |
 | `team-admin-flows.cjs` | Équipe, mot de passe, prix, revue « à vérifier », présentoir (QR, stock initial), suppression d'un compte temporaire en deux étapes (anonymisation, puis suppression effective : l'appareil du compte est déconnecté immédiatement) |
-| `demo-scan.cjs` | Présentoir de démonstration GH-001 : ouverture par le lien du QR (fourni dans `docs/demo`), stock simulé, vente, rupture, fiche et modèles compatibles, recherche, commandes masquées, sortie ; QR inconnu ; **aucune écriture réseau et base inchangée** |
+| `first-login-team.cjs` | SNOWOLF crée la boutique (identifiant + code) ; premier écran sans formulaire ; lien du QR commun ; première connexion (mot de passe, confirmation, e-mail) ; présentoir 17 × 5 ; invitation d'un collègue qui rejoint la même boutique sans scanner ; vente visible en temps réel sur l'autre téléphone ; dernière vitre vendue simultanément (une seule vente acceptée) ; prix de la boutique |
 | `navigation.cjs` | Chaque écran atteint **uniquement par des clics** pour les trois profils ; « Se déconnecter » ne ferme que l'appareil courant ; « Déconnecter tous mes appareils » fait refuser immédiatement les autres sessions par le serveur |
 
 Les modèles recherchés par ces scripts sont lus dans la base locale : aucun nom du catalogue

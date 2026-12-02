@@ -23,9 +23,11 @@ SNOWOLF est utilisé, réactivé avec votre accord (coût accepté) ; aucun autr
   barre d’onglets flottante en verre givré (bleue boutique, violette SNOWOLF), cartes héros,
   animations discrètes et retour haptique ; contraste vérifié par tests (ADR 0011).
 
-- **Présentoir de démonstration GH-001** : QR de test à afficher sur un autre écran
-  ([docs/demo](demo/README.md)) qui suit le vrai parcours de scan, avec stock et ventes simulés sur
-  l’iPhone, sans aucune écriture sur le serveur (ADR 0012).
+- **Connexion simplifiée et équipe** (ADR 0014) : QR commun à tous les présentoirs, identifiant +
+  code provisoire remis avec la livraison, première connexion (mot de passe, e-mail), invitation d’un
+  collègue par identifiant + code à partager, stock synchronisé en direct entre les téléphones, prix
+  de vente de la boutique. Six espaces : Accueil, Présentoir, Commandes, Recherche, Historique,
+  Compte. Le mode démonstration (ADR 0012) est retiré.
 
 - **Plan du présentoir réel** : 17 emplacements × 5 rangées comme sur la photo (rangée iPhone
   étiquetée par modèle, numéros 41/47/48 absents, emplacements vides Ai77–Ai82), défilement

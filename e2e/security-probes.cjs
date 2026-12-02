@@ -2,11 +2,11 @@
  * Sondes de sécurité à travers l'API locale réelle (Auth + PostgREST), avec la clé PUBLIQUE uniquement.
  * Toutes les opérations interdites tentées DOIVENT échouer ; un succès serait une faille.
  *
- *   OTHER_OWNER_PASSWORD=<affiché par e2e/activation.cjs> \\
+ *   OTHER_OWNER_PASSWORD=<affiché par e2e/create-test-owner.cjs> \\
  *   node e2e/security-probes.cjs <clé publique locale> <fichier mot de passe démo> <e-mail autre propriétaire> <jeton QR GH-001>
  *
  * Base LOCALE uniquement (refus de toute autre adresse). Prérequis : données de démonstration et
- * parcours e2e/activation.cjs (qui crée la boutique « Boutique Activation » et son propriétaire).
+ * script e2e/create-test-owner.cjs (seconde boutique et son propriétaire, première connexion faite).
  */
 const fs = require('node:fs');
 const { createClient } = require('@supabase/supabase-js');

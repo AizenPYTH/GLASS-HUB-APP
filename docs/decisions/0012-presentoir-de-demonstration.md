@@ -1,6 +1,6 @@
 # 0012 — Présentoir de démonstration GH-001 (scan sans présentoir physique)
 
-- **Statut** : accepté (02/12/2026)
+- **Statut** : remplacé par l’ADR 0014 (QR commun à tous les présentoirs) — mode démonstration retiré
 - **Besoin** : tester le parcours complet du scan (reconnaissance, présentoir, références, modèles
   compatibles, stock, vente) sans présentoir physique, sans modifier aucune donnée réelle et sans
   toucher aux rôles, aux droits ni au backend SNOWOLF.
