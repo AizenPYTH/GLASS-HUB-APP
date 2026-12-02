@@ -25,15 +25,14 @@ export function DemoBanner({ compact = false }: { compact?: boolean }) {
         <FlaskConical size={18} color={colors.warning} strokeWidth={2.2} />
       </View>
       <View style={styles.texts}>
-        <Text variant="subhead" color="warning">
-          Mode démonstration · GH-001
+        <Text variant="subhead" color="warning" numberOfLines={1}>
+          Mode démonstration
         </Text>
-        {compact ? null : (
-          <Text variant="footnote" color="textSecondary">
-            Stock et ventes simulés sur cet iPhone : aucune donnée réelle n’est modifiée. Références
-            et modèles compatibles issus du vrai catalogue.
-          </Text>
-        )}
+        <Text variant="footnote" color="textSecondary">
+          {compact
+            ? 'Présentoir GH-001 · stock simulé sur cet iPhone'
+            : 'Présentoir GH-001 : stock et ventes simulés sur cet iPhone, aucune donnée réelle n’est modifiée. Références et modèles compatibles issus du vrai catalogue.'}
+        </Text>
       </View>
       <PressableScale
         onPress={() => {

@@ -117,3 +117,7 @@ docs/             Architecture, décisions, catalogue, Supabase, feuille de rout
 - Chaque envoi sur GitHub est analysé par **gitleaks** (CI).
 
 Détails : [docs/architecture.md](docs/architecture.md) et [docs/decisions/](docs/decisions/).
+
+## Démonstration sans présentoir
+
+QR code de test et parcours de scan complet : [docs/demo](docs/demo/README.md).

@@ -23,6 +23,10 @@ SNOWOLF est utilisé, réactivé avec votre accord (coût accepté) ; aucun autr
   barre d’onglets flottante en verre givré (bleue boutique, violette SNOWOLF), cartes héros,
   animations discrètes et retour haptique ; contraste vérifié par tests (ADR 0011).
 
+- **Présentoir de démonstration GH-001** : QR de test (Compte → Présentoir de démonstration ou
+  [docs/demo](demo/README.md)) qui suit le vrai parcours de scan, avec stock et ventes simulés sur
+  l’iPhone, sans aucune écriture sur le serveur (ADR 0012).
+
 ## Fonctionnalités encore incomplètes
 
 | Élément | Ce qui manque |
