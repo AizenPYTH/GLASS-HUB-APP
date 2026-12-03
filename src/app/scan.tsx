@@ -23,9 +23,9 @@ export default function ScanScreen() {
   const styles = useStyles();
   const [permission, requestPermission] = useCameraPermissions();
   const [torch, setTorch] = useState(false);
-  const [state, setState] = useState<{ status: 'idle' } | { status: 'message'; message: string }>(
-    { status: 'idle' },
-  );
+  const [state, setState] = useState<{ status: 'idle' } | { status: 'message'; message: string }>({
+    status: 'idle',
+  });
   const locked = useRef(false);
 
   function close() {
@@ -38,10 +38,13 @@ export default function ScanScreen() {
     locked.current = true;
     // Seul le QR commun GlassHub est accepté ; son contenu n'est jamais ouvert ni exécuté.
     if (isConnectionQr(data)) {
-      router.replace('/sign-in');
+      router.replace('/boutique');
       return;
     }
-    setState({ status: 'message', message: 'Ce QR code n’est pas celui d’un présentoir GlassHub.' });
+    setState({
+      status: 'message',
+      message: 'Ce QR code n’est pas celui d’un présentoir GlassHub.',
+    });
   }
 
   function retry() {
@@ -85,9 +88,9 @@ export default function ScanScreen() {
                 />
               )}
               <Button
-                label="J’ai mes identifiants"
+                label="Saisir le code boutique"
                 variant="ghost"
-                onPress={() => router.replace('/sign-in')}
+                onPress={() => router.replace('/boutique')}
                 testID="scan-sign-in"
               />
             </View>

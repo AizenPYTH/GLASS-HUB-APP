@@ -9,6 +9,8 @@ export type SaleMovement = {
   reason: string | null;
   performed_at: string;
   product_id: string;
+  /** Modèle cherché puis vendu (null : vente faite directement depuis le présentoir). */
+  model?: string | null;
 };
 
 const UNDO_REASON = 'Vente annulée';
@@ -38,19 +40,38 @@ export function summarizeSales(
     return { key: dayKey(date), label: DAY_LETTERS[date.getDay()]!, date, count: 0 };
   });
   const byDay = new Map(days.map((day) => [day.key, day]));
-  const byProduct = new Map<string, number>();
+  // « Les plus vendues » : par modèle vendu quand il est connu, sinon par case.
+  const byModel = new Map<string, { productId: string; model: string | null; count: number }>();
+  const lastKeyByProduct = new Map<string, string>();
   const todayKey = dayKey(now);
   let todayRevenue = 0;
   let todayMissingPrice = 0;
 
-  for (const movement of movements) {
+  // Ordre chronologique : une vente annulée se déduit de la dernière vente de la même case.
+  const chronological = [...movements].sort(
+    (a, b) => new Date(a.performed_at).getTime() - new Date(b.performed_at).getTime(),
+  );
+  for (const movement of chronological) {
     const units = soldUnits(movement);
     if (!units) continue;
     const key = dayKey(new Date(movement.performed_at));
     const day = byDay.get(key);
     if (!day) continue;
     day.count += units;
-    byProduct.set(movement.product_id, (byProduct.get(movement.product_id) ?? 0) + units);
+    const topKey =
+      units > 0
+        ? movement.model
+          ? `${movement.product_id}|${movement.model}`
+          : movement.product_id
+        : (lastKeyByProduct.get(movement.product_id) ?? movement.product_id);
+    if (units > 0) lastKeyByProduct.set(movement.product_id, topKey);
+    const entry = byModel.get(topKey) ?? {
+      productId: movement.product_id,
+      model: units > 0 ? (movement.model ?? null) : null,
+      count: 0,
+    };
+    entry.count += units;
+    byModel.set(topKey, entry);
     if (key === todayKey) {
       const price = prices.get(movement.product_id);
       if (price === undefined) todayMissingPrice += units;
@@ -58,11 +79,10 @@ export function summarizeSales(
     }
   }
 
-  const top = [...byProduct.entries()]
-    .filter(([, count]) => count > 0)
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 3)
-    .map(([productId, count]) => ({ productId, count }));
+  const top = [...byModel.values()]
+    .filter((entry) => entry.count > 0)
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 3);
 
   return {
     days: days.map((day) => ({ ...day, count: Math.max(0, day.count) })),

@@ -62,6 +62,10 @@ const messages: Record<string, string> = {
   GH_NO_LOGIN_ACCOUNT: 'Ce compte n’utilise pas de code provisoire.',
   GH_NOT_REQUIRED: 'Votre compte est déjà activé.',
   GH_CODE_EXPIRED: 'Ce code a expiré. Demandez un nouveau code.',
+  GH_ACTIVATION_CODE_INVALID:
+    'Code d’activation incorrect ou déjà utilisé. Si votre compte est déjà activé, appuyez sur « J’ai déjà un compte ».',
+  GH_TOO_MANY_ATTEMPTS: 'Trop d’essais. Réessayez dans 15 minutes.',
+  GH_SHOP_CODE_IMMUTABLE: 'Le code boutique ne peut pas être modifié.',
   GH_PASSWORD_NOT_CHANGED: 'Choisissez un nouveau mot de passe, différent du code reçu.',
 };
 

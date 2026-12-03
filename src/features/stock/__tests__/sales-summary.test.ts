@@ -52,9 +52,31 @@ describe('résumé des ventes', () => {
       now,
     );
     expect(summary.top).toEqual([
-      { productId: 'b', count: 5 },
-      { productId: 'd', count: 3 },
-      { productId: 'a', count: 2 },
+      { productId: 'b', model: null, count: 5 },
+      { productId: 'd', model: null, count: 3 },
+      { productId: 'a', model: null, count: 2 },
     ]);
+  });
+
+  it('classe par modèle vendu (cherché puis vendu) et déduit l’annulation du bon modèle', () => {
+    const forModel = (model: string, daysAgo: number, hour: number): SaleMovement => ({
+      ...sale('a', daysAgo),
+      performed_at: at(daysAgo, hour),
+      model,
+    });
+    const undo: SaleMovement = {
+      ...sale('a', 0),
+      performed_at: at(0, 12),
+      movement_type: 'manual_in',
+      quantity_delta: 1,
+      reason: 'Vente annulée',
+    };
+    const summary = summarizeSales(
+      [forModel('Phone X', 1, 9), forModel('Phone X', 0, 9), forModel('Phone Y', 0, 11), undo],
+      new Map(),
+      now,
+    );
+    expect(summary.top).toEqual([{ productId: 'a', model: 'Phone X', count: 2 }]);
+    expect(summary.today).toBe(1);
   });
 });

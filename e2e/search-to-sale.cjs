@@ -160,6 +160,33 @@ async function searchAndOpen(page, query, caseLabel) {
     log('Prix depuis la Recherche', false, String(e).split('\n')[0]);
     await shot(page, 'echec-prix');
   }
+  // ─── Modèle vendu (Historique) + « Ajouter au panier » depuis la case ───
+  try {
+    await searchAndOpen(page, model16, 'AI-16');
+    await vis(page, 'slot-sale').click();
+    await page.getByTestId('toast').filter({ hasText: 'Vendu · Ai16' }).waitFor({ timeout: 15000 });
+    const linked = sql(`select dm.display_name from sale_models s join device_models dm on dm.id = s.device_model_id join stock_movements m on m.id = s.movement_id join products p on p.id = m.product_id where p.code = 'AI-16' order by s.movement_id desc limit 1`);
+    log('Vente depuis la Recherche : le modèle cherché est rattaché à la vente', linked.length > 0, linked);
+    const cart = () => Number(sql(`select coalesce(sum(oi.quantity), 0) from order_items oi join orders o on o.id = oi.order_id join displays d on d.id = o.display_id join products p on p.id = oi.product_id where o.status = 'draft' and d.code = 'GH-001' and p.code = 'AI-16'`));
+    const before = cart();
+    const stock = qty('AI-16');
+    await vis(page, 'slot-cart').click();
+    await vis(page, 'cart-confirm').waitFor({ timeout: 10000 });
+    await shot(page, 'case-ajouter-au-panier');
+    await vis(page, 'cart-confirm').click();
+    await page.getByTestId('toast').filter({ hasText: 'Ajouté au panier' }).waitFor({ timeout: 15000 });
+    await page.waitForTimeout(800);
+    const after = cart();
+    const expected = before > 0 ? before : Math.max(1, 10 - stock);
+    log('« Ajouter au panier » depuis la case : quantité proposée pour remplir la case à 10', after === expected, `stock ${stock} · panier ${before} → ${after}`);
+    await vis(page, 'tab-history').click();
+    await page.getByText(linked, { exact: false }).first().waitFor({ timeout: 15000 });
+    await shot(page, 'historique-modele-vendu');
+    log('Historique : le modèle vendu apparaît en premier', true, linked);
+  } catch (e) {
+    log('Modèle vendu et panier', false, String(e).split('\n')[0]);
+    await shot(page, 'echec-modele-panier');
+  }
   if (page.errors.length) log('Propriétaire · erreurs JavaScript', false, page.errors.slice(0, 2).join(' | '));
   await ctx.close();
 

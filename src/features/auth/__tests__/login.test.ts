@@ -5,6 +5,7 @@ import {
   isConnectionQr,
   loginEmailFor,
   normalizePassword,
+  normalizeShopCode,
 } from '../login';
 
 describe('QR commun de connexion', () => {
@@ -42,10 +43,24 @@ describe('identifiant de connexion', () => {
     expect(formatCode('7KQ29XMB')).toBe('7KQ2 9XMB');
   });
 
-  it('prépare un message d’invitation court avec identifiant et code', () => {
-    const message = invitationMessage({ shopName: 'Atelier Test', loginId: 'lea-1234', code: 'ABCD2345' });
-    expect(message).toContain('lea-1234');
+  it('prépare un message d’invitation court : code boutique, code d’activation, identifiant', () => {
+    const message = invitationMessage({
+      shopName: 'Atelier Test',
+      shopCode: 'K7P4-M2QX',
+      loginId: 'lea-1234',
+      code: 'ABCD2345',
+    });
+    expect(message).toContain('K7P4-M2QX');
     expect(message).toContain('ABCD 2345');
-    expect(message.split('\n').length).toBeLessThanOrEqual(7);
+    expect(message).toContain('lea-1234');
+    expect(message.split('\n').length).toBeLessThanOrEqual(8);
+  });
+
+  it('remet en forme le code boutique saisi librement', () => {
+    expect(normalizeShopCode('k7p4 m2qx')).toBe('K7P4-M2QX');
+    expect(normalizeShopCode('K7P4M2QX')).toBe('K7P4-M2QX');
+    expect(normalizeShopCode(' k7p4-m2qx ')).toBe('K7P4-M2QX');
+    expect(normalizeShopCode('K7P4')).toBeNull();
+    expect(normalizeShopCode('julie-4821')).toBeNull();
   });
 });

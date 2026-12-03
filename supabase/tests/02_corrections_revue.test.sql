@@ -274,7 +274,8 @@ select is(
 select is(
   (select array_agg(p.proname::text order by p.proname) from pg_proc p
    where p.pronamespace = 'public'::regnamespace and has_function_privilege('anon', p.oid, 'execute')),
-  array['resolve_display_token'], 'F5 · Seule la résolution de QR est ouverte aux visiteurs');
+  array['find_shop', 'resolve_activation', 'resolve_display_token'],
+  'F5 · Seuls la résolution de QR, la reconnaissance de boutique et l’activation sont ouvertes aux visiteurs');
 
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"f1000000-0000-0000-0000-0000000000a3","role":"authenticated"}', true);

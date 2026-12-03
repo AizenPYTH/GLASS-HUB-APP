@@ -6,6 +6,7 @@ import { toUserMessage } from '@/lib/errors';
 import { Button, Chip, ConfirmSheet, Stepper, Text, spacing, useToast } from '@/ui';
 
 import { useSetStockSettings } from './api';
+import { CASE_CAPACITY } from './capacity';
 
 export type ThresholdTarget = {
   displayId: string;
@@ -76,7 +77,7 @@ function ThresholdForm({ target, onClose }: { target: ThresholdTarget; onClose: 
         value={threshold}
         onChange={setThreshold}
         min={0}
-        max={1000}
+        max={CASE_CAPACITY}
       />
       <View style={styles.target}>
         <Text variant="subhead" color="textSecondary">
@@ -87,7 +88,7 @@ function ThresholdForm({ target, onClose }: { target: ThresholdTarget; onClose: 
             label="Définir une quantité cible"
             variant="secondary"
             size="md"
-            onPress={() => setTargetQuantity(Math.max(threshold * 2, threshold + 1))}
+            onPress={() => setTargetQuantity(CASE_CAPACITY)}
           />
         ) : (
           <>
@@ -96,7 +97,7 @@ function ThresholdForm({ target, onClose }: { target: ThresholdTarget; onClose: 
               value={targetQuantity}
               onChange={setTargetQuantity}
               min={0}
-              max={10000}
+              max={CASE_CAPACITY}
             />
             <Chip label="Sans quantité cible" onPress={() => setTargetQuantity(null)} />
           </>

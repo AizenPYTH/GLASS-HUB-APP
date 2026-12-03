@@ -294,9 +294,12 @@ export default function HomeScreen() {
                       const identity = cellIdentity(line?.mainModel, {
                         iphoneRow: (line?.slotNumber ?? 99) <= 15,
                       });
+                      // Le modèle cherché puis vendu en premier ; la case est rappelée à côté.
+                      const fallback = [identity.brand, identity.name].filter(Boolean).join(' ');
+                      const caseCode = line?.code ?? null;
                       return (
                         <ListRow
-                          key={entry.productId}
+                          key={`${entry.productId}|${entry.model ?? ''}`}
                           leading={
                             <View style={styles.rank}>
                               <Text variant="code" color="textSecondary">
@@ -304,10 +307,8 @@ export default function HomeScreen() {
                               </Text>
                             </View>
                           }
-                          title={line?.code ?? 'Case'}
-                          subtitle={
-                            [identity.brand, identity.name].filter(Boolean).join(' · ') || undefined
-                          }
+                          title={entry.model ?? (fallback || caseCode || 'Case')}
+                          subtitle={caseCode ? `Case ${caseCode}` : undefined}
                           trailing={
                             <Badge
                               label={`${entry.count} vendue${entry.count > 1 ? 's' : ''}`}

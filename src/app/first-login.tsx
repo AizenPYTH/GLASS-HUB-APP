@@ -2,10 +2,27 @@ import { KeyRound, Lock, Mail } from 'lucide-react-native';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { completeFirstLogin, emailSchema, passwordSchema, updatePassword } from '@/features/auth/api';
+import {
+  completeFirstLogin,
+  emailSchema,
+  passwordSchema,
+  updatePassword,
+} from '@/features/auth/api';
 import { useSession } from '@/features/auth/session-provider';
 import { toUserMessage } from '@/lib/errors';
-import { Button, EmptyState, Halo, LogoMark, Notice, Screen, Text, TextField, spacing } from '@/ui';
+import {
+  Button,
+  Card,
+  DataRow,
+  EmptyState,
+  Halo,
+  LogoMark,
+  Notice,
+  Screen,
+  Text,
+  TextField,
+  spacing,
+} from '@/ui';
 
 /**
  * Première connexion (obligatoire) : nouveau mot de passe, confirmation, adresse e-mail.
@@ -13,6 +30,7 @@ import { Button, EmptyState, Halo, LogoMark, Notice, Screen, Text, TextField, sp
  */
 export default function FirstLoginScreen() {
   const { context, refreshContext, signOut } = useSession();
+  const loginId = context?.account?.login_id ?? null;
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
   const [email, setEmail] = useState('');
@@ -71,6 +89,16 @@ export default function FirstLoginScreen() {
           Première connexion : choisissez votre mot de passe.
         </Text>
       </View>
+      {loginId ? (
+        <Card testID="first-login-id">
+          <DataRow label="Votre identifiant" value={loginId} mono last />
+        </Card>
+      ) : null}
+      {loginId ? (
+        <Text variant="footnote" color="textSecondary">
+          Notez-le : avec votre mot de passe, il sert à vous reconnecter.
+        </Text>
+      ) : null}
       <View style={styles.form}>
         <TextField
           label="Nouveau mot de passe"

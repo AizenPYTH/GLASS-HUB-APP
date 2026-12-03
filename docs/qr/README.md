@@ -1,8 +1,9 @@
 # QR code des présentoirs
 
-Un seul QR, **identique pour tous les présentoirs** : il contient `glasshub://connexion` et ouvre la
-connexion dans l’application GlassHub Pro (ADR 0014). Il n’identifie aucun présentoir et ne donne
-accès à rien sans identifiant.
+Un seul QR, **identique pour tous les présentoirs** : il contient `glasshub://connexion` et ouvre,
+dans l’application GlassHub Pro, la saisie du **code boutique** (ADR 0014, ADR 0016). Il n’identifie
+aucune boutique ni aucun présentoir et ne donne accès à rien : il faut ensuite le code boutique (fiche
+de livraison) puis un code d’activation ou un mot de passe.
 
 | Fichier | Usage |
 |---|---|

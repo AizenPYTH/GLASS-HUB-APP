@@ -49,17 +49,23 @@ export function MovementRow({
     <View
       style={styles.row}
       accessible
-      accessibilityLabel={`${label}${showProduct ? ` ${code}` : ''}, ${delta}, stock ${movement.quantity_after}, ${formatDateTime(
+      accessibilityLabel={`${label}${movement.model ? ` ${movement.model}` : ''}${showProduct ? ` ${code}` : ''}, ${delta}, stock ${movement.quantity_after}, ${formatDateTime(
         movement.performed_at,
       )}${movement.reason ? `, motif : ${movement.reason}` : ''}`}>
       <View style={[styles.icon, { backgroundColor: tone.soft }]}>
         <Icon size={17} color={theme.colors[tone.foreground]} strokeWidth={2.1} />
       </View>
       <View style={styles.texts}>
+        {/* Vente faite depuis la Recherche : le modèle vendu en premier, la case à côté. */}
         <Text variant="bodyStrong" numberOfLines={1}>
-          {showProduct ? `${code} · ${label}` : label}
+          {movement.model
+            ? `${movement.model} · ${label}`
+            : showProduct
+              ? `${code} · ${label}`
+              : label}
         </Text>
         <Text variant="footnote" color="textSecondary" numberOfLines={2}>
+          {movement.model && showProduct ? `Case ${code} · ` : ''}
           {formatRelative(movement.performed_at)}
           {movement.reason ? ` · ${movement.reason}` : ''}
         </Text>

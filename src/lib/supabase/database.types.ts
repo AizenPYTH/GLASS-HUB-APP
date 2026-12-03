@@ -399,6 +399,38 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"sale_models": {
+                  Row: {
+                    "device_model_id": string,"movement_id": number,"shop_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "device_model_id": string,"movement_id": number,"shop_id": string
+                  }
+                  Update: {
+                    "device_model_id"?: string,"movement_id"?: number,"shop_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sale_models_device_model_id_fkey"
+      columns: ["device_model_id"]
+isOneToOne: false
+      referencedRelation: "device_models"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sale_models_movement_id_fkey"
+      columns: ["movement_id"]
+isOneToOne: true
+      referencedRelation: "stock_movements"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sale_models_shop_id_fkey"
+      columns: ["shop_id"]
+isOneToOne: false
+      referencedRelation: "shops"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"shop_invitations": {
                   Row: {
                     "accepted_at": string | null,"accepted_by": string | null,"created_at": string,"declined_at": string | null,"email": string,"expires_at": string,"id": string,"invited_by": string | null,"is_owner": boolean,"revoked_at": string | null,"role": Database["public"]['Enums']["shop_role"],"shop_id": string
@@ -467,14 +499,14 @@ isOneToOne: false
                   ]
                 },"shops": {
                   Row: {
-                    "activated_at": string | null,"address_line1": string | null,"address_line2": string | null,"city": string | null,"country_code": string,"created_at": string,"created_by": string | null,"email": string | null,"id": string,"legal_name": string | null,"name": string,"phone": string | null,"postal_code": string | null,"siret": string | null,"status": Database["public"]['Enums']["shop_status"],"updated_at": string
+                    "activated_at": string | null,"address_line1": string | null,"address_line2": string | null,"city": string | null,"country_code": string,"created_at": string,"created_by": string | null,"email": string | null,"id": string,"legal_name": string | null,"name": string,"phone": string | null,"postal_code": string | null,"shop_code": string,"siret": string | null,"status": Database["public"]['Enums']["shop_status"],"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "activated_at"?: string | null,"address_line1"?: string | null,"address_line2"?: string | null,"city"?: string | null,"country_code"?: string,"created_at"?: string,"created_by"?: string | null,"email"?: string | null,"id"?: string,"legal_name"?: string | null,"name": string,"phone"?: string | null,"postal_code"?: string | null,"siret"?: string | null,"status"?: Database["public"]['Enums']["shop_status"],"updated_at"?: string
+                    "activated_at"?: string | null,"address_line1"?: string | null,"address_line2"?: string | null,"city"?: string | null,"country_code"?: string,"created_at"?: string,"created_by"?: string | null,"email"?: string | null,"id"?: string,"legal_name"?: string | null,"name": string,"phone"?: string | null,"postal_code"?: string | null,"shop_code"?: string,"siret"?: string | null,"status"?: Database["public"]['Enums']["shop_status"],"updated_at"?: string
                   }
                   Update: {
-                    "activated_at"?: string | null,"address_line1"?: string | null,"address_line2"?: string | null,"city"?: string | null,"country_code"?: string,"created_at"?: string,"created_by"?: string | null,"email"?: string | null,"id"?: string,"legal_name"?: string | null,"name"?: string,"phone"?: string | null,"postal_code"?: string | null,"siret"?: string | null,"status"?: Database["public"]['Enums']["shop_status"],"updated_at"?: string
+                    "activated_at"?: string | null,"address_line1"?: string | null,"address_line2"?: string | null,"city"?: string | null,"country_code"?: string,"created_at"?: string,"created_by"?: string | null,"email"?: string | null,"id"?: string,"legal_name"?: string | null,"name"?: string,"phone"?: string | null,"postal_code"?: string | null,"shop_code"?: string,"siret"?: string | null,"status"?: Database["public"]['Enums']["shop_status"],"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -606,6 +638,9 @@ isOneToOne: false
 "decline_invitation":
 { Args: { "p_invitation_id": string }; Returns: undefined
                            },
+"find_shop":
+{ Args: { "p_code": string }; Returns: Json
+                           },
 "get_display_overview":
 { Args: { "p_display_id": string }; Returns: Json
                            },
@@ -627,7 +662,7 @@ isOneToOne: false
 { Args: { "p_order_id": string,"p_received"?: Json }; Returns: undefined
                            },
 "record_sale":
-{ Args: { "p_client_request_id"?: string,"p_display_id": string,"p_product_id": string,"p_quantity"?: number }; Returns: Json
+{ Args: { "p_client_request_id"?: string,"p_device_model_id"?: string,"p_display_id": string,"p_product_id": string,"p_quantity"?: number }; Returns: Json
                            },
 "record_stock_movement":
 { Args: { "p_client_request_id"?: string,"p_display_id": string,"p_movement_type": Database["public"]['Enums']["stock_movement_type"],"p_product_id": string,"p_quantity": number,"p_reason"?: string }; Returns: Json
@@ -637,6 +672,9 @@ isOneToOne: false
                            },
 "request_account_deletion":
 { Args: { "p_reason"?: string }; Returns: string
+                           },
+"resolve_activation":
+{ Args: { "p_code": string,"p_shop_code": string }; Returns: string
                            },
 "resolve_display_token":
 { Args: { "p_token": string }; Returns: Json

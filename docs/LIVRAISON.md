@@ -23,6 +23,12 @@ SNOWOLF est utilisé, réactivé avec votre accord (coût accepté) ; aucun autr
   barre d’onglets flottante en verre givré (bleue boutique, violette SNOWOLF), cartes héros,
   animations discrètes et retour haptique ; contraste vérifié par tests (ADR 0011).
 
+- **Code boutique, modèle vendu, panier** (ADR 0016) : après le QR commun, « Code boutique » →
+  boutique reconnue → code d’activation → mot de passe (l’identifiant à garder est affiché) ; les
+  collègues reçoivent le même code boutique et leur propre code d’activation. « Les plus vendues »
+  affiche le modèle vendu (case en second). Depuis le présentoir, « Ajouter au panier » avec choix de
+  la quantité (10 vitres par case). Migration à appliquer sur le serveur SNOWOLF avant le build.
+
 - **Interface « Cristal »** (ADR 0015) : Ardoise « Aujourd’hui » sur l’Accueil (violette « À traiter »
   côté SNOWOLF), même case étiquetée sur le plan, la recherche, le panneau et la fiche, prix en
   chiffres lisibles sur chaque carte de recherche, onglet actif étendu (six onglets lisibles sur
@@ -53,11 +59,11 @@ SNOWOLF est utilisé, réactivé avec votre accord (coût accepté) ; aucun autr
 
 | Vérification | Résultat |
 |---|---|
-| pgTAP (sécurité, F1–F6, parcours SNOWOLF/compte, sessions/suppression, comptes à identifiant/équipe) | 203/203 |
+| pgTAP (sécurité, F1–F6, parcours SNOWOLF/compte, sessions/suppression, comptes à identifiant/équipe, code boutique/modèle vendu) | 231/231 |
 | Concurrence (4 scénarios) · analyse statique SQL | 4/4 · sans erreur |
-| Jest · TypeScript · ESLint | 92/92 · 0 erreur · 0 avertissement |
+| Jest · TypeScript · ESLint | 101/101 · 0 erreur · 0 avertissement |
 | Sondes de sécurité via l’API réelle | 45/45 |
-| Parcours navigateur : connexion + équipe à deux comptes · boutique · équipe/SNOWOLF · par clics | 14/14 · 13/13 · 14/14 · 21/21 |
+| Parcours navigateur : code boutique + équipe à deux comptes · boutique · équipe/SNOWOLF · par clics · recherche → vente → panier | 19/19 · 13/13 · 14/14 · 21/21 · 11/11 |
 | Export du bundle iOS | réussi |
 | Compilation native et essai sur iPhone | non exécutés |
 

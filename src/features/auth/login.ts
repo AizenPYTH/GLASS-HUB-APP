@@ -1,7 +1,7 @@
 /**
- * Connexion par identifiant : le QR commun à tous les présentoirs ouvre la connexion ; le
- * réparateur saisit l'identifiant et le code provisoire remis avec la livraison (ou envoyés par
- * un collègue), puis choisit son mot de passe à la première connexion.
+ * Connexion : le QR commun à tous les présentoirs ouvre l'application ; le réparateur saisit le
+ * code de sa boutique, la boutique est reconnue, puis il active son compte (code d'activation remis
+ * avec la livraison ou envoyé par un collègue) ou se connecte (identifiant + mot de passe).
  */
 
 /** Contenu du QR collé sur TOUS les présentoirs : il n'identifie aucun présentoir. */
@@ -30,7 +30,9 @@ export function loginEmailFor(input: string): string | null {
  */
 export function normalizePassword(input: string): string {
   const compact = input.replace(/[\s-]/g, '');
-  return /^[A-Za-z0-9]{8}$/.test(compact) && input.trim().length <= 9 ? compact.toUpperCase() : input;
+  return /^[A-Za-z0-9]{8}$/.test(compact) && input.trim().length <= 9
+    ? compact.toUpperCase()
+    : input;
 }
 
 /** Affichage lisible d'un code : « 7KQ2 9XMB ». */
@@ -38,14 +40,29 @@ export function formatCode(code: string): string {
   return code.length === 8 ? `${code.slice(0, 4)} ${code.slice(4)}` : code;
 }
 
+/**
+ * Code boutique saisi librement (« k7p4 m2qx », « K7P4M2QX ») → « K7P4-M2QX » ; null si le format
+ * est faux. Il identifie la boutique, jamais une personne : il n'ouvre rien à lui seul.
+ */
+export function normalizeShopCode(input: string): string | null {
+  const compact = input.replace(/[\s-]/g, '').toUpperCase();
+  return /^[A-Z0-9]{8}$/.test(compact) ? `${compact.slice(0, 4)}-${compact.slice(4)}` : null;
+}
+
 /** Message prêt à partager pour un collègue invité. */
-export function invitationMessage(input: { shopName: string; loginId: string; code: string }) {
+export function invitationMessage(input: {
+  shopName: string;
+  shopCode: string | null;
+  loginId: string;
+  code: string;
+}) {
   return [
     `Rejoins ${input.shopName} sur GlassHub Pro.`,
     '1. Installe l’application GlassHub Pro.',
-    '2. Appuie sur « J’ai mes identifiants ».',
-    `3. Identifiant : ${input.loginId}`,
-    `   Code : ${formatCode(input.code)} (valable 7 jours, à usage unique)`,
-    '4. Choisis ton mot de passe.',
+    '2. Scanne le QR code du présentoir (ou « Saisir le code boutique »).',
+    ...(input.shopCode ? [`3. Code boutique : ${input.shopCode}`] : []),
+    `${input.shopCode ? '4' : '3'}. Code d’activation : ${formatCode(input.code)} (valable 7 jours, à usage unique).`,
+    `${input.shopCode ? '5' : '4'}. Choisis ton mot de passe.`,
+    `Ton identifiant pour te reconnecter : ${input.loginId}`,
   ].join('\n');
 }

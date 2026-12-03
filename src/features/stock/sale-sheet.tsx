@@ -15,6 +15,8 @@ export type SaleTarget = {
   productCode: string;
   slotNumber: number | null;
   available: number;
+  /** Modèle cherché puis vendu (depuis la Recherche). */
+  deviceModelId?: string | null;
 };
 
 /**
@@ -42,6 +44,7 @@ export function SaleSheet({ target, onClose }: { target: SaleTarget | null; onCl
         displayId: target.displayId,
         productId: target.productId,
         quantity,
+        deviceModelId: target.deviceModelId,
       });
       toast({
         tone: 'success',

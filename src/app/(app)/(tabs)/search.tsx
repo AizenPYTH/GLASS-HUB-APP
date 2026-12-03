@@ -165,6 +165,7 @@ export default function SearchScreen() {
                     params: {
                       focus,
                       model: prettyModelName(item.modelName, item.brandName),
+                      mid: item.deviceModelId,
                       t: String(Date.now()),
                     },
                   });

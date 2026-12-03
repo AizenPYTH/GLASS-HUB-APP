@@ -1,11 +1,14 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Boxes, FileText, MapPin, PackageCheck, Plus, X } from 'lucide-react-native';
+import { Boxes, FileText, MapPin, PackageCheck, Plus, ShoppingCart, X } from 'lucide-react-native';
 import { useState } from 'react';
 import { RefreshControl, ScrollView, View, useWindowDimensions } from 'react-native';
 
 import { useSession } from '@/features/auth/session-provider';
 import { DisplaySwitcher } from '@/features/displays/display-switcher';
+import { useOrders } from '@/features/orders/api';
+import { CartSheet, type CartTarget } from '@/features/orders/cart-sheet';
 import { useDisplayPlan, useStockLevels, type StockLine } from '@/features/stock/api';
+import { CASE_CAPACITY } from '@/features/stock/capacity';
 import { cellIdentity } from '@/features/stock/cell-identity';
 import {
   DisplayMap,
@@ -71,14 +74,24 @@ function locationText(selection: MapSelection) {
 
 export default function DisplayScreen() {
   const { display, can } = useSession();
-  const params = useLocalSearchParams<{ focus?: string; model?: string; t?: string }>();
+  const params = useLocalSearchParams<{
+    focus?: string;
+    model?: string;
+    mid?: string;
+    t?: string;
+  }>();
   const [selected, setSelected] = useState<MapSelection | null>(null);
   const [zoom, setZoom] = useState<MapZoom>('fit');
   const [forModel, setForModel] = useState<string | null>(null);
+  // Modèle cherché : rattaché à la vente tant que « Pour {modèle} » est affiché.
+  const [forModelId, setForModelId] = useState<string | null>(null);
   const [appliedFocus, setAppliedFocus] = useState<string | null>(null);
   const selectedSlot = selected?.kind === 'slot' ? selected.slot : null;
   const [saleTarget, setSaleTarget] = useState<SaleTarget | null>(null);
   const quickSale = useQuickSale();
+  const [cartTarget, setCartTarget] = useState<CartTarget | null>(null);
+  const canOrder = can('order.manage');
+  const orders = useOrders(canOrder ? display?.id : null);
   const [saleStatus, setSaleStatus] = useState<ButtonStatus>('idle');
   const levels = useStockLevels(display?.id);
   const plan = useDisplayPlan(display?.id);
@@ -98,6 +111,7 @@ export default function DisplayScreen() {
       setSelected(slot ? { kind: 'slot', slot } : null);
     }
     setForModel(params.model ?? null);
+    setForModelId(params.mid && /^[0-9a-f-]{36}$/i.test(params.mid) ? params.mid : null);
   }
 
   if (!display) {
@@ -119,6 +133,10 @@ export default function DisplayScreen() {
   const selectedLine = selectedSlot?.product_id
     ? byProduct.get(selectedSlot.product_id)
     : undefined;
+  const cartItems = orders.data?.find((order) => order.status === 'draft')?.order_items ?? [];
+  const inCart = selectedLine
+    ? (cartItems.find((item) => item.product_id === selectedLine.productId)?.quantity ?? 0)
+    : 0;
   const openProduct = (productId: string) =>
     router.push({ pathname: '/product/[productId]', params: { productId } });
   const refresh = () => {
@@ -169,6 +187,7 @@ export default function DisplayScreen() {
                   productId: selectedLine.productId,
                   label:
                     slotPosition(selectedSlot?.slot_number)?.label ?? selectedLine.code ?? 'Case',
+                  deviceModelId: forModel ? forModelId : null,
                 })
                 .then((ok) => {
                   // Cristal : le bouton confirme lui-même la vente (vert + coche), puis revient.
@@ -176,6 +195,19 @@ export default function DisplayScreen() {
                   setTimeout(() => setSaleStatus('idle'), ok ? 900 : 1600);
                 });
             }}
+            canOrder={canOrder}
+            inCart={inCart}
+            onAddToCart={() =>
+              selectedLine &&
+              setCartTarget({
+                displayId: display.id,
+                productId: selectedLine.productId,
+                label:
+                  slotPosition(selectedSlot?.slot_number)?.label ?? selectedLine.code ?? 'Case',
+                stock: selectedLine.quantity,
+                inCart,
+              })
+            }
             onSellMany={() =>
               selectedLine &&
               setSaleTarget({
@@ -185,6 +217,7 @@ export default function DisplayScreen() {
                 productCode: selectedLine.code ?? 'Référence',
                 slotNumber: selectedSlot?.slot_number ?? null,
                 available: selectedLine.quantity,
+                deviceModelId: forModel ? forModelId : null,
               })
             }
           />
@@ -245,6 +278,7 @@ export default function DisplayScreen() {
         </Text>
       </ScrollView>
       <SaleSheet target={saleTarget} onClose={() => setSaleTarget(null)} />
+      <CartSheet target={cartTarget} onClose={() => setCartTarget(null)} />
     </Screen>
   );
 }
@@ -262,6 +296,9 @@ function SlotPanel({
   onSellMany,
   selling,
   saleStatus,
+  canOrder,
+  inCart,
+  onAddToCart,
 }: {
   selection: MapSelection;
   /** Modèle recherché, si l'on arrive depuis la Recherche (confirmation pour le réparateur). */
@@ -277,6 +314,11 @@ function SlotPanel({
   onSellMany: () => void;
   selling: boolean;
   saleStatus: ButtonStatus;
+  /** Droit de commander (order.manage) : bouton « Ajouter au panier ». */
+  canOrder: boolean;
+  /** Quantité déjà au panier pour cette case. */
+  inCart: number;
+  onAddToCart: () => void;
 }) {
   const { colors } = useTheme();
   const styles = useStyles();
@@ -364,6 +406,19 @@ function SlotPanel({
             testID="slot-open"
           />
         </View>
+      ) : null}
+      {selection.kind === 'slot' && line ? (
+        canOrder && (line.quantity < CASE_CAPACITY || inCart > 0) ? (
+          // Case à recompléter (10 vitres par case) : commande en deux gestes.
+          <Button
+            label={inCart > 0 ? `Au panier : ${inCart} · modifier` : 'Ajouter au panier'}
+            icon={ShoppingCart}
+            variant={status === 'ok' ? 'ghost' : 'secondary'}
+            size="md"
+            onPress={onAddToCart}
+            testID="slot-cart"
+          />
+        ) : null
       ) : (
         <Text variant="footnote" color="textSecondary">
           {selection.kind === 'unnumbered'

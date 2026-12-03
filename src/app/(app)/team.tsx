@@ -8,6 +8,7 @@ import {
   useInviteColleague,
   useRenewCode,
   useSetMemberStatus,
+  useShopCode,
   useTeam,
   type NewCredentials,
   type TeamMember,
@@ -39,6 +40,7 @@ import {
 export default function TeamScreen() {
   const { shop, context, can } = useSession();
   const team = useTeam(shop?.shop_id);
+  const shopCode = useShopCode(shop?.shop_id);
   const invite = useInviteColleague();
   const renew = useRenewCode();
   const setStatus = useSetMemberStatus();
@@ -184,6 +186,7 @@ export default function TeamScreen() {
           <CredentialsView
             credentials={credentials}
             shopName={shop.shop_name}
+            shopCode={shopCode.data}
             onDone={closeInvite}
           />
         ) : (
@@ -237,6 +240,7 @@ export default function TeamScreen() {
           <CredentialsView
             credentials={credentials}
             shopName={shop.shop_name}
+            shopCode={shopCode.data}
             onDone={closeMember}
           />
         ) : (

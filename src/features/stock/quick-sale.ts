@@ -23,12 +23,14 @@ export function useQuickSale() {
     displayId: string;
     productId: string;
     label: string;
+    deviceModelId?: string | null;
   }): Promise<boolean> {
     try {
       const result = await sale.mutateAsync({
         displayId: target.displayId,
         productId: target.productId,
         quantity: 1,
+        deviceModelId: target.deviceModelId,
       });
       successHaptic();
       toast({

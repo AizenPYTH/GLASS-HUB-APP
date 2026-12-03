@@ -1,10 +1,11 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { ChevronLeft, Lock, ShieldCheck, UserRound } from 'lucide-react-native';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View, type TextInputInstance } from 'react-native';
 
 import { signInWithLogin } from '@/features/auth/api';
 import { loginEmailFor } from '@/features/auth/login';
+import { readRemembered, remember } from '@/features/auth/remembered';
 import { toUserMessage } from '@/lib/errors';
 import {
   Button,
@@ -22,13 +23,22 @@ import {
 
 export default function SignInScreen() {
   const { colors } = useTheme();
-  const params = useLocalSearchParams<{ notice?: string; login?: string }>();
+  const params = useLocalSearchParams<{ notice?: string; login?: string; shop?: string }>();
   const [login, setLogin] = useState(params.login ?? '');
+  const [shopName, setShopName] = useState(params.shop ?? '');
   const [password, setPassword] = useState('');
   const [loginError, setLoginError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const passwordRef = useRef<TextInputInstance>(null);
+
+  // Appareil déjà utilisé : identifiant et boutique déjà remplis (jamais le mot de passe).
+  useEffect(() => {
+    void readRemembered().then((value) => {
+      if (value.loginId) setLogin((current) => current || value.loginId!);
+      if (value.shopName) setShopName((current) => current || value.shopName!);
+    });
+  }, []);
 
   async function submit() {
     setFormError(null);
@@ -44,6 +54,7 @@ export default function SignInScreen() {
     setLoading(true);
     try {
       await signInWithLogin(login, password);
+      if (!login.includes('@')) void remember({ loginId: login.trim().toLowerCase() });
       // La navigation est assurée par les routes protégées dès que la session est active.
     } catch (error) {
       setFormError(toUserMessage(error, 'Connexion impossible. Réessayez.'));
@@ -72,8 +83,10 @@ export default function SignInScreen() {
           <Text variant="hero" accessibilityRole="header">
             Connexion
           </Text>
-          <Text variant="callout" color="textSecondary">
-            Identifiant et code fournis avec votre présentoir.
+          <Text variant="callout" color="textSecondary" testID="sign-in-shop">
+            {shopName
+              ? `${shopName} · votre identifiant et votre mot de passe.`
+              : 'Votre identifiant et votre mot de passe.'}
           </Text>
         </View>
       </Enter>
@@ -98,7 +111,7 @@ export default function SignInScreen() {
         />
         <TextField
           ref={passwordRef}
-          label="Mot de passe ou code"
+          label="Mot de passe"
           icon={Lock}
           secure
           value={password}
@@ -116,6 +129,12 @@ export default function SignInScreen() {
             label="Mot de passe oublié ?"
             variant="ghost"
             onPress={() => router.push('/forgot-password')}
+          />
+          <Button
+            label="Première connexion"
+            variant="ghost"
+            onPress={() => router.push('/boutique')}
+            testID="sign-in-first"
           />
         </View>
       </Enter>

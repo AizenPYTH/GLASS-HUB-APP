@@ -42,7 +42,9 @@ export function useAdminShops() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('shops')
-        .select('id, name, city, status, email, created_at, displays ( id, code ), shop_members ( id, is_owner )')
+        .select(
+          'id, name, city, status, email, created_at, shop_code, displays ( id, code ), shop_members ( id, is_owner )',
+        )
         .order('created_at', { ascending: false });
       if (error) throw error;
       return data ?? [];
@@ -95,8 +97,18 @@ export function useCreateShop() {
         p_city: input.city,
       });
       if (error) throw error;
-      const value = data as { login_id: string; code: string; expires_at: string };
-      return { loginId: value.login_id, code: value.code, expiresAt: value.expires_at };
+      const value = data as {
+        login_id: string;
+        code: string;
+        expires_at: string;
+        shop_code?: string;
+      };
+      return {
+        loginId: value.login_id,
+        code: value.code,
+        expiresAt: value.expires_at,
+        shopCode: value.shop_code ?? null,
+      };
     },
     onSettled: invalidate,
   });

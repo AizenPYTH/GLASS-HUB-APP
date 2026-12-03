@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { newRequestId } from '@/lib/request-id';
 import { supabase } from '@/lib/supabase/client';
 
+import { prettyModelName } from './cell-identity';
 import { displayCode } from './physical-layout';
 
 const overviewSchema = z.object({
@@ -125,7 +126,19 @@ export type StockMovement = {
   performed_at: string;
   product_id: string;
   products: { code: string | null } | null;
+  /** Modèle cherché puis vendu (ventes faites depuis la Recherche). */
+  model: string | null;
 };
+
+type SoldModel = {
+  device_models: { display_name: string; brands: { name: string } | null } | null;
+} | null;
+
+/** Nom lisible du modèle rattaché à une vente (null si la vente n'en a pas). */
+function soldModelName(sold: SoldModel | SoldModel[] | undefined): string | null {
+  const model = (Array.isArray(sold) ? sold[0] : sold)?.device_models;
+  return model ? prettyModelName(model.display_name, model.brands?.name) : null;
+}
 
 /** Historique des mouvements (registre immuable), filtrable par référence et par type. */
 export function useStockMovements(
@@ -140,7 +153,7 @@ export function useStockMovements(
       let query = supabase
         .from('stock_movements')
         .select(
-          'id, movement_type, quantity_delta, quantity_after, reason, performed_at, product_id, products ( code )',
+          'id, movement_type, quantity_delta, quantity_after, reason, performed_at, product_id, products ( code ), sale_models ( device_models ( display_name, brands ( name ) ) )',
         )
         .eq('display_id', displayId!)
         .order('performed_at', { ascending: false })
@@ -149,7 +162,10 @@ export function useStockMovements(
       if (types && types.length > 0) query = query.in('movement_type', [...types]);
       const { data, error } = await query;
       if (error) throw error;
-      return data ?? [];
+      return (data ?? []).map(({ sale_models: sold, ...movement }) => ({
+        ...movement,
+        model: soldModelName(sold),
+      }));
     },
   });
 }
@@ -165,7 +181,13 @@ function useInvalidateStock() {
     ]);
 }
 
-export type SaleInput = { displayId: string; productId: string; quantity?: number };
+export type SaleInput = {
+  displayId: string;
+  productId: string;
+  quantity?: number;
+  /** Modèle cherché puis vendu (depuis la Recherche) : affiché dans les statistiques. */
+  deviceModelId?: string | null;
+};
 
 /**
  * Déclare une vente (bloquée côté serveur si le stock est insuffisant). Sur le présentoir de
@@ -180,6 +202,7 @@ export async function recordSaleRequest(
     p_product_id: input.productId,
     p_quantity: input.quantity ?? 1,
     p_client_request_id: requestId,
+    ...(input.deviceModelId ? { p_device_model_id: input.deviceModelId } : {}),
   });
   if (error) throw error;
   return data as { quantity: number; duplicate: boolean };
@@ -265,14 +288,19 @@ export function useRecentSales(displayId: string | null | undefined) {
       since.setDate(since.getDate() - 6);
       const { data, error } = await supabase
         .from('stock_movements')
-        .select('movement_type, quantity_delta, reason, performed_at, product_id')
+        .select(
+          'movement_type, quantity_delta, reason, performed_at, product_id, sale_models ( device_models ( display_name, brands ( name ) ) )',
+        )
         .eq('display_id', displayId!)
         .in('movement_type', ['sale', 'manual_in'])
         .gte('performed_at', since.toISOString())
         .order('performed_at', { ascending: false })
         .limit(5000);
       if (error) throw error;
-      return data ?? [];
+      return (data ?? []).map(({ sale_models: sold, ...movement }) => ({
+        ...movement,
+        model: soldModelName(sold),
+      }));
     },
   });
 }

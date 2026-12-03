@@ -124,11 +124,11 @@ async function main() {
   });
   await step(page, 'Propriétaire · Commandes → commande → détail', async () => {
     await page.getByRole('tab', { name: /Commandes/ }).click();
-    const order = page.getByRole('button', { name: /CMD-/ }).first();
-    if ((await order.count()) === 0) {
-      await page.getByText('Panier').first().waitFor({ timeout: 20000 });
-      return; // aucune commande encore : l'écran Commandes s'ouvre, rien de plus à parcourir
-    }
+    // « Panier » exact et visible : le présentoir (onglet caché) affiche « Ajouter au panier ».
+    await page.getByText('Panier', { exact: true }).filter({ visible: true }).first().waitFor({ timeout: 20000 });
+    const order = page.getByRole('button', { name: /CMD-/ }).filter({ visible: true }).first();
+    await order.waitFor({ timeout: 5000 }).catch(() => {});
+    if ((await order.count()) === 0) return; // aucune commande encore : rien de plus à parcourir
     await order.click();
     await page.getByText('Envoyée', { exact: true }).first().waitFor({ timeout: 20000 });
     await back(page);

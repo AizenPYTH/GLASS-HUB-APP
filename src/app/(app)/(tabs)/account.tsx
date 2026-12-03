@@ -18,6 +18,7 @@ import { View } from 'react-native';
 import { roleLabels } from '@/features/auth/permissions';
 import { signOutEverywhere } from '@/features/account/api';
 import { useSession } from '@/features/auth/session-provider';
+import { useShopCode } from '@/features/team/api';
 import { toUserMessage } from '@/lib/errors';
 
 import {
@@ -47,6 +48,7 @@ const themeOptions = [
 
 export default function AccountScreen() {
   const { context, shop, display, selectDisplay, can, isPlatformStaff, signOut } = useSession();
+  const shopCode = useShopCode(shop?.shop_id);
   const [confirm, setConfirm] = useState<'signout' | 'everywhere' | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -78,7 +80,11 @@ export default function AccountScreen() {
               {name}
             </Text>
             {loginId ? (
-              <Text variant="footnote" color="textSecondary" numberOfLines={1} testID="account-login">
+              <Text
+                variant="footnote"
+                color="textSecondary"
+                numberOfLines={1}
+                testID="account-login">
                 Identifiant : {loginId}
               </Text>
             ) : null}
@@ -102,7 +108,12 @@ export default function AccountScreen() {
 
       {shop ? (
         <ListGroup title="Ma boutique">
-          <ListRow icon={Store} title={shop.shop_name} />
+          <ListRow
+            icon={Store}
+            title={shop.shop_name}
+            subtitle={shopCode.data ? `Code boutique : ${shopCode.data}` : undefined}
+            testID="account-shop"
+          />
           {shop.displays.map((d) => (
             <ListRow
               key={d.id}

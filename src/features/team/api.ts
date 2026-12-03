@@ -18,7 +18,13 @@ export type TeamMember = {
   pending: boolean;
 };
 
-export type NewCredentials = { loginId: string; code: string; expiresAt: string };
+export type NewCredentials = {
+  loginId: string;
+  code: string;
+  expiresAt: string;
+  /** Code boutique (même pour toute l'équipe), à saisir après le scan du QR commun. */
+  shopCode: string | null;
+};
 
 /** Membres d'une boutique (lecture soumise aux règles RLS du serveur). */
 export function useTeam(shopId: string | undefined) {
@@ -71,8 +77,13 @@ function useInvalidateTeam() {
 }
 
 function toCredentials(data: unknown): NewCredentials {
-  const value = data as { login_id: string; code: string; expires_at: string };
-  return { loginId: value.login_id, code: value.code, expiresAt: value.expires_at };
+  const value = data as { login_id: string; code: string; expires_at: string; shop_code?: string };
+  return {
+    loginId: value.login_id,
+    code: value.code,
+    expiresAt: value.expires_at,
+    shopCode: value.shop_code ?? null,
+  };
 }
 
 /** Invite un collègue : son compte (identifiant + code provisoire) rejoint la boutique. */
@@ -115,5 +126,23 @@ export function useSetMemberStatus() {
       if (error) throw error;
     },
     onSettled: invalidate,
+  });
+}
+
+/** Code boutique (même pour toute l'équipe), lu selon les règles RLS du serveur. */
+export function useShopCode(shopId: string | undefined) {
+  return useQuery({
+    queryKey: ['shop-code', shopId],
+    enabled: !!shopId,
+    staleTime: Infinity,
+    queryFn: async (): Promise<string | null> => {
+      const { data, error } = await supabase
+        .from('shops')
+        .select('shop_code')
+        .eq('id', shopId!)
+        .maybeSingle();
+      if (error) throw error;
+      return data?.shop_code ?? null;
+    },
   });
 }

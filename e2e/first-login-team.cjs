@@ -1,10 +1,11 @@
 /**
  * Parcours complet de la nouvelle connexion et de l'équipe (base LOCALE uniquement) :
- *   1. SNOWOLF prépare une boutique : identifiant + code du propriétaire (fiche de livraison).
- *   2. Premier écran sans formulaire → scan du QR commun (lien glasshub://connexion) → identifiant
- *      et code → première connexion (mot de passe, confirmation, e-mail) → boutique → présentoir 17 × 5.
- *   3. Le propriétaire invite un collègue (Compte → Équipe) ; le collègue se connecte sans rien
- *      scanner, avec son propre identifiant, et voit le même présentoir.
+ *   1. SNOWOLF prépare une boutique : code boutique + code d'activation du propriétaire (fiche).
+ *   2. Premier écran sans formulaire → scan du QR commun (lien glasshub://connexion) → « Code
+ *      boutique » → boutique reconnue → code d'activation → première connexion (identifiant affiché,
+ *      mot de passe, confirmation, e-mail) → boutique → présentoir 17 × 5.
+ *   3. Le propriétaire invite un collègue (Compte → Équipe) ; le collègue saisit le même code
+ *      boutique et son propre code d'activation, et voit le même présentoir.
  *   4. Une vente sur un téléphone apparaît sur l'autre sans recharger (temps réel).
  *   5. Deux ventes simultanées de la dernière vitre : une seule acceptée, jamais de stock négatif.
  *   6. Prix de vente : fixé par le propriétaire, visible (non modifiable) par le collègue.
@@ -21,6 +22,7 @@ const APP = 'http://localhost:8081';
 const API = 'http://127.0.0.1:54321';
 const demoPassword = fs.readFileSync(pwFile, 'utf8').trim();
 const results = [];
+const shopNameRef = { value: '' };
 const log = (name, ok, detail = '') => {
   results.push(ok);
   console.log(`${ok ? 'OK    ' : 'ÉCHEC '} ${name}${detail ? ` — ${detail}` : ''}`);
@@ -32,13 +34,22 @@ const sql = (query) =>
 const vis = (page, id) => page.locator(`[data-testid="${id}"]:visible`).first();
 const shot = (page, name) => page.screenshot({ path: `${outDir}/${name}.png` });
 
-async function firstLogin(page, login, code, password, email) {
-  await vis(page, 'sign-in-email').fill(login);
-  // Code recopié en minuscules avec un espace : l'application le remet en forme.
-  await vis(page, 'sign-in-password').fill(`${code.slice(0, 4).toLowerCase()} ${code.slice(4).toLowerCase()}`);
-  await vis(page, 'sign-in-submit').click();
+/** Code boutique → boutique reconnue → code d'activation → « Première connexion ». */
+async function firstLogin(page, { shopCode, login, code }, password, email) {
+  // Code boutique recopié en minuscules, sans tiret : l'application le remet en forme.
+  await vis(page, 'shop-code-input').fill(shopCode.replace('-', '').toLowerCase());
+  await vis(page, 'shop-code-submit').click();
+  await vis(page, 'shop-found').waitFor({ timeout: 15000 });
+  const found = (await vis(page, 'shop-found').textContent()) ?? '';
+  await shot(page, `boutique-reconnue-${login}`);
+  log('Boutique reconnue par son code', found.includes(shopNameRef.value), found);
+  // Code d'activation recopié en minuscules avec un espace.
+  await vis(page, 'activation-code').fill(`${code.slice(0, 4).toLowerCase()} ${code.slice(4).toLowerCase()}`);
+  await vis(page, 'activation-submit').click();
   await vis(page, 'first-password').waitFor({ timeout: 20000 });
+  const shown = (await vis(page, 'first-login-id').textContent()) ?? '';
   await shot(page, `premiere-connexion-${login}`);
+  log('Première connexion : l’identifiant à garder est affiché', shown.includes(login), shown);
   await vis(page, 'first-password').fill(password);
   await vis(page, 'first-confirmation').fill(password);
   await vis(page, 'first-email').fill(email);
@@ -49,6 +60,7 @@ async function firstLogin(page, login, code, password, email) {
 (async () => {
   sql('select 1'); // base locale joignable
   const shopName = `Atelier E2E ${Date.now().toString().slice(-5)}`;
+  shopNameRef.value = shopName;
   const browser = await chromium.launch();
   const device = { viewport: { width: 393, height: 852 }, locale: 'fr-FR', deviceScaleFactor: 1 };
 
@@ -71,9 +83,14 @@ async function firstLogin(page, login, code, password, email) {
     owner = {
       login: await staff.locator('[data-testid="credentials-login"]').first().textContent(),
       code: await staff.locator('[data-testid="credentials-code"]').first().textContent(),
+      shopCode: await staff.locator('[data-testid="credentials-shop-code"]').first().textContent(),
     };
     await shot(staff, 'snowolf-identifiants-proprietaire');
-    log('SNOWOLF crée la boutique et les identifiants du propriétaire', /^julie-\d{4}$/.test(owner.login) && /^[A-Z2-9]{8}$/.test(owner.code), owner.login);
+    log(
+      'SNOWOLF crée la boutique : code boutique + code d’activation du propriétaire',
+      /^julie-\d{4}$/.test(owner.login) && /^[A-Z2-9]{8}$/.test(owner.code) && /^[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}$/.test(owner.shopCode),
+      `${owner.shopCode} · ${owner.login}`,
+    );
   } catch (e) {
     log('SNOWOLF crée la boutique et les identifiants du propriétaire', false, String(e).split('\n')[0]);
     await shot(staff, 'echec-snowolf');
@@ -113,9 +130,15 @@ async function firstLogin(page, login, code, password, email) {
     await shot(a, 'scan-web');
     // Le QR commun contient glasshub://connexion : l'appareil photo ouvre ce lien.
     await a.goto(`${APP}/connexion`);
-    await vis(a, 'sign-in-email').waitFor({ timeout: 15000 });
-    log('Le lien du QR commun ouvre la connexion', true);
-    await firstLogin(a, owner.login, owner.code, ownerPassword, 'julie@atelier.test');
+    await vis(a, 'shop-code-input').waitFor({ timeout: 15000 });
+    await shot(a, 'code-boutique');
+    log('Le lien du QR commun ouvre « Code boutique » (aucune boutique désignée)', true);
+    await vis(a, 'shop-code-input').fill('ZZZZ-ZZZZ');
+    await vis(a, 'shop-code-submit').click();
+    await a.getByText('Code boutique inconnu', { exact: false }).first().waitFor({ timeout: 10000 });
+    log('Code boutique inconnu : message clair, rien n’est révélé', true);
+    await vis(a, 'shop-code-input').fill('');
+    await firstLogin(a, owner, ownerPassword, 'julie@atelier.test');
     await shot(a, 'proprietaire-accueil');
     log('Première connexion : mot de passe + confirmation + e-mail → boutique', true);
   } catch (e) {
@@ -150,9 +173,14 @@ async function firstLogin(page, login, code, password, email) {
     colleague = {
       login: await a.locator('[data-testid="credentials-login"]').first().textContent(),
       code: await a.locator('[data-testid="credentials-code"]').first().textContent(),
+      shopCode: await a.locator('[data-testid="credentials-shop-code"]').first().textContent(),
     };
     await shot(a, 'invitation-collegue');
-    log('Compte → Équipe → « Inviter un collègue » : identifiant + code à partager', /^leo-\d{4}$/.test(colleague.login), colleague.login);
+    log(
+      'Compte → Équipe → « Inviter un collègue » : même code boutique + son code d’activation',
+      /^leo-\d{4}$/.test(colleague.login) && colleague.shopCode === owner.shopCode,
+      `${colleague.shopCode} · ${colleague.login}`,
+    );
     await vis(a, 'credentials-done').click();
   } catch (e) {
     log('Invitation du collègue', false, String(e).split('\n')[0]);
@@ -163,11 +191,11 @@ async function firstLogin(page, login, code, password, email) {
   const b = await bCtx.newPage();
   try {
     await b.goto(`${APP}/`);
-    await vis(b, 'welcome-sign-in').click();
-    await firstLogin(b, colleague.login, colleague.code, 'CollegueLeo2026', 'leo@atelier.test');
+    await vis(b, 'welcome-shop-code').click();
+    await firstLogin(b, colleague, 'CollegueLeo2026', 'leo@atelier.test');
     await vis(b, 'tab-stock').click();
     await vis(b, 'slot-16').waitFor({ timeout: 20000 });
-    log('Le collègue rejoint la boutique sans scanner, avec son propre compte', (await vis(b, 'qty-16').textContent()) === '3');
+    log('Le collègue rejoint la boutique avec le code boutique, son propre compte', (await vis(b, 'qty-16').textContent()) === '3');
     const sameShop = sql(`select count(distinct m.shop_id) || '/' || count(*) from public.shop_members m join public.account_logins l on l.user_id = m.user_id where l.login_id in ('${owner.login}', '${colleague.login}')`);
     const shops = sql(`select count(*) from public.shops where name = '${shopName}'`);
     log('Même boutique, deux comptes distincts, aucune boutique en plus', sameShop === '1/2' && shops === '1', sameShop);

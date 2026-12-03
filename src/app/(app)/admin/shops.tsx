@@ -114,6 +114,7 @@ export default function AdminShopsScreen() {
               leading={<InitialsAvatar name={shop.name} />}
               title={shop.name}
               subtitle={[
+                shop.shop_code,
                 shop.city,
                 shop.displays.map((d) => d.code).join(', ') || 'Aucun présentoir',
               ]
