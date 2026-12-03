@@ -27,7 +27,7 @@ SNOWOLF est utilisé, réactivé avec votre accord (coût accepté) ; aucun autr
   boutique reconnue → code d’activation → mot de passe (l’identifiant à garder est affiché) ; les
   collègues reçoivent le même code boutique et leur propre code d’activation. « Les plus vendues »
   affiche le modèle vendu (case en second). Depuis le présentoir, « Ajouter au panier » avec choix de
-  la quantité (10 vitres par case). Migration à appliquer sur le serveur SNOWOLF avant le build.
+  la quantité (10 vitres par case). Migration appliquée sur le serveur SNOWOLF le 03/12/2026 (données existantes inchangées).
 
 - **Interface « Cristal »** (ADR 0015) : Ardoise « Aujourd’hui » sur l’Accueil (violette « À traiter »
   côté SNOWOLF), même case étiquetée sur le plan, la recherche, le panneau et la fiche, prix en

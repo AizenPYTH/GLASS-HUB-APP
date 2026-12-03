@@ -52,8 +52,8 @@
 
 ## Conséquences
 
-- Migration `20261203100000_code_boutique_modele_vendu.sql` : **à appliquer sur le serveur SNOWOLF
-  avant le prochain build** (l’application lit `shop_code` et `sale_models`). Aucune donnée existante
+- Migration `20261203100000_code_boutique_modele_vendu.sql` : **appliquée sur le serveur SNOWOLF le
+  03/12/2026**, avant le build (l’application lit `shop_code` et `sale_models`). Aucune donnée existante
   n’est modifiée : nouvelle colonne (un code généré par boutique existante), nouvelles tables et
   fonctions.
 - Les fiches déjà remises (identifiant + code) restent valables : « J’ai déjà un compte » permet
