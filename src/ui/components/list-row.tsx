@@ -69,7 +69,13 @@ export function ListRow({
         </View>
       ) : null}
       <View style={styles.texts}>
-        <Text variant="bodyStrong" color={destructive ? 'danger' : 'text'} numberOfLines={1}>
+        {/* Codes (commande, référence) : réduits plutôt que tronqués sur iPhone SE. */}
+        <Text
+          variant="bodyStrong"
+          color={destructive ? 'danger' : 'text'}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.8}>
           {title}
         </Text>
         {subtitle ? (

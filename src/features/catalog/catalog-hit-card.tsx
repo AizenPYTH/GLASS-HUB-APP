@@ -20,6 +20,11 @@ import type { CatalogHit } from './api';
 import { brandColor } from './brand-colors';
 import { needsCheck } from './flag-reasons';
 
+/** Ordinal français abrégé : 1re, 2e, 3e… */
+function ordinal(n: number) {
+  return n === 1 ? '1re' : `${n}e`;
+}
+
 /** Découpe le nom pour mettre en gras la partie recherchée (insensible à la casse). */
 export function highlightParts(text: string, query: string) {
   const needle = query.trim().toLowerCase();
@@ -63,13 +68,12 @@ export function CatalogHitCard({
   const status = getStockStatus(hit.stockQuantity, hit.alertThreshold);
   const flagged = needsCheck(hit.compatibilityStatus, hit.flagReasons);
   const position = slotPosition(hit.slotNumber);
-  const caseLabel =
-    hit.productCode ?? (hit.productStatus === 'unnumbered' ? '17AIR' : 'Sans case');
+  const caseLabel = hit.productCode ?? (hit.productStatus === 'unnumbered' ? '17AIR' : 'Sans case');
   const model = prettyModelName(hit.modelName, hit.brandName);
   const where = position
     ? position.row === 1
-      ? `Rangée du haut · ${position.column}e case`
-      : `Rangée ${position.row} · ${position.column}e case`
+      ? `Rangée du haut · ${ordinal(position.column)} case`
+      : `Rangée ${position.row} · ${ordinal(position.column)} case`
     : hit.productStatus === 'unnumbered'
       ? 'Rangée du haut · stock non suivi'
       : 'Hors présentoir';
@@ -129,7 +133,9 @@ export function CatalogHitCard({
           code={caseLabel}
           quantity={showStock ? (quantity ?? '—') : '—'}
           status={showStock ? (status === 'unknown' ? 'unknown' : status) : 'unknown'}
-          caption={showStock && quantity !== null ? (quantity === 0 ? 'vide' : 'en stock') : undefined}
+          caption={
+            showStock && quantity !== null ? (quantity === 0 ? 'vide' : 'en stock') : undefined
+          }
         />
       </PressableScale>
       <View style={styles.footer}>

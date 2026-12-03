@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { spacing } from '../theme/tokens';
 import { Text } from './text';
@@ -21,6 +21,8 @@ export function ScreenHeader({
   accessory,
   tone = 'accent',
 }: ScreenHeaderProps) {
+  // iPhone SE (375 pt) : titre 28 pt pour qu'un mot ne soit jamais coupé à côté d'un accessoire.
+  const compact = useWindowDimensions().width < 400;
   return (
     <View style={styles.container}>
       <View style={styles.texts}>
@@ -32,7 +34,10 @@ export function ScreenHeader({
             {eyebrow}
           </Text>
         ) : null}
-        <Text variant="display" accessibilityRole="header">
+        <Text
+          variant="display"
+          accessibilityRole="header"
+          style={compact ? styles.compactTitle : null}>
           {title}
         </Text>
         {subtitle ? (
@@ -56,4 +61,5 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.xs,
   },
   texts: { flex: 1, gap: spacing.xs },
+  compactTitle: { fontSize: 28, lineHeight: 34 },
 });
