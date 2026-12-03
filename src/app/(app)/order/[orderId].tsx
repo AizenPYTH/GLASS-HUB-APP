@@ -29,6 +29,7 @@ import {
   SectionHeader,
   Skeleton,
   Stepper,
+  PriceText,
   Text,
   TextField,
   makeStyles,
@@ -218,7 +219,10 @@ export default function OrderScreen() {
                     Prix SNOWOLF
                   </Text>
                 ) : (
-                  formatPrice(item.unit_price_cents * item.quantity)
+                  <PriceText
+                    cents={item.unit_price_cents * item.quantity}
+                    color={short ? 'warning' : 'text'}
+                  />
                 )
               }
               valueColor={short ? 'warning' : 'text'}
@@ -235,7 +239,13 @@ export default function OrderScreen() {
               ? 'Des références n’avaient pas de prix à l’envoi'
               : 'Prix figés à l’envoi'
           }
-          value={data.total_cents === null ? 'À confirmer' : formatPrice(data.total_cents)}
+          value={
+            data.total_cents === null ? (
+              'À confirmer'
+            ) : (
+              <PriceText cents={data.total_cents} variant="priceLarge" />
+            )
+          }
           last
         />
       </Card>

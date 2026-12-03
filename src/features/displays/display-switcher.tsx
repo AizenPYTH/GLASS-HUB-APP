@@ -1,6 +1,6 @@
 import { Check, ChevronDown, LayoutGrid } from 'lucide-react-native';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useSession } from '@/features/auth/session-provider';
 import {
@@ -52,10 +52,7 @@ export function DisplaySwitcher() {
         testID="display-switcher">
         {content}
       </PressableScale>
-      <Sheet
-        visible={open}
-        onClose={() => setOpen(false)}
-        title="Choisir le présentoir">
+      <Sheet visible={open} onClose={() => setOpen(false)} title="Choisir le présentoir">
         <ListGroup>
           {displays.map((d) => (
             <ListRow
@@ -86,9 +83,10 @@ const useStyles = makeStyles(({ colors, shadows, isDark }) => ({
     minHeight: 36,
     borderRadius: radius.pill,
     backgroundColor: colors.surface,
-    borderWidth: isDark ? StyleSheet.hairlineWidth : 1,
-    borderColor: colors.accentBorder,
-    ...shadows.card,
+    // Liseré « Cristal » : contour bleu 1,5 pt et halo doux (présentoir actif).
+    borderWidth: 1.5,
+    borderColor: colors.accent,
+    boxShadow: `0px 0px 0px 5px ${colors.accentSoft}${isDark ? '' : `, ${shadows.card.boxShadow}`}`,
   },
   dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.success },
   code: { fontSize: 13 },

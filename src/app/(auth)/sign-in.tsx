@@ -62,7 +62,9 @@ export default function SignInScreen() {
       />
 
       <Enter index={0} style={styles.header}>
-        <LogoMark size={64} />
+        <View style={styles.logo}>
+          <LogoMark size={72} />
+        </View>
         <View style={styles.titles}>
           <Text variant="caption" color="accentText">
             GlassHub Pro
@@ -129,6 +131,11 @@ export default function SignInScreen() {
 }
 
 const styles = StyleSheet.create({
+  logo: {
+    alignSelf: 'flex-start',
+    borderRadius: 18,
+    boxShadow: '0px 18px 40px rgba(47, 107, 255, 0.35)',
+  },
   back: { marginTop: spacing.sm },
   header: { gap: spacing.xl, marginTop: spacing.lg, marginBottom: spacing.sm },
   titles: { gap: spacing.sm },

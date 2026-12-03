@@ -1,5 +1,5 @@
 export { Badge, type BadgeTone } from './components/badge';
-export { Button } from './components/button';
+export { Button, type ButtonStatus } from './components/button';
 export { Card } from './components/card';
 export { Chip } from './components/chip';
 export { ConfirmSheet } from './components/confirm-sheet';
@@ -18,9 +18,12 @@ export {
   selectionHaptic,
   successHaptic,
 } from './components/pressable-scale';
+export { PriceText } from './components/price-text';
 export { QrCode } from './components/qr-code';
 export { FloatingBarInsetProvider, Screen, useFloatingBarInset } from './components/screen';
 export { SearchField } from './components/search-field';
+export { SlateCard } from './components/slate-card';
+export { StockTile, type StockTileSize, type StockTileStatus } from './components/stock-tile';
 export { ScreenHeader } from './components/screen-header';
 export { SectionHeader } from './components/section-header';
 export { SegmentedControl, type SegmentOption } from './components/segmented-control';

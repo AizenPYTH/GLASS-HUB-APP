@@ -18,7 +18,12 @@ export function useQuickSale() {
   const toast = useToast();
   const { can } = useSession();
 
-  async function sell(target: { displayId: string; productId: string; label: string }) {
+  /** Renvoie vrai si la vente est enregistrée (pour l'état « succès » du bouton). */
+  async function sell(target: {
+    displayId: string;
+    productId: string;
+    label: string;
+  }): Promise<boolean> {
     try {
       const result = await sale.mutateAsync({
         displayId: target.displayId,
@@ -60,8 +65,10 @@ export function useQuickSale() {
             }
           : undefined,
       });
+      return true;
     } catch (error) {
       toast({ tone: 'error', title: 'Vente impossible', message: toUserMessage(error) });
+      return false;
     }
   }
 

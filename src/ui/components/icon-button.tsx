@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react-native';
-import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
+import { type StyleProp, type ViewStyle } from 'react-native';
 
 import { makeStyles, useTheme } from '../theme/theme';
 import { hitSlop, radius } from '../theme/tokens';
@@ -56,8 +56,6 @@ const useStyles = makeStyles(({ colors, shadows, isDark }) => ({
   plain: { backgroundColor: 'transparent' },
   filled: {
     backgroundColor: colors.surface,
-    borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
-    borderColor: colors.border,
     ...shadows.card,
   },
   accent: { backgroundColor: colors.accent, ...shadows.accent },

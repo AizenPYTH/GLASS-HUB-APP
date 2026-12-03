@@ -29,11 +29,14 @@ import { SaleSheet, type SaleTarget } from '@/features/stock/sale-sheet';
 import { getStockStatus, stockStatusLabel, stockStatusTone } from '@/features/stock/stock-status';
 import { ThresholdSheet, type ThresholdTarget } from '@/features/stock/threshold-sheet';
 import { toUserMessage } from '@/lib/errors';
-import { formatDate, formatPrice } from '@/lib/format';
+import { formatDate } from '@/lib/format';
 import {
   Badge,
   Button,
-  IconButton,
+  PressableScale,
+  PriceText,
+  StockTile,
+  type ButtonStatus,
   Enter,
   Card,
   DataRow,
@@ -69,6 +72,7 @@ export default function ProductScreen() {
   const [thresholdTarget, setThresholdTarget] = useState<ThresholdTarget | null>(null);
   const [priceOpen, setPriceOpen] = useState(false);
   const quickSale = useQuickSale();
+  const [saleStatus, setSaleStatus] = useState<ButtonStatus>('idle');
   const shopPrice = useShopPrice(shop?.shop_id, productId);
 
   const data = product.data;
@@ -131,8 +135,19 @@ export default function ProductScreen() {
       </View>
 
       {display ? (
-        <Card style={[styles.stockCard, { borderColor: statusTone.border }]}>
+        <Card
+          style={[
+            styles.stockCard,
+            line
+              ? {
+                  boxShadow: `0px 0px 0px 1px ${statusTone.border}, ${theme.shadows.card.boxShadow}`,
+                }
+              : null,
+          ]}>
           <View style={styles.stockTop}>
+            {line ? (
+              <StockTile size="lg" code={code} quantity={line.quantity} status={status} />
+            ) : null}
             <View style={styles.flex}>
               <Text variant="caption" color="textTertiary">
                 Stock · présentoir {display.code}
@@ -143,17 +158,17 @@ export default function ProductScreen() {
                 style={styles.bigNumber}>
                 {line ? line.quantity : '—'}
               </Text>
+              {line ? (
+                <View style={styles.thresholds}>
+                  <Text variant="footnote" color="textSecondary">
+                    Alerte à {line.alertThreshold}
+                  </Text>
+                  <Text variant="footnote" color="textTertiary">
+                    {line.targetQuantity !== null ? `Cible ${line.targetQuantity}` : 'Sans cible'}
+                  </Text>
+                </View>
+              ) : null}
             </View>
-            {line ? (
-              <View style={styles.thresholds}>
-                <Text variant="footnote" color="textSecondary">
-                  Alerte à {line.alertThreshold}
-                </Text>
-                <Text variant="footnote" color="textTertiary">
-                  {line.targetQuantity !== null ? `Cible ${line.targetQuantity}` : 'Sans cible'}
-                </Text>
-              </View>
-            ) : null}
           </View>
           {!line ? (
             <Notice
@@ -168,21 +183,23 @@ export default function ProductScreen() {
                   label="Vendu"
                   icon={PackageCheck}
                   onPress={() =>
-                    void quickSale.sell({
-                      displayId: display.id,
-                      productId: line.productId,
-                      label: code,
-                    })
+                    void quickSale
+                      .sell({ displayId: display.id, productId: line.productId, label: code })
+                      .then((ok) => {
+                        setSaleStatus(ok ? 'success' : 'error');
+                        setTimeout(() => setSaleStatus('idle'), ok ? 900 : 1600);
+                      })
                   }
                   loading={quickSale.pending}
+                  status={saleStatus}
                   disabled={line.quantity <= 0}
                   style={styles.flex}
                   testID="product-sale"
                 />
-                <IconButton
-                  icon={Plus}
+                <PressableScale
                   accessibilityLabel="Vendre plusieurs vitres"
                   disabled={line.quantity <= 1}
+                  style={styles.many}
                   onPress={() =>
                     setSaleTarget({
                       displayId: display.id,
@@ -193,8 +210,9 @@ export default function ProductScreen() {
                       available: line.quantity,
                     })
                   }
-                  testID="product-sale-many"
-                />
+                  testID="product-sale-many">
+                  <Plus size={22} color={theme.colors.text} />
+                </PressableScale>
               </View>
               {line.quantity <= 0 ? (
                 <Text variant="footnote" color="danger" align="center">
@@ -250,8 +268,14 @@ export default function ProductScreen() {
       <Card>
         <DataRow
           label="Votre prix de vente"
-          value={shopPrice.data === undefined ? '…' : formatPrice(shopPrice.data)}
-          valueColor={shopPrice.data == null ? 'textTertiary' : 'text'}
+          value={
+            shopPrice.data === undefined ? (
+              '…'
+            ) : (
+              <PriceText cents={shopPrice.data} variant="priceLarge" missingLabel="Non fixé" />
+            )
+          }
+          last
         />
         {shop && can('price.manage') ? (
           <Button
@@ -269,8 +293,7 @@ export default function ProductScreen() {
         <DataRow
           label="Prix d’achat HT"
           hint={data.unit_price_cents === null ? 'Non communiqué par SNOWOLF' : 'Tarif SNOWOLF'}
-          value={formatPrice(data.unit_price_cents)}
-          valueColor={data.unit_price_cents === null ? 'textTertiary' : 'text'}
+          value={<PriceText cents={data.unit_price_cents} missingLabel="Non communiqué" />}
         />
         <DataRow
           label="Prix de vente conseillé"
@@ -279,8 +302,9 @@ export default function ProductScreen() {
               ? 'Non communiqué par SNOWOLF'
               : 'Recommandation SNOWOLF'
           }
-          value={formatPrice(data.recommended_retail_price_cents)}
-          valueColor={data.recommended_retail_price_cents === null ? 'textTertiary' : 'text'}
+          value={
+            <PriceText cents={data.recommended_retail_price_cents} missingLabel="Non communiqué" />
+          }
           last
         />
         {data.prices_updated_at ? (
@@ -472,8 +496,19 @@ const useStyles = makeStyles(({ colors, shadows, isDark }) => ({
   header: { gap: spacing.lg, marginBottom: spacing.sm },
   hero: { gap: spacing.sm },
   badges: { flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' },
-  stockCard: { gap: spacing.md },
-  stockTop: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.lg },
+  stockCard: { gap: 14, borderRadius: radius.xl + 2 },
+  stockTop: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
+  many: {
+    width: 56,
+    height: 56,
+    borderRadius: radius.button,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: isDark ? colors.surfaceRaised : colors.surface,
+    boxShadow: isDark
+      ? `inset 0px 0px 0px 1px ${colors.borderStrong}`
+      : `inset 0px 0px 0px 1px ${colors.borderStrong}, ${shadows.card.boxShadow}`,
+  },
   bigNumber: {
     fontSize: 48,
     lineHeight: 54,
@@ -481,13 +516,11 @@ const useStyles = makeStyles(({ colors, shadows, isDark }) => ({
     letterSpacing: -1.5,
     fontVariant: ['tabular-nums'],
   },
-  thresholds: { alignItems: 'flex-end', gap: 2, paddingBottom: spacing.sm },
+  thresholds: { flexDirection: 'row', gap: spacing.md },
   secondaryActions: { flexDirection: 'row', gap: spacing.sm },
   group: {
     backgroundColor: colors.surface,
     borderRadius: radius.card,
-    borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
-    borderColor: colors.border,
     overflow: 'hidden',
     ...shadows.card,
   },

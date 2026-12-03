@@ -3,9 +3,18 @@ import { View } from 'react-native';
 
 import { prettyModelName } from '@/features/stock/cell-identity';
 import { slotPosition } from '@/features/stock/physical-layout';
-import { getStockStatus, stockStatusTone } from '@/features/stock/stock-status';
+import { getStockStatus } from '@/features/stock/stock-status';
 import { formatPrice } from '@/lib/format';
-import { PressableScale, Text, fontFamily, makeStyles, radius, spacing, useTheme } from '@/ui';
+import {
+  PressableScale,
+  PriceText,
+  StockTile,
+  Text,
+  makeStyles,
+  radius,
+  spacing,
+  useTheme,
+} from '@/ui';
 
 import type { CatalogHit } from './api';
 import { brandColor } from './brand-colors';
@@ -23,13 +32,10 @@ export function highlightParts(text: string, query: string) {
   ].filter((part) => part.text.length > 0);
 }
 
-/** Hauteur fixe : toutes les cartes ont la même taille, quel que soit le nombre de modèles. */
-const CARD_HEIGHT = 112;
-const CASE_WIDTH = 104;
-
 /**
- * Résultat de recherche : modèle du client → case du présentoir (étiquette, rangée), stock et
- * prix de la boutique. Toucher la carte montre la case sur le présentoir.
+ * Résultat de recherche « Cristal » : à gauche le modèle (marque, nom, rangée et rang de la case),
+ * à droite la même case étiquetée que sur le présentoir ; en pied, le prix de la boutique et, pour
+ * le propriétaire, le bouton « Modifier » / « Ajouter ». Toucher la carte montre la case.
  */
 export function CatalogHitCard({
   hit,
@@ -55,10 +61,10 @@ export function CatalogHitCard({
   const theme = useTheme();
   const styles = useStyles();
   const status = getStockStatus(hit.stockQuantity, hit.alertThreshold);
-  const tone = theme.tones[stockStatusTone[status]];
   const flagged = needsCheck(hit.compatibilityStatus, hit.flagReasons);
   const position = slotPosition(hit.slotNumber);
-  const caseLabel = hit.productCode ?? (hit.productStatus === 'unnumbered' ? '17AIR' : 'Sans case');
+  const caseLabel =
+    hit.productCode ?? (hit.productStatus === 'unnumbered' ? '17AIR' : 'Sans case');
   const model = prettyModelName(hit.modelName, hit.brandName);
   const where = position
     ? position.row === 1
@@ -68,44 +74,14 @@ export function CatalogHitCard({
       ? 'Rangée du haut · stock non suivi'
       : 'Hors présentoir';
   const info = flagged
-    ? ''
+    ? 'À vérifier'
     : alsoFor.length > 0
       ? `Aussi : ${alsoFor.join(', ')}`
       : hit.regionVariant
         ? `Version ${hit.regionVariant}`
         : ' ';
   const quantity = hit.stockQuantity;
-
-  const priceButton = onEditPrice ? (
-    <PressableScale
-      onPress={onEditPrice}
-      pressedScale={0.94}
-      accessibilityLabel={
-        priceCents === null
-          ? `Ajouter un prix de vente pour ${caseLabel}`
-          : `Modifier le prix de ${caseLabel} : ${formatPrice(priceCents)}`
-      }
-      testID={`price-${caseLabel}`}
-      style={[styles.price, styles.priceEditable]}>
-      {priceCents === null ? (
-        <Plus size={13} color={theme.colors.accentText} />
-      ) : (
-        <Pencil size={12} color={theme.colors.accentText} />
-      )}
-      <Text variant="footnote" color="accentText" numberOfLines={1}>
-        {priceCents === null ? 'Prix' : formatPrice(priceCents)}
-      </Text>
-    </PressableScale>
-  ) : (
-    <View style={styles.price}>
-      <Text
-        variant="footnote"
-        color={priceCents === null ? 'textTertiary' : 'text'}
-        numberOfLines={1}>
-        {priceCents === null ? 'Prix non fixé' : formatPrice(priceCents)}
-      </Text>
-    </View>
-  );
+  const dot = brandColor(hit.brandName);
 
   return (
     <View style={[styles.card, flagged ? styles.flagged : null]}>
@@ -113,14 +89,12 @@ export function CatalogHitCard({
         onPress={onPress}
         accessibilityLabel={`${hit.brandName ?? ''} ${model}, case ${caseLabel}, ${where}${
           showStock && quantity !== null ? `, ${quantity} en stock` : ''
-        }. Montrer sur le présentoir.`}
+        }${priceCents !== null ? `, prix ${formatPrice(priceCents)}` : ''}. Montrer sur le présentoir.`}
         testID={`hit-${caseLabel}`}
-        style={styles.main}>
+        style={styles.body}>
         <View style={styles.texts}>
           <View style={styles.brandRow}>
-            {brandColor(hit.brandName) ? (
-              <View style={[styles.brandDot, { backgroundColor: brandColor(hit.brandName)! }]} />
-            ) : null}
+            {dot ? <View style={[styles.brandDot, { backgroundColor: dot }]} /> : null}
             <Text variant="caption" color="textTertiary" numberOfLines={1}>
               {hit.brandName ?? 'Marque ?'}
             </Text>
@@ -150,94 +124,90 @@ export function CatalogHitCard({
             </Text>
           </View>
         </View>
-        <View
-          style={[
-            styles.case,
-            showStock ? { borderColor: tone.border, backgroundColor: tone.soft } : null,
-          ]}>
-          <Text
-            style={styles.caseLabel}
-            numberOfLines={2}
-            adjustsFontSizeToFit
-            minimumFontScale={0.8}>
-            {caseLabel}
-          </Text>
-          {showStock ? (
-            <Text variant="footnote" color={tone.foreground} style={styles.stock} numberOfLines={1}>
-              {quantity === null ? '—' : quantity === 0 ? 'Vide' : `${quantity} en stock`}
-            </Text>
-          ) : null}
-        </View>
+        <StockTile
+          size="md"
+          code={caseLabel}
+          quantity={showStock ? (quantity ?? '—') : '—'}
+          status={showStock ? (status === 'unknown' ? 'unknown' : status) : 'unknown'}
+          caption={showStock && quantity !== null ? (quantity === 0 ? 'vide' : 'en stock') : undefined}
+        />
       </PressableScale>
-      <View style={styles.priceSlot}>{priceButton}</View>
+      <View style={styles.footer}>
+        <View style={styles.priceGroup}>
+          <Text variant="caption" color="textTertiary">
+            Prix
+          </Text>
+          <PriceText cents={priceCents} testID={`price-value-${caseLabel}`} />
+        </View>
+        {onEditPrice ? (
+          <PressableScale
+            onPress={onEditPrice}
+            pressedScale={0.94}
+            hitSlop={5}
+            accessibilityLabel={
+              priceCents === null
+                ? `Ajouter un prix de vente pour ${caseLabel}`
+                : `Modifier le prix de ${caseLabel} : ${formatPrice(priceCents)}`
+            }
+            testID={`price-${caseLabel}`}
+            style={styles.edit}>
+            {priceCents === null ? (
+              <Plus size={14} color={theme.colors.accentText} strokeWidth={2.4} />
+            ) : (
+              <Pencil size={13} color={theme.colors.accentText} strokeWidth={2.2} />
+            )}
+            <Text variant="footnote" color="accentText" style={styles.editLabel}>
+              {priceCents === null ? 'Ajouter' : 'Modifier'}
+            </Text>
+          </PressableScale>
+        ) : null}
+      </View>
     </View>
   );
 }
 
-const useStyles = makeStyles(({ colors, shadows, isDark }) => ({
+const useStyles = makeStyles(({ colors, shadows }) => ({
   card: {
-    height: CARD_HEIGHT,
     borderRadius: radius.card,
+    overflow: 'hidden',
     backgroundColor: colors.surface,
-    borderWidth: isDark ? 1 : 0,
-    borderColor: colors.border,
     ...shadows.card,
   },
-  flagged: { borderWidth: 1, borderColor: colors.warningBorder },
-  main: {
-    flex: 1,
+  flagged: { boxShadow: `0px 0px 0px 1px ${colors.warningBorder}, ${shadows.card.boxShadow}` },
+  body: {
     flexDirection: 'row',
-    alignItems: 'stretch',
-    gap: spacing.md,
-    padding: spacing.md,
+    gap: 14,
+    paddingTop: 14,
+    paddingRight: 14,
+    paddingBottom: spacing.md,
     paddingLeft: spacing.lg,
-    // Place laissée au bouton de prix, posé à côté (jamais à l'intérieur) de la zone principale.
-    paddingBottom: spacing.md + 30,
   },
-  texts: { flex: 1, justifyContent: 'center', gap: 2, marginBottom: -30 },
-  priceSlot: {
-    position: 'absolute',
-    right: spacing.md,
-    bottom: spacing.md,
-    width: CASE_WIDTH,
-  },
-  infoRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  texts: { flex: 1, minWidth: 0, justifyContent: 'center', gap: 3 },
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  match: { fontFamily: fontFamily.bold, color: colors.accentText },
-  brandDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    borderWidth: isDark ? 1 : 0,
-    borderColor: 'rgba(255, 255, 255, 0.35)',
-  },
+  brandDot: { width: 8, height: 8, borderRadius: 4 },
+  match: { fontFamily: 'Inter_700Bold', color: colors.accentText },
+  infoRow: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 17 },
   flex: { flex: 1 },
-  case: {
-    width: CASE_WIDTH,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: spacing.xs,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surfaceRaised,
-  },
-  caseLabel: {
-    fontFamily: fontFamily.mono,
-    fontSize: 14,
-    lineHeight: 17,
-    textAlign: 'center',
-    color: colors.text,
-  },
-  stock: { fontFamily: fontFamily.semibold },
-  price: {
-    height: 26,
+  footer: {
+    height: 46,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: 4,
-    borderRadius: radius.pill,
-    backgroundColor: colors.surfaceRaised,
+    justifyContent: 'space-between',
+    paddingLeft: spacing.lg,
+    paddingRight: spacing.sm,
+    borderTopWidth: 1,
+    borderTopColor: colors.hairline,
+    backgroundColor: colors.surfaceMuted,
   },
-  priceEditable: { backgroundColor: colors.accentSurface },
+  priceGroup: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm },
+  edit: {
+    height: 34,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.pill,
+    backgroundColor: colors.accentSurface,
+  },
+  editLabel: { fontFamily: 'Inter_600SemiBold' },
 }));

@@ -85,6 +85,33 @@ const darkColors = {
   shadow: '#000000',
   /** Fond du QR code : toujours blanc (lisibilité des lecteurs). */
   qrBackground: palette.white,
+  /** Pied de carte (prix). */
+  surfaceMuted: 'rgba(255, 255, 255, 0.025)',
+  /** Séparateurs fins. */
+  hairline: 'rgba(255, 255, 255, 0.08)',
+  /** Cristal — Ardoise : hero sombre, identique en clair et en sombre. */
+  slate: '#0C0E13',
+  slateRaised: '#1A2033',
+  slateAdminFrom: '#211C4A',
+  slateAdminTo: '#0E0D1C',
+  onSlate: '#FFFFFF',
+  onSlateMuted: 'rgba(255, 255, 255, 0.76)',
+  onSlateChip: 'rgba(255, 255, 255, 0.10)',
+  onSlateChipBorder: 'rgba(255, 255, 255, 0.10)',
+  onSlateAccent: '#9DBBFF',
+  onSlateAdmin: '#C3BCFF',
+  onSlateDanger: '#FF9AA5',
+  onSlateWarning: '#FFC66B',
+  /** Reflet (bande diagonale reprise du logo). */
+  glint: 'rgba(255, 255, 255, 0.10)',
+  /** Bande d'étiquette du présentoir. */
+  labelStrip: '#F7D84A',
+  labelStripText: '#3B2F00',
+  /** Aplats des cases (identiques en clair et en sombre, texte blanc ≥ 4,5:1). */
+  stockOk: '#077A55',
+  stockLow: '#975800',
+  stockOut: '#C42638',
+  stockNone: '#2C3039',
 } as const;
 
 export type ColorToken = keyof typeof darkColors;
@@ -133,6 +160,31 @@ export const themeColors: Record<ColorScheme, ThemeColors> = {
     tabBarBorder: 'rgba(14, 20, 36, 0.08)',
     shadow: '#0E1424',
     qrBackground: palette.white,
+    surfaceMuted: 'rgba(236, 238, 243, 0.55)',
+    hairline: 'rgba(14, 20, 36, 0.07)',
+    /** Cristal — Ardoise : hero sombre, identique en clair et en sombre. */
+    slate: '#0C0E13',
+    slateRaised: '#1A2033',
+    slateAdminFrom: '#211C4A',
+    slateAdminTo: '#0E0D1C',
+    onSlate: '#FFFFFF',
+    onSlateMuted: 'rgba(255, 255, 255, 0.76)',
+    onSlateChip: 'rgba(255, 255, 255, 0.10)',
+    onSlateChipBorder: 'rgba(255, 255, 255, 0.10)',
+    onSlateAccent: '#9DBBFF',
+    onSlateAdmin: '#C3BCFF',
+    onSlateDanger: '#FF9AA5',
+    onSlateWarning: '#FFC66B',
+    /** Reflet (bande diagonale reprise du logo). */
+    glint: 'rgba(255, 255, 255, 0.10)',
+    /** Bande d'étiquette du présentoir. */
+    labelStrip: '#F7D84A',
+    labelStripText: '#3B2F00',
+    /** Aplats des cases (identiques en clair et en sombre, texte blanc ≥ 4,5:1). */
+    stockOk: '#077A55',
+    stockLow: '#975800',
+    stockOut: '#C42638',
+    stockNone: '#2C3039',
   },
 };
 
@@ -200,21 +252,42 @@ export type ThemeShadows = {
  * par une bordure fine et seules les surfaces flottantes portent une ombre.
  */
 export function buildShadows(scheme: ColorScheme): ThemeShadows {
+  // Cristal : posé (liseré 1 px + ombres douces), flottant, bouton (ombre colorée + reflet haut).
   if (scheme === 'light') {
     return {
       card: {
-        boxShadow: '0px 1px 2px rgba(14, 20, 36, 0.04), 0px 6px 16px rgba(14, 20, 36, 0.06)',
+        boxShadow:
+          '0px 0px 0px 1px rgba(14, 20, 36, 0.05), 0px 1px 2px rgba(14, 20, 36, 0.04), 0px 8px 20px rgba(14, 20, 36, 0.06)',
       },
-      floating: { boxShadow: '0px 12px 32px rgba(14, 20, 36, 0.14)' },
-      accent: { boxShadow: '0px 8px 18px rgba(47, 107, 255, 0.30)' },
-      admin: { boxShadow: '0px 8px 18px rgba(106, 92, 245, 0.28)' },
+      floating: {
+        boxShadow: '0px 0px 0px 1px rgba(14, 20, 36, 0.06), 0px 14px 36px rgba(14, 20, 36, 0.16)',
+      },
+      accent: {
+        boxShadow:
+          '0px 8px 18px rgba(47, 107, 255, 0.30), inset 0px 1px 0px rgba(255, 255, 255, 0.28)',
+      },
+      admin: {
+        boxShadow:
+          '0px 8px 18px rgba(106, 92, 245, 0.28), inset 0px 1px 0px rgba(255, 255, 255, 0.28)',
+      },
     };
   }
   return {
-    card: {},
-    floating: { boxShadow: '0px 14px 36px rgba(0, 0, 0, 0.55)' },
-    accent: { boxShadow: '0px 8px 20px rgba(47, 107, 255, 0.35)' },
-    admin: { boxShadow: '0px 8px 20px rgba(106, 92, 245, 0.35)' },
+    card: {
+      boxShadow:
+        '0px 0px 0px 1px rgba(255, 255, 255, 0.08), inset 0px 1px 0px rgba(255, 255, 255, 0.04)',
+    },
+    floating: {
+      boxShadow: '0px 0px 0px 1px rgba(255, 255, 255, 0.10), 0px 16px 40px rgba(0, 0, 0, 0.6)',
+    },
+    accent: {
+      boxShadow:
+        '0px 8px 20px rgba(47, 107, 255, 0.35), inset 0px 1px 0px rgba(255, 255, 255, 0.28)',
+    },
+    admin: {
+      boxShadow:
+        '0px 8px 20px rgba(106, 92, 245, 0.35), inset 0px 1px 0px rgba(255, 255, 255, 0.28)',
+    },
   };
 }
 
@@ -243,7 +316,7 @@ export const radius = {
   card: 20,
   xl: 22,
   /** Panneaux flottants (case sélectionnée du présentoir). */
-  panel: 26,
+  panel: 28,
   /** Cartes héros, barre d'onglets, feuilles modales. */
   xxl: 28,
   pill: 999,
@@ -305,6 +378,29 @@ export const typography = {
     fontSize: 34,
     lineHeight: 40,
     letterSpacing: -0.5,
+    fontVariant: ['tabular-nums' as const],
+  },
+  /** Prix (cartes, lignes de données). */
+  price: {
+    fontFamily: fontFamily.monoBold,
+    fontSize: 17,
+    lineHeight: 22,
+    fontVariant: ['tabular-nums' as const],
+  },
+  /** Prix mis en avant (fiche, panier). */
+  priceLarge: {
+    fontFamily: fontFamily.monoBold,
+    fontSize: 24,
+    lineHeight: 30,
+    letterSpacing: -0.5,
+    fontVariant: ['tabular-nums' as const],
+  },
+  /** Chiffre du hero Ardoise. */
+  statHero: {
+    fontFamily: fontFamily.monoBold,
+    fontSize: 40,
+    lineHeight: 44,
+    letterSpacing: -1.2,
     fontVariant: ['tabular-nums' as const],
   },
 } as const;

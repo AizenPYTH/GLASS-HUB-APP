@@ -23,6 +23,7 @@ import { formatPrice, formatRelative, plural } from '@/lib/format';
 import {
   Badge,
   Button,
+  PriceText,
   Card,
   ConfirmSheet,
   DataRow,
@@ -195,12 +196,17 @@ export default function OrdersScreen() {
                 </Text>
               </View>
               <Stepper
+                compact
                 label={`Quantité ${displayCode(item.products?.code) ?? ''}`}
                 value={item.quantity}
                 min={0}
                 disabled={setItem.isPending}
                 onChange={(quantity) =>
-                  void setQuantity(item.product_id, quantity, displayCode(item.products?.code) ?? null)
+                  void setQuantity(
+                    item.product_id,
+                    quantity,
+                    displayCode(item.products?.code) ?? null,
+                  )
                 }
               />
             </View>
@@ -226,7 +232,7 @@ export default function OrdersScreen() {
                     ? 'Prix figés à l’envoi'
                     : `${plural(totals.unpriced, 'référence')} sans prix : SNOWOLF confirmera le montant`
                 }
-                value={formatPrice(totals.total)}
+                value={<PriceText cents={totals.total} variant="priceLarge" />}
                 last
               />
               <Button
@@ -362,9 +368,11 @@ export default function OrdersScreen() {
               key={item.id}
               label={`${displayCode(item.products?.code) ?? 'Réf.'} × ${item.quantity}`}
               value={
-                item.products?.unit_price_cents == null
-                  ? 'Prix SNOWOLF'
-                  : formatPrice(item.products.unit_price_cents * item.quantity)
+                item.products?.unit_price_cents == null ? (
+                  'Prix SNOWOLF'
+                ) : (
+                  <PriceText cents={item.products.unit_price_cents * item.quantity} />
+                )
               }
               valueColor={item.products?.unit_price_cents == null ? 'warning' : 'text'}
               last={index === cartItems.length - 1}
@@ -373,7 +381,7 @@ export default function OrdersScreen() {
         </View>
         <DataRow
           label={totals.complete ? 'Total HT' : 'Total HT partiel'}
-          value={formatPrice(totals.total)}
+          value={<PriceText cents={totals.total} variant="priceLarge" />}
           last
         />
         <TextField
@@ -477,7 +485,9 @@ const useStyles = makeStyles(({ colors, isDark }) => ({
     width: 44,
     height: 44,
     borderRadius: radius.md + 2,
-    backgroundColor: colors.accent,
+    backgroundColor: colors.gradientTo,
+    experimental_backgroundImage: `linear-gradient(180deg, ${colors.gradientFrom}, ${colors.gradientTo})`,
+    boxShadow: '0px 8px 18px rgba(47, 107, 255, 0.30)',
     alignItems: 'center',
     justifyContent: 'center',
   },

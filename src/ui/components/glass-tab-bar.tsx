@@ -1,6 +1,6 @@
 import { BlurView } from 'expo-blur';
 import type { LucideIcon } from 'lucide-react-native';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
@@ -46,38 +46,19 @@ export function useGlassTabBarInset() {
 }
 
 /**
- * Barre d'onglets flottante en verre givré (hauteur 66, rayon 28, marges 16) : le contenu défile
- * dessous, flouté ; une pastille glisse sous l'onglet actif. Chaque onglet est annoncé comme tel à
- * VoiceOver, avec son état sélectionné.
+ * Barre d'onglets flottante « Cristal » (hauteur 66, rayon 28, verre givré) : l'onglet actif
+ * s'élargit (icône + libellé 12 pt, pastille et liseré), les autres n'affichent que leur icône —
+ * lisible à six onglets, même sur iPhone SE. Chaque onglet garde son libellé VoiceOver et son
+ * état sélectionné.
  */
 export function GlassTabBar({ items, tone = 'accent', accessibilityLabel }: GlassTabBarProps) {
   const theme = useTheme();
   const styles = useStyles();
-  const reduceMotion = useReducedMotion();
   const bottom = useGlassTabBarBottom();
-  const [width, setWidth] = useState(0);
-  const focusedIndex = Math.max(
-    0,
-    items.findIndex((item) => item.focused),
-  );
-  const itemWidth = width > 0 && items.length > 0 ? (width - INNER_PADDING * 2) / items.length : 0;
-  const offset = useSharedValue(0);
-
-  useEffect(() => {
-    const target = focusedIndex * itemWidth;
-    offset.set(reduceMotion ? target : withTiming(target, { duration: motion.normal }));
-  }, [focusedIndex, itemWidth, reduceMotion, offset]);
-
-  const pillStyle = useAnimatedStyle(() => ({ transform: [{ translateX: offset.get() }] }));
-  const activeColor = tone === 'admin' ? theme.colors.adminText : theme.colors.accentText;
 
   return (
     <View style={[styles.wrapper, { bottom }]} pointerEvents="box-none">
-      <View
-        style={styles.bar}
-        onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
-        accessibilityRole="tablist"
-        accessibilityLabel={accessibilityLabel}>
+      <View style={styles.bar} accessibilityRole="tablist" accessibilityLabel={accessibilityLabel}>
         <View style={styles.glass} pointerEvents="none">
           {Platform.OS === 'android' ? null : (
             <BlurView
@@ -88,57 +69,62 @@ export function GlassTabBar({ items, tone = 'accent', accessibilityLabel }: Glas
           )}
           <View style={[StyleSheet.absoluteFill, styles.tint]} />
         </View>
-        {itemWidth > 0 && items.some((item) => item.focused) ? (
-          <Animated.View
-            pointerEvents="none"
-            style={[
-              styles.pill,
-              tone === 'admin' ? styles.pillAdmin : styles.pillAccent,
-              { width: itemWidth },
-              pillStyle,
-            ]}
-          />
-        ) : null}
-        {items.map((item) => {
-          const Icon = item.icon;
-          const color = item.focused ? activeColor : theme.colors.textTertiary;
-          return (
-            <PressableScale
-              key={item.key}
-              onPress={() => {
-                if (!item.focused) selectionHaptic();
-                item.onPress();
-              }}
-              onLongPress={item.onLongPress}
-              pressedScale={0.92}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: item.focused }}
-              accessibilityLabel={item.label}
-              testID={item.testID}
-              style={styles.item}>
-              <Icon size={22} color={color} strokeWidth={item.focused ? 2.3 : 2} />
-              <Text
-                variant="footnote"
-                color={
-                  item.focused ? (tone === 'admin' ? 'adminText' : 'accentText') : 'textTertiary'
-                }
-                style={[
-                  styles.label,
-                  item.focused ? styles.labelFocused : null,
-                  itemWidth > 0 && itemWidth < 76 ? styles.labelCompact : null,
-                  itemWidth > 0 && itemWidth < 64 ? styles.labelTight : null,
-                ]}
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                minimumFontScale={0.85}
-                maxFontSizeMultiplier={1.2}>
-                {item.label}
-              </Text>
-            </PressableScale>
-          );
-        })}
+        {items.map((item) => (
+          <TabItem key={item.key} item={item} tone={tone} />
+        ))}
       </View>
     </View>
+  );
+}
+
+/** Onglet : la largeur s'anime (220 ms) quand il devient actif ; aucune animation si réduites. */
+function TabItem({ item, tone }: { item: GlassTabItem; tone: 'accent' | 'admin' }) {
+  const theme = useTheme();
+  const styles = useStyles();
+  const reduceMotion = useReducedMotion();
+  const grow = useSharedValue(item.focused ? 2.7 : 1);
+  useEffect(() => {
+    const target = item.focused ? 2.7 : 1;
+    grow.set(reduceMotion ? target : withTiming(target, { duration: motion.normal }));
+  }, [item.focused, reduceMotion, grow]);
+  const growStyle = useAnimatedStyle(() => ({ flexGrow: grow.get() }));
+  const Icon = item.icon;
+  const activeColor = tone === 'admin' ? theme.colors.adminText : theme.colors.accentText;
+
+  return (
+    <Animated.View style={[styles.itemWrap, growStyle]}>
+      <PressableScale
+        onPress={() => {
+          if (!item.focused) selectionHaptic();
+          item.onPress();
+        }}
+        onLongPress={item.onLongPress}
+        pressedScale={0.92}
+        accessibilityRole="tab"
+        accessibilityState={{ selected: item.focused }}
+        accessibilityLabel={item.label}
+        testID={item.testID}
+        style={[
+          styles.item,
+          item.focused ? (tone === 'admin' ? styles.activeAdmin : styles.activeAccent) : null,
+        ]}>
+        <Icon
+          size={22}
+          color={item.focused ? activeColor : theme.colors.textTertiary}
+          strokeWidth={item.focused ? 2.3 : 2}
+        />
+        {item.focused ? (
+          <Text
+            variant="footnote"
+            color={tone === 'admin' ? 'adminText' : 'accentText'}
+            style={styles.label}
+            numberOfLines={1}
+            maxFontSizeMultiplier={1.2}>
+            {item.label}
+          </Text>
+        ) : null}
+      </PressableScale>
+    </Animated.View>
   );
 }
 
@@ -156,6 +142,7 @@ const useStyles = makeStyles(({ colors, shadows }) => ({
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: INNER_PADDING,
+    gap: 2,
     borderRadius: radius.xxl,
     ...shadows.floating,
   },
@@ -163,31 +150,25 @@ const useStyles = makeStyles(({ colors, shadows }) => ({
     ...StyleSheet.absoluteFill,
     borderRadius: radius.xxl,
     overflow: 'hidden',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.tabBarBorder,
   },
   tint: { backgroundColor: colors.tabBar },
-  pill: {
-    position: 'absolute',
-    left: INNER_PADDING,
-    top: INNER_PADDING,
-    bottom: INNER_PADDING,
-    borderRadius: radius.xl,
-  },
-  pillAccent: { backgroundColor: colors.accentSoft },
-  pillAdmin: { backgroundColor: colors.adminSoft },
+  itemWrap: { flexBasis: 0, minWidth: 42 },
   item: {
-    flex: 1,
     height: tabBarMetrics.height - INNER_PADDING * 2,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 3,
+    gap: 6,
     borderRadius: radius.xl,
+    paddingHorizontal: spacing.xs,
   },
-  label: { fontSize: 11, lineHeight: 13, fontFamily: 'Inter_500Medium' },
-  labelFocused: { fontFamily: 'Inter_600SemiBold' },
-  /** Petits écrans (iPhone SE) : 5 onglets de moins de 76 pt. */
-  labelCompact: { fontSize: 10, letterSpacing: -0.2 },
-  // Six onglets sur un petit iPhone : « Commandes » reste lisible en entier.
-  labelTight: { fontSize: 9, letterSpacing: -0.35 },
+  activeAccent: {
+    backgroundColor: colors.accentSoft,
+    boxShadow: `inset 0px 0px 0px 1px ${colors.accentBorder}`,
+  },
+  activeAdmin: {
+    backgroundColor: colors.adminSoft,
+    boxShadow: `inset 0px 0px 0px 1px ${colors.adminBorder}`,
+  },
+  label: { fontSize: 12, lineHeight: 16, fontFamily: 'Inter_600SemiBold' },
 }));

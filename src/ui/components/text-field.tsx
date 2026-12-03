@@ -78,7 +78,7 @@ export function TextField({
       ? theme.colors.accent
       : theme.isDark
         ? theme.colors.border
-        : theme.colors.borderStrong;
+        : 'transparent';
 
   return (
     <View style={styles.container}>
@@ -86,6 +86,7 @@ export function TextField({
         style={[
           styles.field,
           { borderColor },
+          !focused && !error ? styles.rest : null,
           focused && !error ? styles.focusHalo : null,
           error ? styles.errorHalo : null,
         ]}>
@@ -162,20 +163,22 @@ export function TextField({
   );
 }
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles(({ colors, shadows }) => ({
   container: { gap: spacing.xs + 2 },
   field: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    minHeight: 60,
+    minHeight: 62,
     paddingHorizontal: spacing.lg,
     borderRadius: radius.lg,
-    borderWidth: 1,
+    borderWidth: 1.5,
     backgroundColor: colors.surface,
   },
-  focusHalo: { boxShadow: `0px 0px 0px 4px ${colors.accentSoft}` },
-  errorHalo: { boxShadow: `0px 0px 0px 4px ${colors.dangerSoft}` },
+  // Cristal : au repos, carte posée ; au focus, liseré 1,5 px + halo 5 px.
+  rest: { ...shadows.card },
+  focusHalo: { boxShadow: `0px 0px 0px 5px ${colors.accentSoft}` },
+  errorHalo: { boxShadow: `0px 0px 0px 5px ${colors.dangerSoft}` },
   inputArea: { flex: 1, justifyContent: 'center', paddingTop: 18, paddingBottom: 6 },
   labelWrap: {
     position: 'absolute',

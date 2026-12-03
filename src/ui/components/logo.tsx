@@ -14,6 +14,7 @@ export function LogoMark({ size = 40 }: { size?: number }) {
   const bg = `gh-bg-${uid}`;
   const frame = `gh-frame-${uid}`;
   const shine = `gh-shine-${uid}`;
+  const reflet = `gh-reflet-${uid}`;
   return (
     <Svg width={size} height={size} viewBox="0 0 48 48" accessibilityLabel="GlassHub">
       <Defs>
@@ -29,8 +30,16 @@ export function LogoMark({ size = 40 }: { size?: number }) {
           <Stop offset="0" stopColor="#FFFFFF" stopOpacity="0.85" />
           <Stop offset="1" stopColor="#FFFFFF" stopOpacity="0.1" />
         </LinearGradient>
+        {/* Reflet « Cristal » : bande diagonale à 115°, reprise sur l'Ardoise. */}
+        <LinearGradient id={reflet} x1="0.05" y1="0.29" x2="0.95" y2="0.71">
+          <Stop offset="0.4" stopColor="#FFFFFF" stopOpacity="0" />
+          <Stop offset="0.49" stopColor="#FFFFFF" stopOpacity="0.1" />
+          <Stop offset="0.56" stopColor="#FFFFFF" stopOpacity="0.02" />
+          <Stop offset="0.62" stopColor="#FFFFFF" stopOpacity="0" />
+        </LinearGradient>
       </Defs>
       <Rect x="0" y="0" width="48" height="48" rx="12" fill={`url(#${bg})`} />
+      <Rect x="0" y="0" width="48" height="48" rx="12" fill={`url(#${reflet})`} />
       <Rect
         x="14"
         y="8.5"

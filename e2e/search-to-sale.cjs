@@ -152,7 +152,7 @@ async function searchAndOpen(page, query, caseLabel) {
     await vis(page, 'price-sheet').click();
     await page.getByTestId('toast').filter({ hasText: 'Prix enregistré' }).waitFor({ timeout: 15000 });
     await page.waitForTimeout(1000);
-    const shown = (await vis(page, 'price-AI-16').textContent()).replace(/\s/g, ' ');
+    const shown = (await vis(page, 'price-value-AI-16').textContent()).replace(/\s/g, ' ');
     const db = sql(`select sp.price_cents from shop_prices sp join products p on p.id = sp.product_id join shops s on s.id = sp.shop_id where p.code = 'AI-16' and s.name = 'Boutique Démo'`);
     await shot(page, 'recherche-prix');
     log('Prix ajouté depuis la Recherche, affiché sur la carte', db === '1250' && shown.includes('12,50'), shown);
@@ -171,8 +171,8 @@ async function searchAndOpen(page, query, caseLabel) {
     await vis(emp.page, 'hit-AI-16').waitFor({ timeout: 20000 });
     await emp.page.waitForTimeout(800);
     const edit = await emp.page.locator('[data-testid="price-AI-16"]').count();
-    const seen = await emp.page.getByText('12,50 €').count();
-    log('Employé : prix visible, non modifiable', edit === 0 && seen > 0);
+    const seen = (await vis(emp.page, 'price-value-AI-16').textContent()) ?? '';
+    log('Employé : prix visible, non modifiable', edit === 0 && seen.includes('12,50'), seen);
     await emp.ctx.close();
   } catch (e) {
     log('Employé et prix', false, String(e).split('\n')[0]);

@@ -1,5 +1,5 @@
 import { Minus, Plus } from 'lucide-react-native';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
 import { makeStyles, useTheme } from '../theme/theme';
 import { radius, spacing } from '../theme/tokens';
@@ -14,6 +14,8 @@ export type StepperProps = {
   label: string;
   /** Désactivé pendant un enregistrement (évite les envois concurrents). */
   disabled?: boolean;
+  /** Variante compacte (panier) : boutons 40 pt, valeur mono 20 pt. */
+  compact?: boolean;
 };
 
 /** Sélecteur de quantité (boutons ±, zones tactiles de 44 pt). */
@@ -24,12 +26,13 @@ export function Stepper({
   max = 999,
   label,
   disabled = false,
+  compact = false,
 }: StepperProps) {
   const { colors } = useTheme();
   const styles = useStyles();
   return (
     <View
-      style={styles.row}
+      style={[styles.row, compact ? styles.rowCompact : null]}
       accessible
       accessibilityRole="adjustable"
       accessibilityLabel={label}
@@ -43,18 +46,23 @@ export function Stepper({
         onPress={() => onChange(Math.max(min, value - 1))}
         disabled={disabled || value <= min}
         accessibilityLabel={`Diminuer ${label}`}
-        style={styles.button}>
-        <Minus size={20} color={colors.text} />
+        hitSlop={compact ? 4 : undefined}
+        style={[styles.button, compact ? styles.buttonCompact : null]}>
+        <Minus size={compact ? 17 : 20} color={colors.text} />
       </PressableScale>
-      <Text variant="stat" style={styles.value} accessibilityLiveRegion="polite">
+      <Text
+        variant="stat"
+        style={[styles.value, compact ? styles.valueCompact : null]}
+        accessibilityLiveRegion="polite">
         {value}
       </Text>
       <PressableScale
         onPress={() => onChange(Math.min(max, value + 1))}
         disabled={disabled || value >= max}
         accessibilityLabel={`Augmenter ${label}`}
-        style={styles.button}>
-        <Plus size={20} color={colors.text} />
+        hitSlop={compact ? 4 : undefined}
+        style={[styles.button, compact ? styles.buttonCompact : null]}>
+        <Plus size={compact ? 17 : 20} color={colors.text} />
       </PressableScale>
     </View>
   );
@@ -67,11 +75,14 @@ const useStyles = makeStyles(({ colors, shadows, isDark }) => ({
     height: 52,
     borderRadius: radius.lg,
     backgroundColor: isDark ? colors.surfacePressed : colors.surface,
-    borderWidth: isDark ? StyleSheet.hairlineWidth : 1,
-    borderColor: colors.borderStrong,
     alignItems: 'center',
     justifyContent: 'center',
-    ...shadows.card,
+    boxShadow: isDark
+      ? `inset 0px 0px 0px 1px ${colors.borderStrong}`
+      : `inset 0px 0px 0px 1px ${colors.borderStrong}, ${shadows.card.boxShadow}`,
   },
-  value: { minWidth: 72, textAlign: 'center', fontVariant: ['tabular-nums'] },
+  rowCompact: { gap: spacing.xs + 2 },
+  buttonCompact: { width: 40, height: 40, borderRadius: 13, boxShadow: `inset 0px 0px 0px 1px ${colors.borderStrong}` },
+  value: { minWidth: 72, textAlign: 'center', fontSize: 34, lineHeight: 40, fontVariant: ['tabular-nums'] },
+  valueCompact: { minWidth: 34, fontSize: 20, lineHeight: 26 },
 }));

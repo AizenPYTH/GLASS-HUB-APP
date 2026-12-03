@@ -23,6 +23,8 @@ export type PressableScaleProps = Omit<PressableProps, 'style'> & {
   haptic?: boolean;
   /** Échelle appliquée pendant l'appui (0,97 par défaut). */
   pressedScale?: number;
+  /** Atténuer (opacité 0,45) à l'état désactivé ; le bouton Cristal a son propre style. */
+  dimWhenDisabled?: boolean;
 };
 
 /** Retour haptique léger (sans effet sur le web). */
@@ -52,6 +54,7 @@ export function PressableScale({
   onPressOut,
   onPress,
   disabled,
+  dimWhenDisabled = true,
   ...rest
 }: PressableScaleProps) {
   const reduceMotion = useReducedMotion();
@@ -75,7 +78,7 @@ export function PressableScale({
         if (haptic) lightHaptic();
         onPress?.(event);
       }}
-      style={[style, animatedStyle, disabled ? { opacity: 0.45 } : null]}
+      style={[style, animatedStyle, disabled && dimWhenDisabled ? { opacity: 0.45 } : null]}
     />
   );
 }

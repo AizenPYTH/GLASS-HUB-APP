@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 
 import { makeStyles } from '../theme/theme';
@@ -87,8 +87,6 @@ const useStyles = makeStyles(({ colors, shadows, isDark }) => ({
     padding: spacing.lg,
     borderRadius: radius.card,
     backgroundColor: colors.surface,
-    borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
-    borderColor: colors.border,
     ...shadows.card,
   },
 }));

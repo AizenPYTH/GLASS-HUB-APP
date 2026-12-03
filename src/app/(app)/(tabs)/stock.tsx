@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { Boxes, FileText, MapPin, PackageCheck, Plus, X } from 'lucide-react-native';
 import { useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { RefreshControl, ScrollView, View, useWindowDimensions } from 'react-native';
 
 import { useSession } from '@/features/auth/session-provider';
 import { DisplaySwitcher } from '@/features/displays/display-switcher';
@@ -21,6 +21,9 @@ import { toUserMessage } from '@/lib/errors';
 import {
   Badge,
   Button,
+  PressableScale,
+  StockTile,
+  type ButtonStatus,
   EmptyState,
   ErrorState,
   IconButton,
@@ -76,6 +79,7 @@ export default function DisplayScreen() {
   const selectedSlot = selected?.kind === 'slot' ? selected.slot : null;
   const [saleTarget, setSaleTarget] = useState<SaleTarget | null>(null);
   const quickSale = useQuickSale();
+  const [saleStatus, setSaleStatus] = useState<ButtonStatus>('idle');
   const levels = useStockLevels(display?.id);
   const plan = useDisplayPlan(display?.id);
   const { colors } = useTheme();
@@ -156,15 +160,22 @@ export default function DisplayScreen() {
             }}
             onOpen={() => selectedLine && openProduct(selectedLine.productId)}
             selling={quickSale.pending}
-            onSell={() =>
-              selectedLine &&
-              void quickSale.sell({
-                displayId: display.id,
-                productId: selectedLine.productId,
-                label:
-                  slotPosition(selectedSlot?.slot_number)?.label ?? selectedLine.code ?? 'Case',
-              })
-            }
+            saleStatus={saleStatus}
+            onSell={() => {
+              if (!selectedLine) return;
+              void quickSale
+                .sell({
+                  displayId: display.id,
+                  productId: selectedLine.productId,
+                  label:
+                    slotPosition(selectedSlot?.slot_number)?.label ?? selectedLine.code ?? 'Case',
+                })
+                .then((ok) => {
+                  // Cristal : le bouton confirme lui-même la vente (vert + coche), puis revient.
+                  setSaleStatus(ok ? 'success' : 'error');
+                  setTimeout(() => setSaleStatus('idle'), ok ? 900 : 1600);
+                });
+            }}
             onSellMany={() =>
               selectedLine &&
               setSaleTarget({
@@ -250,6 +261,7 @@ function SlotPanel({
   onSell,
   onSellMany,
   selling,
+  saleStatus,
 }: {
   selection: MapSelection;
   /** Modèle recherché, si l'on arrive depuis la Recherche (confirmation pour le réparateur). */
@@ -264,9 +276,11 @@ function SlotPanel({
   /** Vendre plusieurs vitres d'un coup (fenêtre de quantité). */
   onSellMany: () => void;
   selling: boolean;
+  saleStatus: ButtonStatus;
 }) {
   const { colors } = useTheme();
   const styles = useStyles();
+  const compact = useWindowDimensions().width < 400;
   const status = getStockStatus(line?.quantity, line?.alertThreshold);
   const slotNumber = selection.kind === 'slot' ? selection.slot.slot_number : null;
   const position = slotPosition(slotNumber);
@@ -284,6 +298,12 @@ function SlotPanel({
       style={[styles.panel, { bottom: Math.max(spacing.md, bottomOffset - spacing.sm) }]}
       testID="slot-panel">
       <View style={styles.panelTop}>
+        <StockTile
+          size="mini"
+          code={label}
+          quantity={line ? line.quantity : '–'}
+          status={line ? status : 'unknown'}
+        />
         <View style={styles.panelInfo}>
           <Text variant="code" style={styles.panelCodeText} testID="slot-panel-label">
             {label}
@@ -294,10 +314,16 @@ function SlotPanel({
             </Text>
           ) : null}
         </View>
-        {line ? (
-          <Badge label={stockStatusLabel(status, line.quantity)} tone={stockStatusTone[status]} />
-        ) : null}
-        <IconButton icon={X} variant="plain" accessibilityLabel="Fermer" onPress={onClose} />
+        <View style={styles.panelSide}>
+          {line ? (
+            <Badge
+              label={stockStatusLabel(status, line.quantity)}
+              tone={stockStatusTone[status]}
+              dot
+            />
+          ) : null}
+          <IconButton icon={X} variant="plain" accessibilityLabel="Fermer" onPress={onClose} />
+        </View>
       </View>
       <View style={styles.location}>
         <MapPin size={15} color={colors.accentText} />
@@ -310,21 +336,23 @@ function SlotPanel({
           {canSell ? (
             <>
               <Button
-                label={line.quantity > 0 ? 'Vendu' : 'Case vide'}
+                label={line.quantity > 0 || saleStatus === 'success' ? 'Vendu' : 'Case vide'}
                 icon={PackageCheck}
                 onPress={onSell}
                 loading={selling}
+                status={saleStatus}
                 disabled={line.quantity <= 0}
                 style={styles.flex}
                 testID="slot-sale"
               />
-              <IconButton
-                icon={Plus}
-                accessibilityLabel="Vendre plusieurs vitres"
+              <PressableScale
                 onPress={onSellMany}
                 disabled={line.quantity <= 1}
+                accessibilityLabel="Vendre plusieurs vitres"
                 testID="slot-sale-many"
-              />
+                style={styles.many}>
+                <Plus size={22} color={colors.text} />
+              </PressableScale>
             </>
           ) : null}
           <Button
@@ -332,7 +360,7 @@ function SlotPanel({
             icon={FileText}
             variant="secondary"
             onPress={onOpen}
-            style={canSell ? styles.ficheButton : styles.flex}
+            style={canSell ? { width: compact ? 84 : 104 } : styles.flex}
             testID="slot-open"
           />
         </View>
@@ -358,27 +386,38 @@ const useStyles = makeStyles(({ colors, shadows, isDark }) => ({
     left: spacing.md,
     right: spacing.md,
     gap: spacing.md,
-    padding: spacing.lg,
+    paddingHorizontal: spacing.lg,
     paddingTop: spacing.md,
+    paddingBottom: spacing.lg,
     borderRadius: radius.panel,
     backgroundColor: isDark ? colors.surfaceRaised : colors.surface,
-    borderWidth: isDark ? StyleSheet.hairlineWidth : 1,
-    borderColor: isDark ? colors.borderStrong : colors.border,
     ...shadows.floating,
   },
-  panelTop: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  panelInfo: { flex: 1, gap: 2 },
+  panelTop: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  panelInfo: { flex: 1, minWidth: 0, gap: 2 },
+  panelSide: { alignItems: 'flex-end', gap: spacing.xs },
   location: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xs + 2,
-    paddingVertical: spacing.sm,
+    gap: spacing.sm,
+    paddingVertical: 9,
     paddingHorizontal: spacing.md,
     borderRadius: radius.md,
     backgroundColor: colors.accentSurface,
+    boxShadow: `inset 0px 0px 0px 1px ${colors.accentBorder}`,
   },
   panelActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  ficheButton: { width: 104 },
+  many: {
+    width: 56,
+    height: 56,
+    borderRadius: radius.button,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: isDark ? colors.surfaceRaised : colors.surface,
+    boxShadow: isDark
+      ? `inset 0px 0px 0px 1px ${colors.borderStrong}`
+      : `inset 0px 0px 0px 1px ${colors.borderStrong}, ${shadows.card.boxShadow}`,
+  },
   flex: { flex: 1 },
   panelCodeText: { fontSize: 24, lineHeight: 30, color: colors.text },
 }));

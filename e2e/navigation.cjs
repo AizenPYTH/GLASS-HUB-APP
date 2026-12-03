@@ -89,7 +89,10 @@ async function main() {
   // ─── Propriétaire ───
   const { ctx, page } = await login(browser, 'proprietaire@glasshub.test');
   await step(page, 'Propriétaire · six onglets : Accueil, Présentoir, Commandes, Recherche, Historique, Compte', async () => {
-    const names = await page.getByRole('tab').allInnerTexts();
+    // Cristal : les onglets inactifs n'affichent que l'icône ; leur nom reste annoncé (VoiceOver).
+    const names = await page
+      .getByRole('tab')
+      .evaluateAll((els) => els.map((el) => el.getAttribute('aria-label') || el.textContent || ''));
     const expected = ['Accueil', 'Présentoir', 'Commandes', 'Recherche', 'Historique', 'Compte'];
     if (expected.some((name) => !names.some((n) => n.includes(name)))) throw new Error(names.join(','));
   });

@@ -27,7 +27,7 @@ export function SalesChart({ days, width }: { days: readonly Day[]; width: numbe
   const [picked, setPicked] = useState<number>(days.length - 1);
   const max = Math.max(1, ...days.map((day) => day.count));
   const slot = width / days.length;
-  const barWidth = Math.min(22, slot * 0.5);
+  const barWidth = Math.min(16, slot * 0.6);
   const baseline = HEIGHT - LABEL_SPACE;
   const scale = (baseline - TOP_SPACE) / max;
   const summary = days
@@ -48,7 +48,7 @@ export function SalesChart({ days, width }: { days: readonly Day[]; width: numbe
               key={day.key}
               d={barPath(x, barWidth, top, baseline)}
               fill={colors.accent}
-              opacity={active || today ? 1 : 0.45}
+              opacity={active || today ? 1 : 0.42}
             />
           );
         })}

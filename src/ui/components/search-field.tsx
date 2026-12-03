@@ -82,7 +82,7 @@ export function SearchField({
   );
 }
 
-const useStyles = makeStyles(({ colors, shadows, isDark }) => ({
+const useStyles = makeStyles(({ colors, shadows }) => ({
   field: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -92,14 +92,15 @@ const useStyles = makeStyles(({ colors, shadows, isDark }) => ({
     paddingRight: spacing.xxs,
     borderRadius: radius.lg,
     backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: isDark ? colors.border : 'transparent',
+    borderWidth: 1.5,
+    borderColor: 'transparent',
     ...shadows.card,
   },
   prominent: { minHeight: 58, paddingLeft: spacing.lg, borderRadius: radius.card },
+  // Cristal : liseré 1,5 px bleu + halo 5 px au focus.
   focused: {
     borderColor: colors.accent,
-    boxShadow: `0px 0px 0px 4px ${colors.accentSoft}`,
+    boxShadow: `0px 0px 0px 5px ${colors.accentSoft}`,
   },
   icon: { flexShrink: 0 },
   input: {

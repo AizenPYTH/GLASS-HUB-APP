@@ -78,6 +78,29 @@ describe.each(['light', 'dark'] as ColorScheme[])(
       ).toBeGreaterThanOrEqual(4.5);
     });
 
+    it('Cristal : textes sur ardoise, étiquette jaune, chiffres blancs des cases', () => {
+      const white = parse('#FFFFFF').rgb;
+      for (const slate of [c.slate, c.slateRaised, c.slateAdminFrom, c.slateAdminTo]) {
+        const bg = parse(slate).rgb;
+        for (const token of [
+          'onSlate',
+          'onSlateMuted',
+          'onSlateAccent',
+          'onSlateAdmin',
+          'onSlateDanger',
+          'onSlateWarning',
+        ] as ColorToken[]) {
+          expect(contrast(over(c[token], slate), bg)).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+      expect(contrast(parse(c.labelStripText).rgb, parse(c.labelStrip).rgb)).toBeGreaterThanOrEqual(
+        4.5,
+      );
+      for (const fill of [c.stockOk, c.stockLow, c.stockOut, c.stockNone]) {
+        expect(contrast(white, parse(fill).rgb)).toBeGreaterThanOrEqual(4.5);
+      }
+    });
+
     it('libellés de la barre d’onglets givrée', () => {
       const bar = over(c.tabBar, c.background);
       for (const token of ['textTertiary', 'accentText', 'adminText'] as ColorToken[]) {

@@ -38,6 +38,7 @@ import {
   EmptyState,
   ErrorState,
   HeroCard,
+  SlateCard,
   ListGroup,
   ListRow,
   PressableScale,
@@ -64,6 +65,50 @@ function greeting(fullName: string | null | undefined) {
 }
 
 const OPEN_ORDER_STATUSES = new Set(['submitted', 'confirmed', 'shipped']);
+
+/** « 358,20 € » → [« 358 », « ,20 € »] : les décimales en plus petit (tient sur iPhone SE). */
+function revenueParts(cents: number): [string, string] {
+  const formatted = formatPrice(cents);
+  const index = formatted.indexOf(',');
+  return index < 0 ? [formatted, ''] : [formatted.slice(0, index), formatted.slice(index)];
+}
+
+/** Puce posée sur l'ardoise (texte blanc, liseré 10 %), pastille de couleur facultative. */
+function SlateChip({ label, dot }: { label: string; dot?: string }) {
+  return (
+    <View style={slate.chip}>
+      {dot ? <View style={[slate.dot, { backgroundColor: dot }]} /> : null}
+      <Text variant="footnote" style={slate.chipText}>
+        {label}
+      </Text>
+    </View>
+  );
+}
+
+/** Textes et puces de l'Ardoise (identiques en clair et en sombre, contraste ≥ 4,5:1). */
+const slate = StyleSheet.create({
+  caption: { color: '#9DBBFF' },
+  value: { color: '#FFFFFF' },
+  decimals: { fontSize: 24, color: 'rgba(255, 255, 255, 0.55)' },
+  muted: { color: 'rgba(255, 255, 255, 0.76)' },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+    backgroundColor: 'rgba(255, 255, 255, 0.10)',
+    boxShadow: 'inset 0px 0px 0px 1px rgba(255, 255, 255, 0.10)',
+  },
+  dot: { width: 6, height: 6, borderRadius: 3 },
+  chipText: {
+    fontFamily: 'Inter_600SemiBold',
+    fontSize: 12,
+    lineHeight: 16,
+    color: 'rgba(255, 255, 255, 0.9)',
+  },
+});
 
 export default function HomeScreen() {
   const { colors } = useTheme();
@@ -177,26 +222,39 @@ export default function HomeScreen() {
           ) : (
             <>
               <Enter index={1}>
-                <HeroCard>
-                  <Text variant="caption" color="accentText">
+                <SlateCard testID="home-today">
+                  <Text variant="caption" style={slate.caption}>
                     Aujourd’hui
                   </Text>
                   <View style={layout.heroRow}>
                     <View style={layout.heroStat}>
-                      <Text variant="display" testID="home-sales-today">
+                      <Text variant="statHero" style={slate.value} testID="home-sales-today">
                         {formatCount(summary.today)}
                       </Text>
-                      <Text variant="footnote" color="textSecondary">
+                      <Text variant="footnote" style={slate.muted}>
                         {summary.today > 1 ? 'vitres vendues' : 'vitre vendue'}
                       </Text>
                     </View>
-                    <View style={layout.heroStat}>
-                      <Text variant="display" testID="home-revenue">
-                        {summary.todayRevenueCents > 0 || summary.todayMissingPrice === 0
-                          ? formatPrice(summary.todayRevenueCents)
-                          : '—'}
+                    <View style={[layout.heroStat, layout.heroRevenue]}>
+                      <Text
+                        variant="statHero"
+                        style={slate.value}
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                        minimumFontScale={0.7}
+                        testID="home-revenue">
+                        {summary.todayRevenueCents > 0 || summary.todayMissingPrice === 0 ? (
+                          <>
+                            {revenueParts(summary.todayRevenueCents)[0]}
+                            <Text variant="statHero" style={slate.decimals}>
+                              {revenueParts(summary.todayRevenueCents)[1]}
+                            </Text>
+                          </>
+                        ) : (
+                          '—'
+                        )}
                       </Text>
-                      <Text variant="footnote" color="textSecondary">
+                      <Text variant="footnote" style={slate.muted}>
                         {summary.todayMissingPrice > 0
                           ? 'chiffre d’affaires (prix à fixer)'
                           : 'chiffre d’affaires'}
@@ -204,18 +262,15 @@ export default function HomeScreen() {
                     </View>
                   </View>
                   <View style={layout.heroFooter}>
-                    <Badge
-                      label={`${formatCount(overview.data.units_total)} en stock`}
-                      tone="neutral"
-                    />
+                    <SlateChip label={`${formatCount(overview.data.units_total)} en stock`} />
                     {overview.data.out_of_stock ? (
-                      <Badge label={`${overview.data.out_of_stock} vides`} tone="danger" />
+                      <SlateChip label={`${overview.data.out_of_stock} vides`} dot="#FF6B7B" />
                     ) : null}
                     {overview.data.low_stock ? (
-                      <Badge label={`${overview.data.low_stock} presque vides`} tone="warning" />
+                      <SlateChip label={`${overview.data.low_stock} presque vides`} dot="#F5A524" />
                     ) : null}
                   </View>
-                </HeroCard>
+                </SlateCard>
               </Enter>
 
               <Enter index={2}>
@@ -244,7 +299,7 @@ export default function HomeScreen() {
                           key={entry.productId}
                           leading={
                             <View style={styles.rank}>
-                              <Text variant="subhead" color="accentText">
+                              <Text variant="code" color="textSecondary">
                                 {rank + 1}
                               </Text>
                             </View>
@@ -256,7 +311,7 @@ export default function HomeScreen() {
                           trailing={
                             <Badge
                               label={`${entry.count} vendue${entry.count > 1 ? 's' : ''}`}
-                              tone="accent"
+                              tone="neutral"
                             />
                           }
                           onPress={() =>
@@ -419,6 +474,7 @@ export default function HomeScreen() {
 const layout = StyleSheet.create({
   heroRow: { flexDirection: 'row', gap: spacing.lg },
   heroStat: { flex: 1, gap: 2 },
+  heroRevenue: { flex: 1.3 },
   heroFooter: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   flex: { flex: 1, gap: 2 },
   row: { flexDirection: 'row', gap: spacing.md, alignItems: 'center' },
@@ -435,7 +491,7 @@ const useStyles = makeStyles(({ colors, shadows, isDark }) => ({
     borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.accentSurface,
+    backgroundColor: colors.surfaceRaised,
   },
   heroIcon: {
     width: 52,
@@ -466,8 +522,6 @@ const useStyles = makeStyles(({ colors, shadows, isDark }) => ({
     paddingHorizontal: spacing.md + 2,
     borderRadius: radius.card,
     backgroundColor: colors.surface,
-    borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
-    borderColor: colors.border,
     ...shadows.card,
   },
   quickCompact: {
@@ -507,8 +561,6 @@ const useStyles = makeStyles(({ colors, shadows, isDark }) => ({
   group: {
     backgroundColor: colors.surface,
     borderRadius: radius.card,
-    borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
-    borderColor: colors.border,
     overflow: 'hidden',
     ...shadows.card,
   },

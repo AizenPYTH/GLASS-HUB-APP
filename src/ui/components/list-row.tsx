@@ -17,8 +17,11 @@ export type ListRowProps = {
   trailing?: ReactNode;
   onPress?: () => void;
   destructive?: boolean;
-  /** Couleur du pictogramme : bleu (par défaut) ou violet (espace SNOWOLF). */
-  tone?: 'accent' | 'admin';
+  /**
+   * Couleur du pictogramme (Cristal) : neutre par défaut ; « accent » (bleu) réservé à une action,
+   * « admin » (violet) dans l'espace SNOWOLF.
+   */
+  tone?: 'neutral' | 'accent' | 'admin';
   showChevron?: boolean;
   /** Libellé VoiceOver ; par défaut titre + sous-titre (préciser si un badge porte l'information). */
   accessibilityLabel?: string;
@@ -33,7 +36,7 @@ export function ListRow({
   trailing,
   onPress,
   destructive,
-  tone = 'accent',
+  tone = 'neutral',
   showChevron = !!onPress,
   accessibilityLabel,
   testID,
@@ -47,13 +50,19 @@ export function ListRow({
         <View
           style={[
             styles.iconWrap,
-            tone === 'admin' ? styles.iconAdmin : null,
+            tone === 'admin' ? styles.iconAdmin : tone === 'accent' ? styles.iconAccent : null,
             destructive ? styles.iconDanger : null,
           ]}>
           <Icon
             size={18}
             color={
-              destructive ? colors.danger : tone === 'admin' ? colors.adminText : colors.accentText
+              destructive
+                ? colors.danger
+                : tone === 'admin'
+                  ? colors.adminText
+                  : tone === 'accent'
+                    ? colors.accentText
+                    : colors.textSecondary
             }
             strokeWidth={2}
           />
@@ -112,7 +121,7 @@ export function ListGroup({ children, title }: { children: ReactNode; title?: st
   );
 }
 
-const useStyles = makeStyles(({ colors, shadows, isDark }) => ({
+const useStyles = makeStyles(({ colors, shadows }) => ({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -125,11 +134,12 @@ const useStyles = makeStyles(({ colors, shadows, isDark }) => ({
     width: 36,
     height: 36,
     borderRadius: radius.md - 1,
-    backgroundColor: colors.accentSoft,
+    backgroundColor: colors.surfaceRaised,
     alignItems: 'center',
     justifyContent: 'center',
   },
   iconDanger: { backgroundColor: colors.dangerSoft },
+  iconAccent: { backgroundColor: colors.accentSoft },
   iconAdmin: { backgroundColor: colors.adminSoft },
   texts: { flex: 1, gap: 2 },
   groupContainer: { gap: spacing.sm },
@@ -137,10 +147,8 @@ const useStyles = makeStyles(({ colors, shadows, isDark }) => ({
   group: {
     backgroundColor: colors.surface,
     borderRadius: radius.card,
-    borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
-    borderColor: colors.border,
     overflow: 'hidden',
     ...shadows.card,
   },
-  separator: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border, marginLeft: 64 },
+  separator: { height: StyleSheet.hairlineWidth, backgroundColor: colors.hairline, marginLeft: 64 },
 }));

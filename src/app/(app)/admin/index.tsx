@@ -18,28 +18,26 @@ import { toUserMessage } from '@/lib/errors';
 import { formatCount, plural } from '@/lib/format';
 import {
   Badge,
-  Button,
   ErrorState,
-  HeroCard,
   ListGroup,
   ListRow,
   Notice,
+  PressableScale,
   Screen,
   SectionHeader,
   Skeleton,
   SkeletonTiles,
+  SlateCard,
   StatTile,
   Text,
   Enter,
   radius,
   spacing,
-  useTheme,
 } from '@/ui';
 
 /** Tableau de bord SNOWOLF : jamais accessible aux boutiques (contrôle serveur + navigation protégée). */
 export default function AdminHomeScreen() {
   const { isPlatformAdmin } = useSession();
-  const { colors } = useTheme();
   const overview = useAdminOverview();
   const o = overview.data;
 
@@ -66,34 +64,42 @@ export default function AdminHomeScreen() {
       ) : (
         <>
           <Enter index={0}>
-            <HeroCard tone="admin">
+            <SlateCard tone="admin" testID="admin-todo">
               <View style={styles.heroTop}>
                 <View style={styles.flex}>
-                  <Text variant="caption" color="adminText">
+                  <Text variant="caption" style={{ color: '#C3BCFF' }}>
                     À traiter
                   </Text>
                   <Text
-                    variant="codeLarge"
-                    color={o.orders_submitted ? 'warning' : 'text'}
+                    variant="statHero"
+                    style={{
+                      fontSize: 44,
+                      lineHeight: 50,
+                      color: o.orders_submitted ? '#FFC66B' : '#FFFFFF',
+                    }}
                     accessibilityLabel={`${o.orders_submitted} commande(s) à traiter`}>
                     {formatCount(o.orders_submitted)}
                   </Text>
-                  <Text variant="footnote" color="textSecondary">
+                  <Text variant="footnote" style={{ color: 'rgba(255, 255, 255, 0.76)' }}>
                     {`${plural(o.orders_submitted, 'commande envoyée', 'commandes envoyées')} · ${o.orders_confirmed} confirmée(s), ${o.orders_shipped} en route`}
                   </Text>
                 </View>
-                <View style={[styles.heroIcon, { backgroundColor: colors.adminSolid }]}>
-                  <Truck size={26} color={colors.textOnAccent} />
+                <View style={[styles.heroIcon, styles.heroIconAdmin]}>
+                  <Truck size={26} color="#FFFFFF" />
                 </View>
               </View>
-              <Button
-                label="Traiter les commandes"
-                variant="admin"
-                size="md"
-                icon={ArrowRight}
+              <PressableScale
                 onPress={() => router.push('/admin/orders')}
-              />
-            </HeroCard>
+                accessibilityLabel="Traiter les commandes"
+                style={styles.slateButton}>
+                <Text
+                  variant="bodyStrong"
+                  style={{ color: '#FFFFFF', fontFamily: 'Inter_600SemiBold' }}>
+                  Traiter les commandes
+                </Text>
+                <ArrowRight size={18} color="#FFFFFF" />
+              </PressableScale>
+            </SlateCard>
           </Enter>
 
           <Enter index={1} style={styles.tiles}>
@@ -136,7 +142,6 @@ export default function AdminHomeScreen() {
               />
             </View>
           </Enter>
-
         </>
       )}
 
@@ -235,5 +240,19 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg + 2,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  heroIconAdmin: {
+    experimental_backgroundImage: 'linear-gradient(180deg, #7B6EFF, #5546E0)',
+    boxShadow: '0px 8px 20px rgba(85, 70, 224, 0.45), inset 0px 1px 0px rgba(255, 255, 255, 0.28)',
+  },
+  slateButton: {
+    height: 50,
+    borderRadius: radius.button,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+    backgroundColor: 'rgba(255, 255, 255, 0.12)',
+    boxShadow: 'inset 0px 0px 0px 1px rgba(255, 255, 255, 0.2)',
   },
 });

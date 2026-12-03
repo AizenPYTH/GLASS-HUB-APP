@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { makeStyles } from '../theme/theme';
 import { radius, spacing } from '../theme/tokens';
@@ -51,18 +51,16 @@ export function Card({
   );
 }
 
-const useStyles = makeStyles(({ colors, shadows, isDark }) => ({
+const useStyles = makeStyles(({ colors, shadows }) => ({
   card: {
     backgroundColor: colors.surface,
     borderRadius: radius.card,
-    borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
-    borderColor: colors.border,
+    // Cristal : l'élévation « posée » porte son propre liseré (1 px), en clair comme en sombre.
     ...shadows.card,
   },
   padded: { padding: spacing.lg },
   highlighted: {
-    borderWidth: 1,
-    borderColor: colors.accentBorder,
     backgroundColor: colors.accentSurface,
+    boxShadow: `0px 0px 0px 1px ${colors.accentBorder}, ${shadows.card.boxShadow ?? '0px 0px 0px 0px transparent'}`,
   },
 }));

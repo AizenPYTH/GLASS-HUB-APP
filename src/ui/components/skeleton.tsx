@@ -100,8 +100,6 @@ const useStyles = makeStyles(({ colors, shadows, isDark }) => ({
   card: {
     backgroundColor: colors.surface,
     borderRadius: radii.card,
-    borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
-    borderColor: colors.border,
     overflow: 'hidden',
     ...shadows.card,
   },
@@ -122,8 +120,6 @@ const useStyles = makeStyles(({ colors, shadows, isDark }) => ({
     padding: spacing.lg,
     borderRadius: radii.card,
     backgroundColor: colors.surface,
-    borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
-    borderColor: colors.border,
     ...shadows.card,
   },
 }));

@@ -1,5 +1,12 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSequence,
+  withTiming,
+} from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { ScrollView, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
 
@@ -306,57 +313,78 @@ function Tile({
   const fill = fillFor(status);
 
   return (
-    <PressableScale
-      onPress={() => {
-        if (!slot) return;
-        selectionHaptic();
-        onSelect({ kind: 'slot', slot });
-      }}
-      pressedScale={0.94}
-      accessibilityLabel={label}
-      aria-selected={selected}
-      testID={`slot-${cell.slotNumber}`}
-      style={[
-        styles.tile,
-        dims,
-        { backgroundColor: fill, borderColor: fill },
-        selected ? styles.selected : null,
-      ]}>
-      {zoom === 'fit' ? (
-        <Text style={[styles.fitQty, styles.onFill, qtyFont]} testID={`qty-${cell.slotNumber}`}>
-          {line ? line.quantity : '?'}
-        </Text>
-      ) : zoom === 'medium' ? (
-        <MediumContent
-          quantity={line ? String(line.quantity) : '?'}
-          label={cell.label}
-          testID={`qty-${cell.slotNumber}`}
-        />
-      ) : (
-        <>
-          <View style={styles.body}>
-            <Text style={[styles.brand, styles.onFillSoft]} numberOfLines={1}>
-              {identity.brand ?? ' '}
-            </Text>
-            <Text
-              variant="code"
-              style={[styles.quantity, styles.onFill]}
-              testID={`qty-${cell.slotNumber}`}>
-              {line ? line.quantity : '?'}
-            </Text>
-            <Text style={[styles.name, styles.onFill]} numberOfLines={2}>
-              {identity.name ?? ' '}
-            </Text>
-          </View>
-          <View style={styles.strip}>
-            <Text style={styles.stripText} numberOfLines={3}>
-              {cell.label}
-            </Text>
-          </View>
-        </>
-      )}
-    </PressableScale>
+    <PulseWrap quantity={line?.quantity}>
+      <PressableScale
+        onPress={() => {
+          if (!slot) return;
+          selectionHaptic();
+          onSelect({ kind: 'slot', slot });
+        }}
+        pressedScale={0.94}
+        accessibilityLabel={label}
+        aria-selected={selected}
+        testID={`slot-${cell.slotNumber}`}
+        style={[
+          styles.tile,
+          dims,
+          { backgroundColor: fill, borderColor: fill },
+          selected ? styles.selected : null,
+        ]}>
+        {zoom === 'fit' ? (
+          <Text style={[styles.fitQty, styles.onFill, qtyFont]} testID={`qty-${cell.slotNumber}`}>
+            {line ? line.quantity : '?'}
+          </Text>
+        ) : zoom === 'medium' ? (
+          <MediumContent
+            quantity={line ? String(line.quantity) : '?'}
+            label={cell.label}
+            testID={`qty-${cell.slotNumber}`}
+          />
+        ) : (
+          <>
+            <View style={styles.body}>
+              <Text style={[styles.brand, styles.onFillSoft]} numberOfLines={1}>
+                {identity.brand ?? ' '}
+              </Text>
+              <Text
+                variant="code"
+                style={[styles.quantity, styles.onFill]}
+                testID={`qty-${cell.slotNumber}`}>
+                {line ? line.quantity : '?'}
+              </Text>
+              <Text style={[styles.name, styles.onFill]} numberOfLines={2}>
+                {identity.name ?? ' '}
+              </Text>
+            </View>
+            <View style={styles.strip}>
+              <Text style={styles.stripText} numberOfLines={3}>
+                {cell.label}
+              </Text>
+            </View>
+          </>
+        )}
+      </PressableScale>
+    </PulseWrap>
   );
+}
+
+/**
+ * Cristal : quand la quantité d'une case change (vente ici ou sur un autre téléphone), la case
+ * pulse 220 ms ; rien si les animations sont réduites.
+ */
+function PulseWrap({ quantity, children }: { quantity: number | undefined; children: ReactNode }) {
+  const reduceMotion = useReducedMotion();
+  const pulse = useSharedValue(1);
+  const pulseStyle = useAnimatedStyle(() => ({ transform: [{ scale: pulse.get() }] }));
+  const previous = useRef(quantity);
+  useEffect(() => {
+    if (previous.current === quantity) return;
+    const changed = previous.current !== undefined;
+    previous.current = quantity;
+    if (!changed || reduceMotion) return;
+    pulse.set(withSequence(withTiming(1.14, { duration: 110 }), withTiming(1, { duration: 110 })));
+  }, [quantity, reduceMotion, pulse]);
+  return <Animated.View style={pulseStyle}>{children}</Animated.View>;
 }
 
 /** Contenu d'une case au zoom moyen : quantité et étiquette abrégée. */
