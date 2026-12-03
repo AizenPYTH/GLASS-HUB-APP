@@ -23,6 +23,11 @@ SNOWOLF est utilisé, réactivé avec votre accord (coût accepté) ; aucun autr
   barre d’onglets flottante en verre givré (bleue boutique, violette SNOWOLF), cartes héros,
   animations discrètes et retour haptique ; contraste vérifié par tests (ADR 0011).
 
+- **Interface « Cristal »** (ADR 0015) : Ardoise « Aujourd’hui » sur l’Accueil (violette « À traiter »
+  côté SNOWOLF), même case étiquetée sur le plan, la recherche, le panneau et la fiche, prix en
+  chiffres lisibles sur chaque carte de recherche, onglet actif étendu (six onglets lisibles sur
+  iPhone SE), bouton « Vendu » qui passe au vert avec une coche. Fonctionnement inchangé.
+
 - **Connexion simplifiée et équipe** (ADR 0014) : QR commun à tous les présentoirs, identifiant +
   code provisoire remis avec la livraison, première connexion (mot de passe, e-mail), invitation d’un
   collègue par identifiant + code à partager, stock synchronisé en direct entre les téléphones, prix
