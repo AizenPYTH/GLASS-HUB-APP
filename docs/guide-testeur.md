@@ -7,22 +7,20 @@ jamais dans ce dépôt.
 
 - Un iPhone avec l’application **GlassHub Pro** installée depuis **TestFlight** (invitation reçue
   par e-mail de la part d’Apple).
-- Le **QR code GlassHub** (le même sur tous les présentoirs ; imprimé ou affiché sur un autre écran).
 - Le **code boutique** (ex. `K7P4-M2QX`) et le **code d’activation** (8 caractères, valable 7 jours,
   à usage unique).
 
 ## Première connexion (responsable de la boutique)
 
-1. Ouvrir GlassHub Pro : l’écran « Bienvenue » propose **Scanner le QR code**.
-2. Scanner le QR GlassHub. Sans appareil photo : **Saisir le code boutique**.
-3. Saisir le **code boutique** (majuscules, espaces et tiret facultatifs), puis **Continuer**.
-4. Vérifier la boutique affichée : **nom, adresse, nombre de présentoirs**. Si ce n’est pas la bonne
+1. Ouvrir GlassHub Pro : sur l’écran « Bienvenue », toucher **Commencer**.
+2. Saisir le **code boutique** (majuscules, espaces et tiret facultatifs), puis **Continuer**.
+3. Vérifier la boutique affichée : **nom, adresse, nombre de présentoirs**. Si ce n’est pas la bonne
    boutique : **Changer**.
-5. Saisir le **code d’activation**, puis **Activer mon compte**.
-6. Noter l’**identifiant** affiché (il sert à se reconnecter), choisir un **mot de passe**
+4. Saisir le **code d’activation**, puis **Activer mon compte**.
+5. Noter l’**identifiant** affiché (il sert à se reconnecter), choisir un **mot de passe**
    (10 caractères minimum, une majuscule, une minuscule, un chiffre), le confirmer, saisir son
    **e-mail**, puis **Valider**.
-7. Page **Invitez votre équipe** :
+6. Page **Invitez votre équipe** :
    - pour inviter un salarié : saisir son prénom, **Créer son invitation**, puis **Partager** le
      message (il contient le code boutique et son code d’activation personnel) ; recommencer pour
      chaque salarié, puis **Continuer vers l’application** ;
@@ -32,7 +30,7 @@ jamais dans ce dépôt.
 ## Le salarié invité
 
 1. Installer GlassHub Pro (TestFlight), ouvrir l’application.
-2. Scanner le même QR GlassHub (ou **Saisir le code boutique**), saisir le **code boutique** reçu.
+2. Toucher **Commencer**, saisir le **code boutique** reçu.
 3. Saisir **son** code d’activation, puis choisir son mot de passe.
 4. Il arrive directement dans l’application et voit le même stock que le responsable.
 

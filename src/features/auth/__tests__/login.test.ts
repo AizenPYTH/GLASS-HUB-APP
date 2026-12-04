@@ -1,30 +1,10 @@
 import {
-  CONNECTION_QR_VALUE,
   formatCode,
   invitationMessage,
-  isConnectionQr,
   loginEmailFor,
   normalizePassword,
   normalizeShopCode,
 } from '../login';
-
-describe('QR commun de connexion', () => {
-  it('reconnaît uniquement le QR GlassHub de connexion', () => {
-    expect(isConnectionQr(CONNECTION_QR_VALUE)).toBe(true);
-    expect(isConnectionQr(' glasshub://connexion/ ')).toBe(true);
-    expect(isConnectionQr('glasshub://connexion?login=julien-4821')).toBe(true);
-    for (const other of [
-      'https://exemple.fr/connexion',
-      'glasshub://d/abcdefghijklmnopqrstuvwx',
-      'glasshub://connexion/../admin',
-      'javascript:alert(1)',
-      '',
-      null,
-    ]) {
-      expect(isConnectionQr(other)).toBe(false);
-    }
-  });
-});
 
 describe('identifiant de connexion', () => {
   it('transforme un identifiant en adresse technique et garde une adresse e-mail', () => {

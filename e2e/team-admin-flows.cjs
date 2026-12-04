@@ -1,7 +1,7 @@
 /**
  * Parcours équipe, compte et administration SNOWOLF dans le navigateur, avec contrôle en base :
  * invitation, rôles, désactivation, mot de passe, prix, revue « à vérifier » (aucune validation),
- * présentoir (QR, attribution, stock initial, libération refusée), suppression d'un compte
+ * présentoir (code, attribution, stock initial, libération refusée), suppression d'un compte
  * TEMPORAIRE créé pour le test, droits de l'employé.
  *
  *   node e2e/team-admin-flows.cjs <dossier captures> <fichier mot de passe démo> <clé secrète locale>
@@ -144,8 +144,8 @@ if (!process.env.ONLY || process.env.ONLY === 'admin') {
     await page.getByTestId('admin-create-display').click();
     await page.getByRole('button', { name: 'Créer', exact: true }).click();
     await toast(page, 'créé');
-    await page.getByLabel('QR code de connexion, commun à tous les présentoirs').waitFor({ timeout: 20000 });
-    await shot(page, '09-presentoir-qr');
+    await page.getByText('Code du présentoir', { exact: false }).first().waitFor({ timeout: 20000 });
+    await shot(page, '09-presentoir-code');
     const code = sql('select code from displays order by created_at desc limit 1');
     await page.getByTestId('display-assign').click();
     await page.getByRole('button', { name: 'Boutique Démo' }).click();
@@ -159,7 +159,7 @@ if (!process.env.ONLY || process.env.ONLY === 'admin') {
     await page.getByTestId('initial-confirm').click();
     await toast(page, 'Stock initial enregistré');
     const mv = sql(`select count(*) || '/' || sum(quantity_delta) from stock_movements m join displays d on d.id=m.display_id where d.code='${code}' and movement_type='initial'`);
-    log(`Présentoir ${code} créé, QR affiché, attribué, stock initial tracé`, mv === '2/3', `mouvements initial = ${mv}`);
+    log(`Présentoir ${code} créé, code affiché, attribué, stock initial tracé`, mv === '2/3', `mouvements initial = ${mv}`);
     const again = await page.getByTestId('display-initial').count();
     await page.getByTestId('display-release').click();
     await page.getByRole('button', { name: 'Libérer', exact: true }).click();

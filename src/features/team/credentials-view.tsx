@@ -32,8 +32,8 @@ export function CredentialsView({
         <DataRow label="Identifiant" value={credentials.loginId} last />
       </Card>
       <Text variant="footnote" color="textSecondary">
-        Scanner le QR du présentoir, saisir le code boutique puis le code d’activation (une seule
-        fois, sous 7 jours). Ce code ne sera plus affiché.
+        Dans l’application : « Commencer », code boutique, puis code d’activation (une seule fois,
+        sous 7 jours). Ce code ne sera plus affiché.
       </Text>
       <Button
         label="Partager"

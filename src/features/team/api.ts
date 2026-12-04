@@ -22,7 +22,7 @@ export type NewCredentials = {
   loginId: string;
   code: string;
   expiresAt: string;
-  /** Code boutique (même pour toute l'équipe), à saisir après le scan du QR commun. */
+  /** Code boutique (même pour toute l'équipe), saisi après « Commencer ». */
   shopCode: string | null;
 };
 

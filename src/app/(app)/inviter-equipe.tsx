@@ -60,7 +60,7 @@ export default function TeamOnboardingScreen() {
   const steps = [
     'Saisissez le prénom de votre salarié : son invitation est créée.',
     `Envoyez-lui le message (SMS, WhatsApp…) : il contient le code boutique ${code} et son code d’activation personnel, valable 7 jours.`,
-    'Sur son iPhone, il installe GlassHub Pro, scanne le QR du présentoir, saisit le code boutique puis son code d’activation.',
+    'Sur son iPhone, il installe GlassHub Pro, touche « Commencer », saisit le code boutique puis son code d’activation.',
   ];
 
   return (

@@ -1,6 +1,6 @@
 # 0017 — Boutique reconnue (adresse, présentoirs) et page « Invitez votre équipe »
 
-- **Statut** : accepté (04/12/2026) — complète l’ADR 0016 (code boutique)
+- **Statut** : accepté (04/12/2026) — complète l’ADR 0016 (code boutique) ; QR retiré par l’ADR 0018
 - **Besoin** : préparer un premier test réel. Après le QR commun et le code boutique, le testeur
   doit reconnaître sa boutique sans ambiguïté ; juste après sa première connexion, le responsable
   doit pouvoir inviter ses salariés, ou le faire plus tard sans être bloqué.
@@ -24,8 +24,8 @@
 
 ## Sécurité
 
-- Le QR imprimé reste **commun** (`glasshub://connexion`, vérifié par décodage indépendant :
-  `e2e/qr-commun.cjs`) ; il ne désigne aucune boutique.
+- Aucun QR ne désigne une boutique : le scan est retiré (ADR 0018), la saisie du code boutique
+  part de « Commencer ».
 - Connecté, l’écran « Code boutique » n’est plus accessible ; modifier le code boutique retenu sur
   l’appareil ne change rien : l’accès dépend uniquement de l’appartenance à la boutique, contrôlée
   par le serveur (RLS). Lecture, présentoirs, stock et ventes d’une autre boutique sont refusés

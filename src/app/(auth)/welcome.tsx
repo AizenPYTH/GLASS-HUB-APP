@@ -1,12 +1,12 @@
 import { router } from 'expo-router';
-import { KeyRound, ScanQrCode, Store } from 'lucide-react-native';
+import { ArrowRight, KeyRound } from 'lucide-react-native';
 import { StyleSheet } from 'react-native';
 
 import { Button, Enter, Halo, Logo, Screen, Text, spacing } from '@/ui';
 
 /**
- * Premier écran : rien à remplir. Le réparateur scanne le QR imprimé sur le présentoir (le même
- * pour tous les présentoirs), puis saisit le code de sa boutique.
+ * Premier écran : rien à remplir. « Commencer » ouvre la saisie du code boutique (reçu avec la
+ * livraison ou dans l'invitation d'un collègue) ; « J'ai déjà un compte » ouvre la connexion.
  */
 export default function WelcomeScreen() {
   return (
@@ -21,21 +21,14 @@ export default function WelcomeScreen() {
           Bienvenue
         </Text>
         <Text variant="callout" color="textSecondary">
-          Scannez le QR code de votre présentoir pour commencer.
+          Munissez-vous du code boutique que vous avez reçu pour commencer.
         </Text>
       </Enter>
 
       <Enter index={1} style={styles.actions}>
         <Button
-          label="Scanner le QR code"
-          icon={ScanQrCode}
-          onPress={() => router.push('/scan')}
-          testID="welcome-scan"
-        />
-        <Button
-          label="Saisir le code boutique"
-          variant="secondary"
-          icon={Store}
+          label="Commencer"
+          icon={ArrowRight}
           onPress={() => router.push('/boutique')}
           testID="welcome-shop-code"
         />

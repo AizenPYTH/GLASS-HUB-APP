@@ -3,7 +3,8 @@ import { Redirect, useLocalSearchParams } from 'expo-router';
 import { useSession } from '@/features/auth/session-provider';
 
 /**
- * Cible du QR commun (glasshub://connexion) : ouvre la saisie du code boutique. Un ancien lien
+ * Ancien lien de connexion (glasshub://connexion, QR des premières étiquettes) : ouvre la saisie du
+ * code boutique. Un ancien lien
  * d'invitation avec identifiant ouvre la connexion, identifiant prérempli. Déjà connecté : retour
  * à l'espace de la boutique.
  */

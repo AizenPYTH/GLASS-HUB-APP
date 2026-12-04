@@ -23,7 +23,7 @@ au format iPhone. **Rien n’a encore été exécuté sur un iPhone** (aucune co
 | Socle : Expo SDK 58, TypeScript strict, lint, tests, CI | ✅ | Compilation du bundle iOS reproductible ; **aucune compilation native iOS exécutée** |
 | Base de données : RLS, rôles, isolation des boutiques | ✅ | 203 tests pgTAP + 4 scénarios de concurrence |
 | Design system (toasts, confirmations, squelettes, erreurs, segments, QR) | ✅ | Contrôle visuel navigateur (iPhone 15 Pro) |
-| Connexion : QR commun → identifiant + code provisoire → première connexion (mot de passe, e-mail) | ✅ | pgTAP + parcours navigateur ; **aucun e-mail nécessaire** (ADR 0014) |
+| Connexion : « Commencer » → code boutique → code d’activation → première connexion (mot de passe, e-mail) | ✅ | pgTAP + parcours navigateur ; **aucun e-mail nécessaire** (ADR 0014) |
 | Équipe : tout réparateur invite un collègue (identifiant + code à partager), le propriétaire désactive | ✅ | Parcours navigateur à deux comptes dans la même boutique |
 | Mot de passe oublié : nouveau code provisoire (propriétaire pour son équipe, SNOWOLF pour le propriétaire) | ✅ | pgTAP + écran |
 | Stock synchronisé en temps réel entre les téléphones de la boutique | ✅ | Parcours navigateur à deux comptes (mise à jour < 1 s) |
@@ -39,9 +39,9 @@ au format iPhone. **Rien n’a encore été exécuté sur un iPhone** (aucune co
 | Commandes : panier, ajout libre, récapitulatif, envoi, réception totale ou partielle, annulation | ✅ | Parcours navigateur (dont réception partielle) |
 | Traitement des commandes par SNOWOLF (confirmer, expédier) | ✅ | Parcours navigateur |
 | Administration : tableau de bord, prix tracés, revue humaine des compatibilités, anomalies | ✅ | Parcours navigateur ; aucune compatibilité validée sans décision motivée |
-| Administration : présentoirs (création, QR, attribution, libération, stock initial tracé) | ✅ | Parcours navigateur ; QR provisoire en `glasshub://` |
+| Administration : présentoirs (création, attribution, libération, stock initial tracé) | ✅ | Parcours navigateur |
 | Administration : demandes de suppression (deux étapes), journal d’activité | ✅ | Suppression testée de bout en bout ; journal atteint et affiché (parcours par clics) |
-| Liens universels https, impression des étiquettes QR | ⏳ | Nom de domaine requis |
+| Liens universels https | ⏳ | Nom de domaine requis |
 | Projet Supabase distant | ⛔ | Voir [docs/supabase.md](docs/supabase.md) |
 
 Feuille de route détaillée : [docs/roadmap.md](docs/roadmap.md).
@@ -118,8 +118,7 @@ docs/             Architecture, décisions, catalogue, Supabase, feuille de rout
 
 Détails : [docs/architecture.md](docs/architecture.md) et [docs/decisions/](docs/decisions/).
 
-## QR code du présentoir
+## Connexion d’une boutique
 
-Un seul QR, identique sur tous les présentoirs : `glasshub://connexion`. Il ouvre la connexion ; le
-présentoir affiché est celui que SNOWOLF a attribué à la boutique (ADR 0014). Il est affiché dans
-l’administration (fiche d’un présentoir) pour l’impression.
+Pas de QR à scanner (ADR 0018) : « Bienvenue » → **Commencer** → code boutique → code d’activation.
+Le présentoir affiché est celui que SNOWOLF a attribué à la boutique.

@@ -124,11 +124,7 @@ function RootNavigator() {
           <Stack.Screen name="pending" />
         </Stack.Protected>
 
-        {/* Toujours accessibles : scan du QR commun et lien de connexion (glasshub://connexion). */}
-        <Stack.Screen
-          name="scan"
-          options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }}
-        />
+        {/* Toujours accessible : ancien lien de connexion (glasshub://connexion). */}
         <Stack.Screen name="connexion" />
       </Stack>
     </>

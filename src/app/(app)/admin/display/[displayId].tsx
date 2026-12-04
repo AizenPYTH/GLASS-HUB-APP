@@ -16,7 +16,6 @@ import {
 import { useSession } from '@/features/auth/session-provider';
 import { toUserMessage } from '@/lib/errors';
 import { formatCount, formatDate, plural } from '@/lib/format';
-import { CONNECTION_QR_VALUE } from '@/features/auth/login';
 import {
   Badge,
   Button,
@@ -25,8 +24,6 @@ import {
   ConfirmSheet,
   DataRow,
   ErrorState,
-  Notice,
-  QrCode,
   Screen,
   SectionHeader,
   Skeleton,
@@ -41,7 +38,7 @@ import {
 
 type Action = 'assign' | 'release' | 'initial' | null;
 
-/** Détail d'un présentoir côté SNOWOLF : QR code, attribution, libération, stock initial tracé. */
+/** Détail d'un présentoir côté SNOWOLF : code, attribution, libération, stock initial tracé. */
 export default function AdminDisplayScreen() {
   const styles = useStyles();
   const { displayId } = useLocalSearchParams<{ displayId: string }>();
@@ -109,25 +106,13 @@ export default function AdminDisplayScreen() {
         {d.display_layouts?.name ? <Badge label={d.display_layouts.name} tone="neutral" /> : null}
       </View>
 
-      <HeroCard tone="admin" style={styles.qrCard}>
-        <View style={styles.qrFrame}>
-          <QrCode
-            value={CONNECTION_QR_VALUE}
-            size={212}
-            accessibilityLabel="QR code de connexion, commun à tous les présentoirs"
-          />
-        </View>
+      <HeroCard tone="admin" style={styles.codeCard}>
         <Text variant="codeLarge" align="center">
           {d.code}
         </Text>
         <Text variant="footnote" color="textSecondary" align="center">
-          QR commun à tous les présentoirs : il ouvre la connexion. Le présentoir affiché est
-          celui attribué à la boutique.
+          Code du présentoir. L’équipe de la boutique se connecte avec le code boutique, sans QR.
         </Text>
-        <Notice
-          tone="warning"
-          message="Lien provisoire (glasshub://). Avant l’impression définitive, il faudra un nom de domaine pour les liens universels (voir docs/roadmap.md)."
-        />
       </HeroCard>
 
       <Card>
@@ -268,13 +253,7 @@ export default function AdminDisplayScreen() {
 const useStyles = makeStyles(({ colors, shadows }) => ({
   flex: { flex: 1 },
   badges: { flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' },
-  qrCard: { alignItems: 'center', gap: spacing.md },
-  qrFrame: {
-    padding: spacing.md,
-    borderRadius: radius.xl,
-    backgroundColor: colors.qrBackground,
-    ...shadows.card,
-  },
+  codeCard: { alignItems: 'center', gap: spacing.md },
   actions: { gap: spacing.sm },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   slotRow: {

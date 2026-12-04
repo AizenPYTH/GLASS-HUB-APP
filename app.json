@@ -80,15 +80,6 @@
           "faceIDPermission": false
         }
       ],
-      [
-        "expo-camera",
-        {
-          "cameraPermission": "GlassHub Pro utilise l'appareil photo pour scanner le QR code de votre présentoir.",
-          "microphonePermission": false,
-          "recordAudioAndroid": false,
-          "barcodeScannerEnabled": true
-        }
-      ],
       "expo-font"
     ],
     "experiments": {

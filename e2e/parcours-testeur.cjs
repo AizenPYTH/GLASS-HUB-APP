@@ -2,8 +2,8 @@
  * Parcours d'un testeur (base LOCALE uniquement), de bout en bout :
  *   1. SNOWOLF prépare une boutique fictive (nom, adresse) : code boutique + code d'activation.
  *      Deux présentoirs attribués, stock initial.
- *   2. Premier lancement : « Scanner le QR code » ; le QR commun (glasshub://connexion) ouvre
- *      « Code boutique », sans désigner aucune boutique.
+ *   2. Premier lancement : « Commencer » (aucun scan) ouvre « Code boutique », sans désigner
+ *      aucune boutique ; l'ancien lien glasshub://connexion mène au même écran.
  *   3. Code boutique → boutique reconnue (nom, adresse, nombre de présentoirs) → code d'activation
  *      → première connexion (identifiant affiché) → page « Invitez votre équipe ».
  *   4. Invitation d'un salarié depuis cette page → « Continuer » → application. Page proposée une
@@ -125,7 +125,7 @@ async function activate(page, shopCode, code, password, email) {
   });
   log('Deux présentoirs attribués, stock initial saisi', !init.error, init.error?.message ?? '');
 
-  // ─── 2. Premier lancement et QR commun ───────────────────────────────────
+  // ─── 2. Premier lancement : « Commencer » ─────────────────────────────────
   const aCtx = await browser.newContext(device);
   const a = await aCtx.newPage();
   a.errors = [];
@@ -133,14 +133,19 @@ async function activate(page, shopCode, code, password, email) {
   const ownerPassword = throwaway();
   try {
     await a.goto(`${APP}/`);
-    await vis(a, 'welcome-scan').waitFor({ timeout: 30000 });
+    await vis(a, 'welcome-shop-code').waitFor({ timeout: 30000 });
     await shot(a, 'testeur-03-premier-lancement');
-    log('Premier lancement : « Scanner le QR code », aucun formulaire', (await a.locator('input:visible').count()) === 0);
-    await a.goto(`${APP}/connexion`); // contenu du QR commun, identique sur tous les présentoirs
+    const inputs = await a.locator('input:visible').count();
+    const scanMentions = await a.getByText(/scann|QR/i).count();
+    log('Premier lancement : « Commencer », aucun formulaire ni scan', inputs === 0 && scanMentions === 0, `mentions du scan : ${scanMentions}`);
+    await a.goto(`${APP}/connexion`); // ancien lien des premières étiquettes : même écran
+    await vis(a, 'shop-code-input').waitFor({ timeout: 15000 });
+    await a.goto(`${APP}/`);
+    await vis(a, 'welcome-shop-code').click();
     await vis(a, 'shop-code-input').waitFor({ timeout: 15000 });
     const prefilled = await vis(a, 'shop-code-input').inputValue();
     await shot(a, 'testeur-04-code-boutique');
-    log('Le QR commun ouvre « Code boutique » sans désigner de boutique', prefilled === '', `champ : « ${prefilled} »`);
+    log('« Commencer » ouvre « Code boutique » sans désigner de boutique', prefilled === '', `champ : « ${prefilled} »`);
 
     // ─── 3. Boutique reconnue, activation, première connexion ─────────────
     await vis(a, 'shop-code-input').fill(owner.shopCode.replace('-', ' ').toLowerCase());

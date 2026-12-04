@@ -22,7 +22,7 @@ import {
 } from '@/ui';
 
 /**
- * Après le QR commun : « Code boutique » (imprimé sur la fiche de livraison, le même pour toute
+ * Après « Commencer » : « Code boutique » (imprimé sur la fiche de livraison, le même pour toute
  * l'équipe) → boutique reconnue → première connexion (code d'activation) ou « J'ai déjà un
  * compte ». Le code boutique n'ouvre rien à lui seul : il faut un code d'activation ou un mot de
  * passe, et les essais sont limités côté serveur.

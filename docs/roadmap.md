@@ -4,21 +4,21 @@
 |---|---|---|
 | 0 · Fondations | Structure, Expo SDK 58, TS strict, lint, tests, CI, design system, docs | ✅ |
 | 1 · Catalogue | Import fournisseur, anomalies, recherche | ✅ local · validation fournisseur à faire |
-| 2 · Comptes & présentoirs | Auth, activation, RLS, scan QR, administration minimale | ✅ local · e-mails et domaine à brancher |
+| 2 · Comptes & présentoirs | Auth, activation par code boutique, RLS, administration minimale | ✅ local · e-mails et domaine à brancher |
 | 3 · Stock | Registre, ventes, mouvements, plan, alertes | ✅ local |
 | 3 bis · Robustesse | Corrections F1–F6 de la revue (invitations explicites, anti-doublon, présentoirs, réceptions, droits, concurrence) | ✅ local — [ADR 0008](decisions/0008-corrections-revue-f1-f6.md) |
 | 3 ter · Expérience premium | Design system complet, refonte de tous les écrans, retours visuels, états de chargement/erreur | ✅ local (nuit 1) |
 | ★ Pilote | TestFlight dans 1 à 3 boutiques | ⏳ après mise en ligne Supabase |
 | 4 · Équipe | Écrans d’invitation, rôles, désactivation ✅ · fonction Edge d’envoi d’e-mails ⏳ | 🟡 e-mails à brancher |
 | 5 · Commandes | Panier, récapitulatif, réception partielle, traitement SNOWOLF (confirmation, expédition, annulation) | ✅ local |
-| 6 · Administration | Revue humaine des compatibilités, prix tracés, QR à l’écran, stock initial tracé ✅ · étiquettes QR imprimables (PDF) ⏳ | 🟡 domaine à fixer |
+| 6 · Administration | Revue humaine des compatibilités, prix tracés, stock initial tracé ✅ · QR de téléchargement de l’application (ADR 0018) ⏳ | 🟡 |
 | 7 · Publication | Suppression de compte complète ✅ · révocation des sessions ✅ · premier essai iPhone (EAS, depuis Windows) ⏳ · finitions, Sentry, fiche App Store ⏳ | 🟡 |
 | 8 · Évolutions | Android, notifications, mode hors-ligne, inventaire guidé, statistiques | ⏳ |
 
 ## Prérequis à lever (hors code)
 
 1. **Supabase** : régulariser la facturation de l’organisation, puis réactiver le projet SNOWOLF.
-2. **Nom de domaine** pour les liens universels (QR des présentoirs, liens d’activation fiables :
+2. **Nom de domaine** pour les liens universels (liens d’activation fiables :
    plusieurs messageries bloquent les liens `glasshub://`).
 3. **Service d’envoi d’e-mails** (SMTP professionnel) et adresse d’expédition.
 4. **Identifiant d’app Apple** (`com.snowolf.glasshubpro` proposé — définitif après la 1re soumission).
@@ -35,5 +35,5 @@
 | Besoin | État du code | Ce qu’il faut fournir |
 |---|---|---|
 | E-mails d’invitation / d’activation | Invitations enregistrées et sécurisées côté serveur ; modèles d’e-mails français dans `supabase/config.jsonc` ; activation testée avec un lien généré | SMTP + fonction Edge appelant `auth.admin.inviteUserByEmail` (clé secrète côté serveur uniquement) |
-| Liens universels | Lecture de `https://<domaine>/d/<jeton>` déjà acceptée par le lecteur de QR ; `displayQrLink(token, domaine)` prêt | Domaine, fichier `apple-app-site-association`, `associatedDomains` dans `app.json` |
-| Étiquettes QR imprimables | QR affiché à l’écran pour chaque présentoir (génération locale, sans service) | Domaine définitif avant impression |
+| Liens universels | Route de lien profond prête côté application (scan QR retiré, ADR 0018) | Domaine, fichier `apple-app-site-association`, `associatedDomains` dans `app.json` |
+| QR de téléchargement | Composant QR local du design system (sans service) | Lien public TestFlight ou fiche App Store |

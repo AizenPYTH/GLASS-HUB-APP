@@ -296,7 +296,7 @@ export function useResolveCatalogIssue() {
   });
 }
 
-// ─── Présentoir : détail, QR, libération, stock initial ─────────────────
+// ─── Présentoir : détail, libération, stock initial ─────────────────────
 export function useAdminDisplay(displayId: string | undefined) {
   return useQuery({
     queryKey: ['admin', 'display', displayId],

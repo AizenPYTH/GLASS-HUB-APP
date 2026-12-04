@@ -173,7 +173,7 @@ async function main() {
     ['Boutiques', () => p.getByText('Boutique Démo').first().waitFor({ timeout: 20000 })],
     ['Présentoirs', async () => {
       await p.getByTestId('admin-display-GH-001').click();
-      await p.getByLabel('QR code de connexion, commun à tous les présentoirs').waitFor({ timeout: 20000 });
+      await p.getByText('Code du présentoir', { exact: false }).first().waitFor({ timeout: 20000 });
       await back(p);
     }],
     ['Demandes de suppression', () => heading(p, 'Suppressions de compte')],

@@ -16,7 +16,7 @@ SNOWOLF est utilisé, réactivé avec votre accord (coût accepté) ; aucun autr
 - **Équipe et compte** : invitation, rôles, désactivation ; changement de mot de passe (actuel exigé) ;
   **suppression de compte complète** (demande dans l’app, anonymisation puis suppression effective du
   compte de connexion par SNOWOLF, historique conservé sans nom).
-- **SNOWOLF** : tableau de bord, prix tracés, revue humaine du catalogue, présentoirs (QR code,
+- **SNOWOLF** : tableau de bord, prix tracés, revue humaine du catalogue, présentoirs (code,
   attribution, libération, stock initial), suppressions de compte, journal d’activité.
 
 - **Interface « Porcelain »** : thème clair par défaut et sombre au choix (Compte → Apparence),
@@ -31,7 +31,11 @@ SNOWOLF est utilisé, réactivé avec votre accord (coût accepté) ; aucun autr
   Saint-Charles » (2 présentoirs, stock d’essai) préparée sans toucher aux autres boutiques ; codes
   transmis à part, jamais dans le dépôt.
 
-- **Code boutique, modèle vendu, panier** (ADR 0016) : après le QR commun, « Code boutique » →
+- **Scan du QR retiré** (ADR 0018) : « Bienvenue » → **Commencer** → code boutique. Plus d’écran de
+  scan ni de permission caméra ; l’ancien lien `glasshub://connexion` ouvre toujours la saisie du
+  code boutique.
+
+- **Code boutique, modèle vendu, panier** (ADR 0016) : « Code boutique » →
   boutique reconnue → code d’activation → mot de passe (l’identifiant à garder est affiché) ; les
   collègues reçoivent le même code boutique et leur propre code d’activation. « Les plus vendues »
   affiche le modèle vendu (case en second). Depuis le présentoir, « Ajouter au panier » avec choix de
@@ -42,7 +46,7 @@ SNOWOLF est utilisé, réactivé avec votre accord (coût accepté) ; aucun autr
   chiffres lisibles sur chaque carte de recherche, onglet actif étendu (six onglets lisibles sur
   iPhone SE), bouton « Vendu » qui passe au vert avec une coche. Fonctionnement inchangé.
 
-- **Connexion simplifiée et équipe** (ADR 0014) : QR commun à tous les présentoirs, identifiant +
+- **Connexion simplifiée et équipe** (ADR 0014) : identifiant +
   code provisoire remis avec la livraison, première connexion (mot de passe, e-mail), invitation d’un
   collègue par identifiant + code à partager, stock synchronisé en direct entre les téléphones, prix
   de vente de la boutique. Six espaces : Accueil, Présentoir, Commandes, Recherche, Historique,
@@ -58,7 +62,7 @@ SNOWOLF est utilisé, réactivé avec votre accord (coût accepté) ; aucun autr
 | Élément | Ce qui manque |
 |---|---|
 | E-mails (invitation, activation, mot de passe oublié) | Service SMTP + fonction Edge ; mot de passe oublié jamais testé |
-| Liens universels https, étiquettes QR imprimables | Nom de domaine |
+| Liens universels https (liens d’activation fiables) | Nom de domaine |
 | Transfert de propriété d’une boutique | Fonction à écrire (nécessaire avant de supprimer un propriétaire) |
 | Essai sur iPhone réel | Procédure prête ([installation-iphone-windows.md](installation-iphone-windows.md)), jamais exécutée |
 | Serveur en ligne SNOWOLF | Installé (migrations, catalogue, comptes, boutique et présentoir d’essai) ; premier essai réel sur iPhone à faire ([serveur-snowolf.md](serveur-snowolf.md)) |
@@ -69,9 +73,9 @@ SNOWOLF est utilisé, réactivé avec votre accord (coût accepté) ; aucun autr
 |---|---|
 | pgTAP (sécurité, F1–F6, parcours SNOWOLF/compte, sessions/suppression, comptes à identifiant/équipe, code boutique/modèle vendu, boutique reconnue/isolement) | 247/247 |
 | Concurrence (4 scénarios) · analyse statique SQL | 4/4 · sans erreur |
-| Jest · TypeScript · ESLint | 101/101 · 0 erreur · 0 avertissement |
+| Jest · TypeScript · ESLint | 100/100 · 0 erreur · 0 avertissement |
 | Sondes de sécurité via l’API réelle | 45/45 |
-| Parcours navigateur : code boutique + équipe à deux comptes · boutique · équipe/SNOWOLF · par clics · recherche → vente → panier · parcours testeur · QR commun | 21/21 · 13/13 · 14/14 · 21/21 · 11/11 · 15/15 · 3/3 |
+| Parcours navigateur : code boutique + équipe à deux comptes · boutique · équipe/SNOWOLF · par clics · recherche → vente → panier · parcours testeur | 21/21 · 13/13 · 14/14 · 21/21 · 11/11 · 15/15 |
 | Export du bundle iOS | réussi |
 | Compilation native et essai sur iPhone | non exécutés |
 

@@ -59,8 +59,8 @@ le 02/12/2026, après validation (aucune donnée existante modifiée). L’ancie
 reconnaît pas les nouvelles permissions et doit être remplacé par un nouveau build. Les comptes
 existants à adresse e-mail continuent de fonctionner.
 
-QR à imprimer (identique pour tous les présentoirs) : `docs/qr/qr-presentoir.png` (avec légende),
-`docs/qr/qr-connexion-seul.png` et `docs/qr/qr-connexion.svg` (impression grand format).
+QR commun : retiré le 04/12/2026 (ADR 0018) ; la connexion part de « Commencer » et du code
+boutique.
 
 ## Compatibilités « à vérifier » (décision du 02/12/2026)
 

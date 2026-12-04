@@ -76,11 +76,11 @@ L’équipe SNOWOLF (`platform_admins`) a un rôle `admin` (lecture/écriture) o
 - **Compatibilité douteuse jamais validée automatiquement** ; validation/rejet uniquement par une
   personne identifiée de SNOWOLF (contrainte en base).
 
-## QR codes et comptes
+## Connexion et comptes
 
-- **QR présentoir** : `https://<domaine>/d/<jeton>` (lien universel, domaine à définir) ou
-  `glasshub://d/<jeton>`. Le jeton est aléatoire (144 bits) ; `GH-001` n’est qu’un libellé imprimé.
-  La fonction `resolve_display_token` ne divulgue aucune donnée de boutique sans connexion.
+- **Pas de QR à scanner** (ADR 0018) : « Commencer » → code boutique (`find_shop`) → code
+  d’activation à usage unique → compte. Le jeton aléatoire des présentoirs reste en base (non
+  utilisé par l’application) ; `GH-001` est le code affiché du présentoir.
 - **Activation** : SNOWOLF prépare la boutique (`admin_create_shop`) → invitation du propriétaire →
   lien reçu par e-mail (envoi à brancher : fonction Edge) → choix du mot de passe dans l’app →
   l’invitation s’affiche → le propriétaire **l’accepte explicitement** (`accept_invitation`), ce qui

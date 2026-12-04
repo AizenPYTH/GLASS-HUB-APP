@@ -20,7 +20,7 @@ import {
   useToast,
 } from '@/ui';
 
-/** Parc de présentoirs GlassHub 76 : création, puis détail (QR, attribution, stock initial). */
+/** Parc de présentoirs GlassHub 76 : création, puis détail (attribution, stock initial). */
 export default function AdminDisplaysScreen() {
   const { isPlatformAdmin } = useSession();
   const displays = useAdminDisplays();
@@ -37,7 +37,7 @@ export default function AdminDisplaysScreen() {
       toast({
         tone: 'success',
         title: `Présentoir ${display.code} créé`,
-        message: 'Son QR code unique a été généré.',
+        message: 'Son code GH-xxx a été généré.',
       });
       router.push({ pathname: '/admin/display/[displayId]', params: { displayId: display.id } });
     } catch (e) {
@@ -60,7 +60,7 @@ export default function AdminDisplaysScreen() {
         <EmptyState
           icon={LayoutGrid}
           title="Aucun présentoir"
-          message="Créez un présentoir : son code GH-xxx et son QR code sont générés automatiquement."
+          message="Créez un présentoir : son code GH-xxx est généré automatiquement."
         />
       ) : (
         <ListGroup>
@@ -92,7 +92,7 @@ export default function AdminDisplaysScreen() {
         </ListGroup>
       )}
       <Text variant="footnote" color="textTertiary">
-        Touchez un présentoir pour afficher son QR code, l’attribuer, le libérer ou saisir son stock
+        Touchez un présentoir pour afficher son code, l’attribuer, le libérer ou saisir son stock
         initial.
       </Text>
 
@@ -100,7 +100,7 @@ export default function AdminDisplaysScreen() {
         visible={confirmCreate}
         onClose={() => setConfirmCreate(false)}
         title="Créer un présentoir ?"
-        message="Un code GH-xxx et un QR code unique seront générés. Le présentoir sera « disponible » jusqu’à son attribution."
+        message="Un code GH-xxx unique sera généré. Le présentoir sera « disponible » jusqu’à son attribution."
         icon={Plus}
         confirmLabel="Créer"
         loading={createDisplay.isPending}
@@ -118,7 +118,7 @@ function ConfirmCreateButton({ onPress }: { onPress: () => void }) {
       variant="admin"
       icon={Plus}
       onPress={onPress}
-      accessibilityHint="Code et QR code générés par le serveur"
+      accessibilityHint="Code généré par le serveur"
       testID="admin-create-display"
     />
   );

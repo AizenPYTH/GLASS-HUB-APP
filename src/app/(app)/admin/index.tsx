@@ -195,7 +195,7 @@ export default function AdminHomeScreen() {
           icon={LayoutGrid}
           tone="admin"
           title="Présentoirs"
-          subtitle="Créer, attribuer, QR codes, stock initial"
+          subtitle="Créer, attribuer, stock initial"
           onPress={() => router.push('/admin/displays')}
         />
         <ListRow
