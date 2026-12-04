@@ -27,6 +27,9 @@ SNOWOLF est utilisé, réactivé avec votre accord (coût accepté) ; aucun autr
   s’affiche avec son nom, son adresse et son nombre de présentoirs ; juste après sa première
   connexion, le responsable voit « Invitez votre équipe » (invitations depuis la page, ou « Je le
   ferai plus tard », retrouvable dans Compte → Équipe). Guide : [guide-testeur.md](guide-testeur.md).
+  Serveur SNOWOLF (04/12/2026) : migration appliquée ; boutique de test fictive « Atelier Mobile
+  Saint-Charles » (2 présentoirs, stock d’essai) préparée sans toucher aux autres boutiques ; codes
+  transmis à part, jamais dans le dépôt.
 
 - **Code boutique, modèle vendu, panier** (ADR 0016) : après le QR commun, « Code boutique » →
   boutique reconnue → code d’activation → mot de passe (l’identifiant à garder est affiché) ; les
