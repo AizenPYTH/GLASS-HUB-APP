@@ -34,7 +34,8 @@ SNOWOLF est utilisé, réactivé avec votre accord (coût accepté) ; aucun autr
 - **Tiret automatique, présentoir plein, envoi de l’invitation** (ADR 0019) : le tiret des codes se
   met tout seul ; à la première connexion du responsable, les présentoirs d’une boutique encore sans
   activité sont complétés à 10 vitres par case (mouvements tracés) ; l’invitation part par
-  WhatsApp, SMS, e-mail ou toute autre application (Snapchat, Messenger…).
+  WhatsApp, SMS, e-mail ou toute autre application (Snapchat, Messenger…). Migration appliquée sur
+  le serveur SNOWOLF le 04/12/2026 ; boutique de test complétée à 10 par case (tracé).
 
 - **Scan du QR retiré** (ADR 0018) : « Bienvenue » → **Commencer** → code boutique. Plus d’écran de
   scan ni de permission caméra ; l’ancien lien `glasshub://connexion` ouvre toujours la saisie du

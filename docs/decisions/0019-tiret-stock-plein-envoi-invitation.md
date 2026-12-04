@@ -29,5 +29,8 @@
 
 - Migration `20261204110000_stock_plein_ouverture.sql` (fonction `complete_first_login`
   remplacée, aucune donnée modifiée) ; tests pgTAP 08 (15 contrôles).
+- Migration appliquée sur le serveur SNOWOLF le 04/12/2026 (autres boutiques inchangées, vérifié
+  par empreinte du stock). La boutique de test, dont le responsable s’était déjà connecté, a été
+  complétée à 10 vitres par case à la demande de SNOWOLF (ajustements tracés et journalisés).
 - Le tiret et l’envoi direct demandent un nouveau build ; le présentoir plein ne dépend que du
   serveur (aucun build nécessaire une fois la migration appliquée).
