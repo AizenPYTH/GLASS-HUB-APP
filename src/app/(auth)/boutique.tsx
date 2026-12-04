@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View, type TextInputInstance } from 'react-native';
 
 import { activateWithCode, findShop, type FoundShop } from '@/features/auth/api';
-import { normalizeShopCode } from '@/features/auth/login';
+import { formatCodeInput, normalizeShopCode } from '@/features/auth/login';
 import { readRemembered, remember } from '@/features/auth/remembered';
 import { toUserMessage } from '@/lib/errors';
 import {
@@ -71,7 +71,7 @@ export default function ShopCodeScreen() {
     if (!shop) return;
     setError(null);
     if (code.replace(/[\s-]/g, '').length !== 8) {
-      setError('Le code d’activation a 8 caractères (ex. 7KQ2 9XMB).');
+      setError('Le code d’activation a 8 caractères (ex. 7KQ2-9XMB).');
       return;
     }
     setLoading(true);
@@ -163,14 +163,14 @@ export default function ShopCodeScreen() {
             label="Code d’activation"
             icon={KeyRound}
             value={code}
-            onChangeText={setCode}
+            onChangeText={(value) => setCode((previous) => formatCodeInput(value, previous))}
             autoCapitalize="characters"
             autoCorrect={false}
             autoComplete="one-time-code"
             textContentType="oneTimeCode"
             returnKeyType="go"
             onSubmitEditing={activate}
-            placeholder="7KQ2 9XMB"
+            placeholder="7KQ2-9XMB"
             testID="activation-code"
           />
           {error ? <Notice tone="danger" message={error} /> : null}
@@ -195,7 +195,7 @@ export default function ShopCodeScreen() {
             label="Code boutique"
             icon={Store}
             value={shopCode}
-            onChangeText={setShopCode}
+            onChangeText={(value) => setShopCode((previous) => formatCodeInput(value, previous))}
             autoCapitalize="characters"
             autoCorrect={false}
             autoComplete="off"

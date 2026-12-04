@@ -7,6 +7,7 @@
  *      boutique et son propre code d'activation, et voit le même présentoir.
  *   4. Une vente sur un téléphone apparaît sur l'autre sans recharger (temps réel).
  *   5. Deux ventes simultanées de la dernière vitre : une seule acceptée, jamais de stock négatif.
+ *   À la première connexion du propriétaire, le présentoir est complété à 10 vitres par case.
  *   6. Prix de vente : fixé par le propriétaire, visible (non modifiable) par le collègue.
  *
  *   node e2e/first-login-team.cjs <dossier-captures> <fichier-mot-de-passe-demo>
@@ -161,7 +162,8 @@ async function firstLogin(page, { shopCode, login, code }, password, email, expe
     const air = await a.locator('[data-testid="cell-17AIR"]').count();
     const tabs = await a.locator('[data-testid^="tab-"]:visible').count();
     await shot(a, 'proprietaire-presentoir');
-    log('Présentoir 17 × 5 : case Ai16 = 3, rangée iPhone sans AI', qty === '3' && top.includes('IP12PM') && !top.includes('AI-07') && air > 0, `case IP12PM : « ${top} »`);
+    const notFull = sql(`select count(*) filter (where quantity < 10) || '/' || count(*) from public.stock_levels where display_id = '${displayId}'`);
+    log('Présentoir 17 × 5 rempli à l’ouverture (10 par case), rangée iPhone sans AI', qty === '10' && notFull.startsWith('0/') && top.includes('IP12PM') && !top.includes('AI-07') && air > 0, `cases incomplètes ${notFull} · case IP12PM : « ${top} »`);
     log('Six onglets : Accueil, Présentoir, Commandes, Recherche, Historique, Compte', tabs === 6, `${tabs} onglets`);
   } catch (e) {
     log('Présentoir du propriétaire', false, String(e).split('\n')[0]);
@@ -202,7 +204,7 @@ async function firstLogin(page, { shopCode, login, code }, password, email, expe
     await firstLogin(b, colleague, 'CollegueLeo2026', 'leo@atelier.test');
     await vis(b, 'tab-stock').click();
     await vis(b, 'slot-16').waitFor({ timeout: 20000 });
-    log('Le collègue rejoint la boutique avec le code boutique, son propre compte', (await vis(b, 'qty-16').textContent()) === '3');
+    log('Le collègue rejoint la boutique avec le code boutique, son propre compte', (await vis(b, 'qty-16').textContent()) === '10');
     const sameShop = sql(`select count(distinct m.shop_id) || '/' || count(*) from public.shop_members m join public.account_logins l on l.user_id = m.user_id where l.login_id in ('${owner.login}', '${colleague.login}')`);
     const shops = sql(`select count(*) from public.shops where name = '${shopName}'`);
     log('Même boutique, deux comptes distincts, aucune boutique en plus', sameShop === '1/2' && shops === '1', sameShop);
@@ -220,7 +222,7 @@ async function firstLogin(page, { shopCode, login, code }, password, email, expe
     await vis(b, 'slot-sale').click(); // « Vendu » en un geste
     const start = Date.now();
     await a.waitForFunction(
-      () => document.querySelector('[data-testid="qty-16"]')?.textContent === '2',
+      () => document.querySelector('[data-testid="qty-16"]')?.textContent === '9',
       null,
       { timeout: 15000 },
     );
@@ -236,6 +238,11 @@ async function firstLogin(page, { shopCode, login, code }, password, email, expe
   try {
     await vis(b, 'slot-16').click(); // ferme le panneau précédent
     await b.waitForTimeout(300);
+    // Préparation : il ne reste qu'une vitre dans la case 17 (sortie tracée).
+    sql(`select private.apply_stock_movement('${displayId}', '${product(17)}', 'manual_out', -9, 'Préparation du test : dernière vitre', null, null)`);
+    for (const page of [a, b]) {
+      await page.waitForFunction(() => document.querySelector('[data-testid="qty-17"]')?.textContent === '1', null, { timeout: 15000 });
+    }
     for (const page of [a, b]) {
       await vis(page, 'slot-17').click();
       await vis(page, 'slot-sale').waitFor();

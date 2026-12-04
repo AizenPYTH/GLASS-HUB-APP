@@ -31,6 +31,11 @@ SNOWOLF est utilisé, réactivé avec votre accord (coût accepté) ; aucun autr
   Saint-Charles » (2 présentoirs, stock d’essai) préparée sans toucher aux autres boutiques ; codes
   transmis à part, jamais dans le dépôt.
 
+- **Tiret automatique, présentoir plein, envoi de l’invitation** (ADR 0019) : le tiret des codes se
+  met tout seul ; à la première connexion du responsable, les présentoirs d’une boutique encore sans
+  activité sont complétés à 10 vitres par case (mouvements tracés) ; l’invitation part par
+  WhatsApp, SMS, e-mail ou toute autre application (Snapchat, Messenger…).
+
 - **Scan du QR retiré** (ADR 0018) : « Bienvenue » → **Commencer** → code boutique. Plus d’écran de
   scan ni de permission caméra ; l’ancien lien `glasshub://connexion` ouvre toujours la saisie du
   code boutique.
@@ -71,11 +76,11 @@ SNOWOLF est utilisé, réactivé avec votre accord (coût accepté) ; aucun autr
 
 | Vérification | Résultat |
 |---|---|
-| pgTAP (sécurité, F1–F6, parcours SNOWOLF/compte, sessions/suppression, comptes à identifiant/équipe, code boutique/modèle vendu, boutique reconnue/isolement) | 247/247 |
+| pgTAP (sécurité, F1–F6, parcours SNOWOLF/compte, sessions/suppression, comptes à identifiant/équipe, code boutique/modèle vendu, boutique reconnue/isolement, présentoir plein à l’ouverture) | 262/262 |
 | Concurrence (4 scénarios) · analyse statique SQL | 4/4 · sans erreur |
-| Jest · TypeScript · ESLint | 100/100 · 0 erreur · 0 avertissement |
+| Jest · TypeScript · ESLint | 105/105 · 0 erreur · 0 avertissement |
 | Sondes de sécurité via l’API réelle | 45/45 |
-| Parcours navigateur : code boutique + équipe à deux comptes · boutique · équipe/SNOWOLF · par clics · recherche → vente → panier · parcours testeur | 21/21 · 13/13 · 14/14 · 21/21 · 11/11 · 15/15 |
+| Parcours navigateur : code boutique + équipe à deux comptes · boutique · équipe/SNOWOLF · par clics · recherche → vente → panier · parcours testeur | 21/21 · 13/13 · 14/14 · 21/21 · 11/11 · 18/18 |
 | Export du bundle iOS | réussi |
 | Compilation native et essai sur iPhone | non exécutés |
 

@@ -13,7 +13,7 @@ jamais dans ce dépôt.
 ## Première connexion (responsable de la boutique)
 
 1. Ouvrir GlassHub Pro : sur l’écran « Bienvenue », toucher **Commencer**.
-2. Saisir le **code boutique** (majuscules, espaces et tiret facultatifs), puis **Continuer**.
+2. Saisir le **code boutique** (le tiret se met tout seul, minuscules acceptées), puis **Continuer**.
 3. Vérifier la boutique affichée : **nom, adresse, nombre de présentoirs**. Si ce n’est pas la bonne
    boutique : **Changer**.
 4. Saisir le **code d’activation**, puis **Activer mon compte**.
@@ -21,11 +21,15 @@ jamais dans ce dépôt.
    (10 caractères minimum, une majuscule, une minuscule, un chiffre), le confirmer, saisir son
    **e-mail**, puis **Valider**.
 6. Page **Invitez votre équipe** :
-   - pour inviter un salarié : saisir son prénom, **Créer son invitation**, puis **Partager** le
-     message (il contient le code boutique et son code d’activation personnel) ; recommencer pour
+   - pour inviter un salarié : saisir son prénom, **Créer son invitation**, puis l’envoyer par
+     **WhatsApp**, **SMS**, **E-mail** ou **Autres applications** (Snapchat, Messenger…) : le
+     message contient le code boutique et son code d’activation personnel ; recommencer pour
      chaque salarié, puis **Continuer vers l’application** ;
    - ou **Je le ferai plus tard** : l’application s’ouvre ; l’invitation reste dans
      **Compte → Équipe**.
+
+À la première entrée du responsable, les présentoirs sont **remplis au maximum** (10 vitres par
+case), tant que la boutique n’a encore rien vendu.
 
 ## Le salarié invité
 

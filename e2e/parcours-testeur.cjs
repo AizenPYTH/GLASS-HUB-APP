@@ -148,7 +148,9 @@ async function activate(page, shopCode, code, password, email) {
     log('« Commencer » ouvre « Code boutique » sans désigner de boutique', prefilled === '', `champ : « ${prefilled} »`);
 
     // ─── 3. Boutique reconnue, activation, première connexion ─────────────
-    await vis(a, 'shop-code-input').fill(owner.shopCode.replace('-', ' ').toLowerCase());
+    // Saisie touche par touche, en minuscules et sans tiret : le tiret se met tout seul.
+    await vis(a, 'shop-code-input').pressSequentially(owner.shopCode.replace('-', '').toLowerCase(), { delay: 40 });
+    const typedShop = await vis(a, 'shop-code-input').inputValue();
     await vis(a, 'shop-code-submit').click();
     await vis(a, 'shop-found').waitFor({ timeout: 15000 });
     const found = await text(a, 'shop-found');
@@ -160,7 +162,9 @@ async function activate(page, shopCode, code, password, email) {
       found.includes(SHOP) && address === ADDRESS && count.startsWith('2 présentoirs'),
       `${address} · ${count}`,
     );
-    await vis(a, 'activation-code').fill(spaced(owner.code));
+    await vis(a, 'activation-code').pressSequentially(owner.code.toLowerCase(), { delay: 40 });
+    const typedCode = await vis(a, 'activation-code').inputValue();
+    log('Saisie des codes : tiret ajouté tout seul, en majuscules', typedShop === owner.shopCode && typedCode === `${owner.code.slice(0, 4)}-${owner.code.slice(4)}`, `${typedShop} · ${typedCode}`);
     await vis(a, 'activation-submit').click();
     await vis(a, 'first-password').waitFor({ timeout: 20000 });
     const shownLogin = await text(a, 'first-login-id');
@@ -179,6 +183,8 @@ async function activate(page, shopCode, code, password, email) {
       'Après la première connexion : « Invitez votre équipe », étapes expliquées, « Je le ferai plus tard »',
       page.includes(owner.shopCode) && page.includes('Saisissez le prénom') && (await vis(a, 'onboarding-later').count()) === 1,
     );
+    const fill = sql(`select count(*) filter (where sl.quantity < 10) || '/' || count(*) || '/' || count(distinct sl.display_id) from public.stock_levels sl join public.shops s on s.id = sl.shop_id where s.shop_code = '${owner.shopCode}'`);
+    log('Première entrée : les deux présentoirs sont remplis au maximum (10 par case)', fill.startsWith('0/') && fill.endsWith('/2'), `cases incomplètes / total / présentoirs : ${fill}`);
   } catch (e) {
     log('Parcours du responsable jusqu’à « Invitez votre équipe »', false, String(e).split('\n')[0]);
     await shot(a, 'testeur-echec-responsable');
@@ -196,6 +202,19 @@ async function activate(page, shopCode, code, password, email) {
       'Invitation depuis la page : même code boutique, code d’activation personnel',
       employee.shopCode === owner.shopCode && employee.code !== owner.code && /^ines-\d{4}$/.test(employee.login),
       `${employee.shopCode} · ${employee.login}`,
+    );
+    // Envoi : WhatsApp, SMS, e-mail, autres applications ; WhatsApp reçoit le message complet.
+    const channels = ['whatsapp', 'sms', 'email'].map((c) => `credentials-share-${c}`).concat('credentials-share');
+    const shown = (await Promise.all(channels.map((id) => vis(a, id).count()))).every((n) => n === 1);
+    await aCtx.route('https://wa.me/**', (route) => route.fulfill({ status: 200, body: 'WhatsApp' }));
+    const [popup] = await Promise.all([aCtx.waitForEvent('page', { timeout: 10000 }), vis(a, 'credentials-share-whatsapp').click()]);
+    await popup.waitForLoadState().catch(() => {});
+    const sent = decodeURIComponent(new URL(popup.url()).searchParams.get('text') ?? '');
+    await popup.close();
+    log(
+      'Invitation envoyée en un geste : WhatsApp, SMS, e-mail ou autre application',
+      shown && sent.includes(employee.shopCode) && sent.includes(`${employee.code.slice(0, 4)}-${employee.code.slice(4)}`),
+      `WhatsApp : ${sent.split('\n').length} lignes`,
     );
     await vis(a, 'credentials-done').click();
     await vis(a, 'onboarding-invited').waitFor({ timeout: 5000 });
@@ -269,7 +288,7 @@ async function activate(page, shopCode, code, password, email) {
     await vis(b, 'slot-16').waitFor({ timeout: 20000 });
     const qty = await text(b, 'qty-16');
     await shot(b, 'testeur-11-salarie-presentoir');
-    log('Le salarié rejoint la même boutique et voit le même stock (sans la page du responsable)', onboarding === 0 && qty === '6', `case Ai16 = ${qty}`);
+    log('Le salarié rejoint la même boutique et voit le même stock (sans la page du responsable)', onboarding === 0 && qty === '10', `case Ai16 = ${qty}`);
   } catch (e) {
     log('Activation du salarié', false, String(e).split('\n')[0]);
     await shot(b, 'testeur-echec-salarie');

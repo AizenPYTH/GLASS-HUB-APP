@@ -15,7 +15,7 @@ export function loginEmailFor(input: string): string | null {
 }
 
 /**
- * Code provisoire (8 caractères, souvent recopié « 7KQ2 9XMB » ou en minuscules) : remis en forme.
+ * Code provisoire (8 caractères, souvent recopié « 7KQ2-9XMB », « 7kq2 9xmb ») : remis en forme.
  * Un vrai mot de passe fait au moins 10 caractères : il n'est jamais modifié.
  */
 export function normalizePassword(input: string): string {
@@ -25,9 +25,22 @@ export function normalizePassword(input: string): string {
     : input;
 }
 
-/** Affichage lisible d'un code : « 7KQ2 9XMB ». */
+/** Affichage lisible d'un code : « 7KQ2-9XMB » (même forme que la saisie). */
 export function formatCode(code: string): string {
-  return code.length === 8 ? `${code.slice(0, 4)} ${code.slice(4)}` : code;
+  return code.length === 8 ? `${code.slice(0, 4)}-${code.slice(4)}` : code;
+}
+
+/**
+ * Saisie d'un code à 8 caractères (code boutique ou code d'activation) : majuscules, espaces et
+ * signes retirés, tiret ajouté tout seul après le 4e caractère. En effaçant, le tiret part avec le
+ * caractère qui le suit : la saisie n'est jamais bloquée.
+ */
+export function formatCodeInput(next: string, previous = ''): string {
+  const chars = next.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+  const deleting = next.length < previous.length;
+  return chars.length > 4 || (chars.length === 4 && !deleting)
+    ? `${chars.slice(0, 4)}-${chars.slice(4)}`
+    : chars;
 }
 
 /**
