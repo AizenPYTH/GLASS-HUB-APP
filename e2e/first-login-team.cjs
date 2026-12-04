@@ -35,7 +35,7 @@ const vis = (page, id) => page.locator(`[data-testid="${id}"]:visible`).first();
 const shot = (page, name) => page.screenshot({ path: `${outDir}/${name}.png` });
 
 /** Code boutique → boutique reconnue → code d'activation → « Première connexion ». */
-async function firstLogin(page, { shopCode, login, code }, password, email) {
+async function firstLogin(page, { shopCode, login, code }, password, email, expectOnboarding = false) {
   // Code boutique recopié en minuscules, sans tiret : l'application le remet en forme.
   await vis(page, 'shop-code-input').fill(shopCode.replace('-', '').toLowerCase());
   await vis(page, 'shop-code-submit').click();
@@ -54,7 +54,18 @@ async function firstLogin(page, { shopCode, login, code }, password, email) {
   await vis(page, 'first-confirmation').fill(password);
   await vis(page, 'first-email').fill(email);
   await vis(page, 'first-submit').click();
-  await vis(page, 'tab-index').waitFor({ timeout: 20000 });
+  if (expectOnboarding) {
+    // Responsable : « Invitez votre équipe » → « Je le ferai plus tard » → application.
+    await vis(page, 'onboarding-title').waitFor({ timeout: 20000 });
+    await shot(page, `invitez-votre-equipe-${login}`);
+    await vis(page, 'onboarding-later').click();
+    await vis(page, 'tab-index').waitFor({ timeout: 20000 });
+    log('Responsable : « Je le ferai plus tard » mène directement à l’application', true);
+  } else {
+    await vis(page, 'tab-index').waitFor({ timeout: 20000 });
+    await page.waitForTimeout(2000);
+    log('Salarié : pas de page d’invitation', (await page.locator('[data-testid="onboarding-title"]:visible').count()) === 0);
+  }
 }
 
 (async () => {
@@ -138,7 +149,7 @@ async function firstLogin(page, { shopCode, login, code }, password, email) {
     await a.getByText('Code boutique inconnu', { exact: false }).first().waitFor({ timeout: 10000 });
     log('Code boutique inconnu : message clair, rien n’est révélé', true);
     await vis(a, 'shop-code-input').fill('');
-    await firstLogin(a, owner, ownerPassword, 'julie@atelier.test');
+    await firstLogin(a, owner, ownerPassword, 'julie@atelier.test', true);
     await shot(a, 'proprietaire-accueil');
     log('Première connexion : mot de passe + confirmation + e-mail → boutique', true);
   } catch (e) {

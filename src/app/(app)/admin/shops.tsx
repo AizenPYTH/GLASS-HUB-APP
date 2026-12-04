@@ -1,5 +1,6 @@
 import { MapPin, Plus, Store, UserRound } from 'lucide-react-native';
 import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 
 import { AdminHeader } from '@/features/admin/admin-header';
 import { InitialsAvatar } from '@/features/admin/initials-avatar';
@@ -33,6 +34,8 @@ export default function AdminShopsScreen() {
     null,
   );
   const [city, setCity] = useState('');
+  const [address, setAddress] = useState('');
+  const [postalCode, setPostalCode] = useState('');
   const [error, setError] = useState<string | null>(null);
 
   function closeSheet() {
@@ -56,12 +59,16 @@ export default function AdminShopsScreen() {
         name: name.trim(),
         ownerName: ownerName.trim(),
         city: city.trim() || undefined,
+        address: address.trim() || undefined,
+        postalCode: postalCode.trim() || undefined,
       });
       // Identifiants affichés dans la MÊME feuille (iOS n'enchaîne pas deux feuilles).
       setCredentials({ ...result, shopName: name.trim() });
       setName('');
       setOwnerName('');
       setCity('');
+      setAddress('');
+      setPostalCode('');
     } catch (e) {
       setError(toUserMessage(e));
     }
@@ -105,7 +112,12 @@ export default function AdminShopsScreen() {
                       const owner = shop.shop_members?.find((m) => m.is_owner);
                       if (!owner) return;
                       renew.mutate(owner.id, {
-                        onSuccess: (result) => setCredentials({ ...result, shopName: shop.name }),
+                        onSuccess: (result) =>
+                          setCredentials({
+                            ...result,
+                            shopName: shop.name,
+                            shopCode: result.shopCode ?? shop.shop_code,
+                          }),
                         onError: (e) => setError(toUserMessage(e)),
                       });
                     }
@@ -174,12 +186,34 @@ export default function AdminShopsScreen() {
               testID="admin-owner-name"
             />
             <TextField
-              label="Ville"
+              label="Adresse"
               icon={MapPin}
-              value={city}
-              onChangeText={setCity}
-              maxLength={80}
+              value={address}
+              onChangeText={setAddress}
+              maxLength={160}
+              testID="admin-shop-address"
             />
+            <View style={styles.row}>
+              <View style={styles.postal}>
+                <TextField
+                  label="Code postal"
+                  value={postalCode}
+                  onChangeText={setPostalCode}
+                  keyboardType="number-pad"
+                  maxLength={12}
+                  testID="admin-shop-postal"
+                />
+              </View>
+              <View style={styles.city}>
+                <TextField
+                  label="Ville"
+                  value={city}
+                  onChangeText={setCity}
+                  maxLength={80}
+                  testID="admin-shop-city"
+                />
+              </View>
+            </View>
             {error ? <Notice tone="danger" message={error} /> : null}
             <Button
               label="Créer la boutique"
@@ -194,3 +228,9 @@ export default function AdminShopsScreen() {
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', gap: 8 },
+  postal: { width: 120 },
+  city: { flex: 1 },
+});

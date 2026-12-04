@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { ChevronLeft, KeyRound, MapPin, ShieldCheck, Store } from 'lucide-react-native';
+import { ChevronLeft, KeyRound, LayoutGrid, MapPin, ShieldCheck, Store } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View, type TextInputInstance } from 'react-native';
 
@@ -123,19 +123,39 @@ export default function ShopCodeScreen() {
               <View style={[styles.shopIcon, { backgroundColor: colors.accentSoft }]}>
                 <Store size={20} color={colors.accentText} />
               </View>
-              <View style={styles.shopText}>
-                <Text variant="bodyStrong" numberOfLines={2}>
-                  {shop.name}
-                </Text>
+              <Text variant="bodyStrong" numberOfLines={2} style={styles.shopName}>
+                {shop.name}
+              </Text>
+              <Button label="Changer" variant="ghost" onPress={changeShop} testID="shop-change" />
+            </View>
+            <View style={styles.shopDetails}>
+              {shopAddress(shop) ? (
                 <View style={styles.shopMeta}>
-                  {shop.city ? <MapPin size={12} color={colors.textTertiary} /> : null}
-                  <Text variant="footnote" color="textSecondary">
-                    {shop.city ? `${shop.city} · ` : ''}
-                    {shop.shopCode}
+                  <MapPin size={14} color={colors.textTertiary} />
+                  <Text
+                    variant="callout"
+                    color="textSecondary"
+                    style={styles.shopMetaText}
+                    testID="shop-found-address">
+                    {shopAddress(shop)}
                   </Text>
                 </View>
+              ) : null}
+              <View style={styles.shopMeta}>
+                <LayoutGrid size={14} color={colors.textTertiary} />
+                <Text variant="callout" color="textSecondary" testID="shop-found-displays">
+                  {displayLabel(shop.displayCount)}
+                </Text>
               </View>
-              <Button label="Changer" variant="ghost" onPress={changeShop} testID="shop-change" />
+              <View style={styles.shopMeta}>
+                <KeyRound size={14} color={colors.textTertiary} />
+                <Text variant="callout" color="textSecondary">
+                  Code boutique{' '}
+                  <Text variant="code" color="text">
+                    {shop.shopCode}
+                  </Text>
+                </Text>
+              </View>
             </View>
           </Card>
           <TextField
@@ -212,6 +232,17 @@ export default function ShopCodeScreen() {
   );
 }
 
+/** « 18 rue Honnorat, 13003 Marseille » (parties absentes ignorées). */
+function shopAddress(shop: FoundShop) {
+  const town = [shop.postalCode, shop.city].filter(Boolean).join(' ');
+  return [shop.address, town].filter(Boolean).join(', ');
+}
+
+function displayLabel(count: number) {
+  if (count === 0) return 'Aucun présentoir';
+  return count === 1 ? '1 présentoir' : `${count} présentoirs`;
+}
+
 const styles = StyleSheet.create({
   back: { marginTop: spacing.sm },
   titles: { gap: spacing.sm, marginTop: spacing.lg, marginBottom: spacing.sm },
@@ -224,8 +255,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  shopText: { flex: 1, gap: 2 },
-  shopMeta: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  shopName: { flex: 1 },
+  shopDetails: { gap: spacing.xs + 2, marginTop: spacing.md },
+  shopMeta: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  shopMetaText: { flexShrink: 1 },
   actions: { gap: spacing.xs, marginTop: spacing.sm },
   trust: {
     flexDirection: 'row',

@@ -128,7 +128,7 @@ export default function AccountScreen() {
             <ListRow
               icon={Users}
               title="Équipe"
-              subtitle="Inviter un collègue"
+              subtitle="Inviter vos salariés"
               onPress={() => router.push('/team')}
               testID="account-team"
             />

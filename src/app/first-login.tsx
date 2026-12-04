@@ -9,6 +9,7 @@ import {
   updatePassword,
 } from '@/features/auth/api';
 import { useSession } from '@/features/auth/session-provider';
+import { markTeamOnboarding } from '@/features/team/onboarding';
 import { toUserMessage } from '@/lib/errors';
 import {
   Button,
@@ -29,7 +30,7 @@ import {
  * Ensuite, la boutique s'ouvre directement.
  */
 export default function FirstLoginScreen() {
-  const { context, refreshContext, signOut } = useSession();
+  const { context, session, refreshContext, signOut } = useSession();
   const loginId = context?.account?.login_id ?? null;
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
@@ -70,6 +71,8 @@ export default function FirstLoginScreen() {
     try {
       await updatePassword(password);
       await completeFirstLogin(parsedEmail.data);
+      // Responsable : la page « Invitez votre équipe » s'ouvrira une fois, juste après.
+      if (session?.user.id) await markTeamOnboarding(session.user.id);
       // La navigation s'ouvre sur la boutique dès que le contexte est à jour.
       await refreshContext();
     } catch (e) {

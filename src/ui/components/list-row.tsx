@@ -44,7 +44,7 @@ export function ListRow({
   const { colors } = useTheme();
   const styles = useStyles();
   const content = (
-    <View style={styles.row}>
+    <View style={styles.row} testID={onPress ? undefined : testID}>
       {leading}
       {!leading && Icon ? (
         <View

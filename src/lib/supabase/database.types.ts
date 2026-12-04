@@ -603,7 +603,7 @@ isOneToOne: false
 { Args: { "p_city"?: string,"p_name": string,"p_owner_email": string,"p_phone"?: string,"p_postal_code"?: string }; Returns: string
                            },
 "admin_create_shop_account":
-{ Args: { "p_city"?: string,"p_owner_name": string,"p_shop_name": string }; Returns: Json
+{ Args: { "p_address"?: string,"p_city"?: string,"p_owner_name": string,"p_postal_code"?: string,"p_shop_name": string }; Returns: Json
                            },
 "admin_delete_auth_account":
 { Args: { "p_confirmation": string,"p_request_id": string }; Returns: undefined

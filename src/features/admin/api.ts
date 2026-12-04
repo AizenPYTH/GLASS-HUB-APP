@@ -90,11 +90,19 @@ function useInvalidateAdmin() {
 export function useCreateShop() {
   const invalidate = useInvalidateAdmin();
   return useMutation({
-    mutationFn: async (input: { name: string; ownerName: string; city?: string }) => {
+    mutationFn: async (input: {
+      name: string;
+      ownerName: string;
+      city?: string;
+      address?: string;
+      postalCode?: string;
+    }) => {
       const { data, error } = await supabase.rpc('admin_create_shop_account', {
         p_shop_name: input.name,
         p_owner_name: input.ownerName,
         p_city: input.city,
+        p_address: input.address,
+        p_postal_code: input.postalCode,
       });
       if (error) throw error;
       const value = data as {

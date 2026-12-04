@@ -52,8 +52,9 @@ select is(public.find_shop(lower(replace(pg_temp.v('code'), '-', ' '))) ->> 'nam
 select is(public.find_shop(pg_temp.v('code')) ->> 'city', 'Lyon', 'la ville aide à confirmer la boutique');
 select is(public.find_shop('ZZZZ-ZZZZ'), null, 'code inconnu : rien n''est révélé');
 select is(public.find_shop('abc'), null, 'format invalide : rien');
-select is((select count(*)::int from jsonb_object_keys(public.find_shop(pg_temp.v('code')))), 3,
-  'seuls le nom, la ville et le code sont renvoyés');
+select is((select array_agg(k order by k) from jsonb_object_keys(public.find_shop(pg_temp.v('code'))) k),
+  array['address', 'city', 'display_count', 'name', 'postal_code', 'shop_code'],
+  'seules les informations de vitrine sont renvoyées (ni identifiant interne, ni équipe, ni stock)');
 reset role;
 set local role anon;
 select is(public.find_shop(pg_temp.v('suspended')), null,

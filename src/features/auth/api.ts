@@ -29,17 +29,38 @@ export async function signInWithLogin(login: string, password: string) {
   if (error) throw error;
 }
 
-export type FoundShop = { name: string; city: string | null; shopCode: string };
+export type FoundShop = {
+  name: string;
+  address: string | null;
+  postalCode: string | null;
+  city: string | null;
+  shopCode: string;
+  displayCount: number;
+};
 
-/** Reconnaissance de la boutique par son code (nom et ville seulement), avant connexion. */
+/** Reconnaissance de la boutique par son code (nom, adresse, présentoirs), avant connexion. */
 export async function findShop(input: string): Promise<FoundShop | null> {
   const code = normalizeShopCode(input);
   if (!code) return null;
   const { data, error } = await supabase.rpc('find_shop', { p_code: code });
   if (error) throw error;
   if (!data) return null;
-  const value = data as { name: string; city: string | null; shop_code: string };
-  return { name: value.name, city: value.city, shopCode: value.shop_code };
+  const value = data as {
+    name: string;
+    address?: string | null;
+    postal_code?: string | null;
+    city: string | null;
+    shop_code: string;
+    display_count?: number;
+  };
+  return {
+    name: value.name,
+    address: value.address ?? null,
+    postalCode: value.postal_code ?? null,
+    city: value.city,
+    shopCode: value.shop_code,
+    displayCount: value.display_count ?? 0,
+  };
 }
 
 /**
