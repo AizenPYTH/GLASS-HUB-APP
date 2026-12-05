@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="__CSP__">
+<title>GlassHub Pro · Votre modèle</title>
+<style>__STYLE__</style>
+</head>
+<body>
+<main class="page">
+  <header class="brand">
+    <svg width="34" height="34" viewBox="0 0 48 48" aria-hidden="true">
+      <defs>
+        <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14254F"/><stop offset="1" stop-color="#07080A"/></linearGradient>
+        <linearGradient id="fr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5A8CFF"/><stop offset="1" stop-color="#2347D9"/></linearGradient>
+        <linearGradient id="sh" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity=".1"/></linearGradient>
+      </defs>
+      <rect width="48" height="48" rx="12" fill="url(#bg)"/>
+      <rect x="14" y="8.5" width="20" height="31" rx="4.5" fill="#2F6BFF" fill-opacity=".22" stroke="url(#fr)" stroke-width="2.2"/>
+      <path d="M16.5 14 L19 11 L31.5 32 L29.5 35.5 Z" fill="url(#sh)"/>
+    </svg>
+    <span>GlassHub <b>Pro</b></span>
+  </header>
+
+  <section class="card" aria-live="polite">
+    <p class="eyebrow" id="eyebrow">Votre téléphone</p>
+    <h1 id="model">Recherche du modèle…</h1>
+    <p class="code" id="code" hidden></p>
+
+    <div id="choices" class="choices" hidden>
+      <p class="hint" id="choices-hint"></p>
+      <div id="choices-list" class="choices-list"></div>
+      <button type="button" class="link" id="other">Mon modèle n'est pas dans la liste</button>
+    </div>
+
+    <form id="manual" class="manual" hidden>
+      <label for="manual-input" id="manual-label">Nom du modèle</label>
+      <p class="hint" id="manual-hint"></p>
+      <input id="manual-input" name="model" autocomplete="off" autocapitalize="words" maxlength="60" placeholder="Ex. : Galaxy A54, iPhone 13, Redmi Note 12">
+      <button type="submit" class="primary" id="manual-send">Envoyer au vendeur</button>
+    </form>
+
+    <p class="status" id="status" role="status"></p>
+  </section>
+
+  <p class="footer" id="footer">Aucune donnée personnelle n'est collectée : seul le modèle du téléphone est envoyé au vendeur.</p>
+</main>
+<script>__SCRIPT__</script>
+</body>
+</html>

@@ -65,3 +65,6 @@ yarn-error.*
 .DS_Store
 Thumbs.db
 .idea/
+
+# Page web « Votre modèle » (node scripts/build/model-page.mjs)
+dist-modele/

@@ -32,6 +32,7 @@ au format iPhone. **Rien n’a encore été exécuté sur un iPhone** (aucune co
 | Déconnexion : simple (cet appareil seulement) et de tous les appareils (sessions **révoquées côté serveur**, refus immédiat) | ✅ | pgTAP + parcours navigateur à plusieurs sessions |
 | Suppression de compte (exigence App Store) : demande dans l’app, anonymisation puis suppression effective du compte de connexion par SNOWOLF | ✅ | pgTAP + parcours navigateur (l’appareil du compte supprimé est déconnecté immédiatement) |
 | Recherche (marque / modèle → référence AI, case, stock) | ✅ | Données fournisseur réelles, compatibilités douteuses et validées distinguées |
+| Modèle du client par QR code : le client scanne, son modèle s’affiche sur son téléphone et sur celui du vendeur (sans application) | ✅ | pgTAP + Jest + parcours navigateur (Samsung, iPhone, Android inconnu) ; page web à mettre en ligne une fois ([docs/page-modele.md](docs/page-modele.md), ADR 0020) |
 | Fiche référence (liste virtualisée des modèles compatibles, filtre, vente, mouvement, seuils, historique) | ✅ | Parcours navigateur |
 | Ventes (bloquées à 0, anti-doublon, ventes simultanées, quantité) | ✅ | Serveur + écran (plan et fiche) |
 | Présentoir : plan réel 17 × 5 (marque, nom, quantité ; rangée iPhone sans AI), historique | ✅ | Parcours navigateur |
@@ -86,6 +87,7 @@ Importer le catalogue fournisseur (le fichier Excel n’est jamais versionné) :
 | `node e2e/*.cjs …` | Parcours navigateur et sondes de sécurité sur la pile locale (voir [e2e/README.md](e2e/README.md)) |
 | `npm run catalog:import -- <fichier.xlsx>` | Analyse le catalogue fournisseur et prépare l’import |
 | `npm run catalog:load` | Charge le catalogue préparé dans la base locale (sans `psql`, compatible Windows) |
+| `npm run site:modele` | Construit la page web « Votre modèle » dans `dist-modele/` (voir [docs/page-modele.md](docs/page-modele.md)) |
 
 ## Organisation
 

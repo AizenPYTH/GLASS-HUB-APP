@@ -37,6 +37,13 @@ SNOWOLF est utilisé, réactivé avec votre accord (coût accepté) ; aucun autr
   WhatsApp, SMS, e-mail ou toute autre application (Snapchat, Messenger…). Migration appliquée sur
   le serveur SNOWOLF le 04/12/2026 ; boutique de test complétée à 10 par case (tracé).
 
+- **Modèle du client par QR code** (ADR 0020) : Recherche → icône QR ; le client scanne avec
+  l’appareil photo de son téléphone (sans application), une page web détecte son modèle (Android :
+  modèle exact ; iPhone : modèles de même taille d’écran, le client touche le sien) et l’affiche
+  sur son téléphone **et** sur l’écran du vendeur, puis « Voir les vitres pour ce modèle ». QR à
+  usage unique (15 min). Page à mettre en ligne une fois sur Expo Hosting
+  ([page-modele.md](page-modele.md)) ; l’écran vendeur demande un nouveau build.
+
 - **Scan du QR retiré** (ADR 0018) : « Bienvenue » → **Commencer** → code boutique. Plus d’écran de
   scan ni de permission caméra ; l’ancien lien `glasshub://connexion` ouvre toujours la saisie du
   code boutique.
@@ -77,11 +84,11 @@ SNOWOLF est utilisé, réactivé avec votre accord (coût accepté) ; aucun autr
 
 | Vérification | Résultat |
 |---|---|
-| pgTAP (sécurité, F1–F6, parcours SNOWOLF/compte, sessions/suppression, comptes à identifiant/équipe, code boutique/modèle vendu, boutique reconnue/isolement, présentoir plein à l’ouverture) | 262/262 |
+| pgTAP (sécurité, F1–F6, parcours SNOWOLF/compte, sessions/suppression, comptes à identifiant/équipe, code boutique/modèle vendu, boutique reconnue/isolement, présentoir plein à l’ouverture, modèle du client par QR) | 280/280 |
 | Concurrence (4 scénarios) · analyse statique SQL | 4/4 · sans erreur |
-| Jest · TypeScript · ESLint | 105/105 · 0 erreur · 0 avertissement |
+| Jest · TypeScript · ESLint | 115/115 · 0 erreur · 0 avertissement |
 | Sondes de sécurité via l’API réelle | 45/45 |
-| Parcours navigateur : code boutique + équipe à deux comptes · boutique · équipe/SNOWOLF · par clics · recherche → vente → panier · parcours testeur | 21/21 · 13/13 · 14/14 · 21/21 · 11/11 · 18/18 |
+| Parcours navigateur : code boutique + équipe à deux comptes · boutique · équipe/SNOWOLF · par clics · recherche → vente → panier · parcours testeur · modèle du client par QR | 21/21 · 13/13 · 14/14 · 21/21 · 11/11 · 18/18 · 13/13 |
 | Export du bundle iOS | réussi |
 | Compilation native et essai sur iPhone | non exécutés |
 

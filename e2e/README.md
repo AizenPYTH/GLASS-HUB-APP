@@ -49,6 +49,10 @@ PUBLISHABLE_KEY="$PUBLISHABLE_KEY" node e2e/first-login-team.cjs /tmp/captures .
 node e2e/search-to-sale.cjs /tmp/captures .data/demo-password.txt
 ```
 
+```bash
+node e2e/modele-client.cjs /tmp/captures .data/demo-password.txt
+```
+
 Chaque script affiche `OK` / `ÉCHEC` par étape et se termine en erreur si une étape échoue.
 
 | Script | Ce qui est vérifié |
@@ -59,6 +63,7 @@ Chaque script affiche `OK` / `ÉCHEC` par étape et se termine en erreur si une 
 | `team-admin-flows.cjs` | Équipe, mot de passe, prix, revue « à vérifier », présentoir (QR, stock initial), suppression d'un compte temporaire en deux étapes (anonymisation, puis suppression effective : l'appareil du compte est déconnecté immédiatement) |
 | `first-login-team.cjs` | SNOWOLF crée la boutique (identifiant + code) ; premier écran sans formulaire ; lien du QR commun ; première connexion (mot de passe, confirmation, e-mail) ; présentoir 17 × 5 ; invitation d'un collègue qui rejoint la même boutique sans scanner ; vente visible en temps réel sur l'autre téléphone ; dernière vitre vendue simultanément (une seule vente acceptée) ; prix de la boutique |
 | `search-to-sale.cjs` | Parcours essentiel : recherche d'un modèle → la case est mise en évidence sur le présentoir avec son emplacement exact (rangée, rang) → « Vendu » en un geste puis « Annuler » (remise en stock tracée) ; cartes de résultat de hauteur identique ; rangée iPhone sans numéro AI ; vue « Tout » (73 cases à l'écran) et « Détail » centrée sur la case ; prix ajouté depuis la Recherche par le propriétaire, visible mais non modifiable par l'employé |
+| `modele-client.cjs` | « Le client ne connaît pas son modèle » : QR à usage unique (salarié) ; page web construite et servie localement, ouverte par un Samsung, un iPhone, un Android au code inconnu et un ordinateur émulés ; modèle affiché sur les deux écrans ; recherche pré-remplie ; QR déjà utilisé, inventé ou imprimé ; CSP stricte et aucune lecture sans compte |
 | `navigation.cjs` | Chaque écran atteint **uniquement par des clics** pour les trois profils ; « Se déconnecter » ne ferme que l'appareil courant ; « Déconnecter tous mes appareils » fait refuser immédiatement les autres sessions par le serveur |
 
 Les modèles recherchés par ces scripts sont lus dans la base locale : aucun nom du catalogue

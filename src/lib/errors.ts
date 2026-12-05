@@ -67,6 +67,8 @@ const messages: Record<string, string> = {
   GH_TOO_MANY_ATTEMPTS: 'Trop d’essais. Réessayez dans 15 minutes.',
   GH_SHOP_CODE_IMMUTABLE: 'Le code boutique ne peut pas être modifié.',
   GH_PASSWORD_NOT_CHANGED: 'Choisissez un nouveau mot de passe, différent du code reçu.',
+  GH_LOOKUP_EXPIRED: 'Ce QR code a expiré : affichez-en un nouveau.',
+  GH_LOOKUP_DONE: 'Le modèle a déjà été envoyé pour ce QR code.',
 };
 
 const authMessages: Record<string, string> = {

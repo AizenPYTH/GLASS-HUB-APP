@@ -38,6 +38,18 @@ case), tant que la boutique n’a encore rien vendu.
 3. Saisir **son** code d’activation, puis choisir son mot de passe.
 4. Il arrive directement dans l’application et voit le même stock que le responsable.
 
+## Le client ne connaît pas son modèle
+
+1. Onglet **Recherche** → icône **QR** en haut à droite (ou « Afficher le QR code »).
+2. Le client vise le QR avec l’**appareil photo** de son téléphone et touche le lien : une page
+   s’ouvre, sans rien installer.
+3. **Android** : son modèle s’affiche aussitôt sur son téléphone **et** sur le vôtre.
+   **iPhone** : il touche son modèle parmi ceux proposés (en cas de doute : *Réglages › Général ›
+   Informations › Nom du modèle*) ; vous voyez déjà les modèles possibles.
+4. Touchez **Voir les vitres pour ce modèle** : la recherche s’ouvre avec le bon modèle.
+
+Le QR est valable 15 minutes et ne sert qu’une fois (« Nouveau client » pour le suivant).
+
 ## Se reconnecter plus tard
 
 Écran « Bienvenue » → **J’ai déjà un compte** → identifiant + mot de passe (l’identifiant et la
@@ -51,3 +63,5 @@ boutique sont préremplis sur l’iPhone déjà utilisé).
 | « Code d’activation incorrect ou déjà utilisé » | Vérifier le code ; s’il a déjà servi, utiliser « J’ai déjà un compte » |
 | « Code expiré » | Demander un nouveau code (SNOWOLF pour le responsable, le responsable pour un salarié) |
 | « Trop d’essais » | Attendre 15 minutes |
+| Le client voit « Ce QR code a expiré » | Toucher « Nouveau QR code » ; il peut aussi vous montrer son écran |
+| Le QR ouvre une page introuvable | La page « Votre modèle » n’est pas encore en ligne ([page-modele.md](page-modele.md)) |

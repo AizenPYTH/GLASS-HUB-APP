@@ -259,6 +259,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"model_lookups": {
+                  Row: {
+                    "brand": string | null,"candidates": (string)[] | null,"confirmed_at": string | null,"created_at": string,"created_by": string | null,"detected_at": string | null,"expires_at": string,"id": string,"model_code": string | null,"model_name": string | null,"platform": string | null,"search_query": string | null,"shop_id": string,"submit_count": number,"token": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "brand"?: string | null,"candidates"?: (string)[] | null,"confirmed_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"detected_at"?: string | null,"expires_at"?: string,"id"?: string,"model_code"?: string | null,"model_name"?: string | null,"platform"?: string | null,"search_query"?: string | null,"shop_id": string,"submit_count"?: number,"token"?: string
+                  }
+                  Update: {
+                    "brand"?: string | null,"candidates"?: (string)[] | null,"confirmed_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"detected_at"?: string | null,"expires_at"?: string,"id"?: string,"model_code"?: string | null,"model_name"?: string | null,"platform"?: string | null,"search_query"?: string | null,"shop_id"?: string,"submit_count"?: number,"token"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "model_lookups_shop_id_fkey"
+      columns: ["shop_id"]
+isOneToOne: false
+      referencedRelation: "shops"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"order_events": {
                   Row: {
                     "actor_id": string | null,"created_at": string,"from_status": Database["public"]['Enums']["order_status"] | null,"id": number,"note": string | null,"order_id": string,"to_status": Database["public"]['Enums']["order_status"]
@@ -635,6 +655,11 @@ isOneToOne: false
 "complete_first_login":
 { Args: { "p_email": string }; Returns: undefined
                            },
+"create_model_lookup":
+{ Args: { "p_shop_id": string }; Returns: {
+              "expires_at": string,"id": string,"token": string
+            }[]
+                           },
 "decline_invitation":
 { Args: { "p_invitation_id": string }; Returns: undefined
                            },
@@ -701,6 +726,9 @@ isOneToOne: false
                            },
 "set_stock_settings":
 { Args: { "p_alert_threshold": number,"p_display_id": string,"p_product_id": string,"p_target_quantity"?: number }; Returns: undefined
+                           },
+"submit_model_lookup":
+{ Args: { "p_brand"?: string,"p_candidates"?: (string)[],"p_confirmed"?: boolean,"p_model_code"?: string,"p_model_name"?: string,"p_platform": string,"p_search_query"?: string,"p_token": string }; Returns: Json
                            },
 "submit_order":
 { Args: { "p_notes"?: string,"p_order_id": string }; Returns: string

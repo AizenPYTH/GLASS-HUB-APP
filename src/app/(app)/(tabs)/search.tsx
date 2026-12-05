@@ -1,5 +1,5 @@
-import { router, useFocusEffect } from 'expo-router';
-import { SearchX, Smartphone } from 'lucide-react-native';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { QrCode, SearchX, Smartphone } from 'lucide-react-native';
 import { useCallback, useRef, useState } from 'react';
 import { FlatList, ScrollView, StyleSheet, View, type TextInputInstance } from 'react-native';
 
@@ -16,8 +16,11 @@ import { plural } from '@/lib/format';
 import { useDebouncedValue } from '@/lib/use-debounced-value';
 import {
   Badge,
+  Button,
+  Card,
   Chip,
   EmptyState,
+  IconButton,
   ErrorState,
   Screen,
   ScreenHeader,
@@ -56,6 +59,16 @@ export default function SearchScreen() {
     }, [query]),
   );
   const [brandId, setBrandId] = useState<string | null>(null);
+  const openModelFinder = () => router.push('/modele-client');
+  // Modèle trouvé par le QR du client (écran « Modèle du client ») : recherche pré-remplie.
+  const params = useLocalSearchParams<{ q?: string; t?: string }>();
+  const paramKey = params.q ? `${params.q}|${params.t ?? ''}` : null;
+  const [appliedParam, setAppliedParam] = useState<string | null>(null);
+  if (paramKey && paramKey !== appliedParam) {
+    setAppliedParam(paramKey);
+    setQuery(params.q ?? '');
+    setBrandId(null);
+  }
   const debouncedQuery = useDebouncedValue(query);
   const brands = useBrands();
   const search = useCatalogSearch(debouncedQuery, brandId, display?.id ?? null);
@@ -76,7 +89,19 @@ export default function SearchScreen() {
 
   const header = (
     <View style={styles.header}>
-      <ScreenHeader title="Recherche" subtitle="Touchez un résultat pour voir sa case." />
+      <ScreenHeader
+        title="Recherche"
+        subtitle="Touchez un résultat pour voir sa case."
+        accessory={
+          <IconButton
+            icon={QrCode}
+            variant="filled"
+            accessibilityLabel="Le client ne connaît pas son modèle : afficher un QR code"
+            onPress={openModelFinder}
+            testID="search-model-qr"
+          />
+        }
+      />
       <SearchField
         ref={inputRef}
         value={query}
@@ -195,6 +220,7 @@ export default function SearchScreen() {
                 title="Quel téléphone ?"
                 message="Saisissez au moins 2 caractères du modèle ou choisissez une marque. Les noms d’origine du fichier fournisseur (y compris chinois) sont reconnus."
               />
+              <ModelFinderCard onPress={openModelFinder} />
               <Text variant="caption" color="textTertiary" style={styles.examplesTitle}>
                 {recentSearches.recent.length > 0 ? 'Recherches récentes' : 'Exemples'}
               </Text>
@@ -218,11 +244,14 @@ export default function SearchScreen() {
           ) : search.isLoading || query !== debouncedQuery ? (
             <SkeletonList rows={4} label="Recherche…" />
           ) : (
-            <EmptyState
-              icon={SearchX}
-              title="Aucun modèle trouvé"
-              message="Vérifiez l’orthographe ou essayez une partie du nom (ex. « A12 »). Seules les compatibilités du fichier fournisseur sont proposées."
-            />
+            <View style={styles.idle}>
+              <EmptyState
+                icon={SearchX}
+                title="Aucun modèle trouvé"
+                message="Vérifiez l’orthographe ou essayez une partie du nom (ex. « A12 »). Seules les compatibilités du fichier fournisseur sont proposées."
+              />
+              <ModelFinderCard onPress={openModelFinder} />
+            </View>
           )
         }
       />
@@ -234,7 +263,29 @@ export default function SearchScreen() {
   );
 }
 
+/** Raccourci vers « Modèle du client » : le client scanne un QR, son modèle s'affiche. */
+function ModelFinderCard({ onPress }: { onPress: () => void }) {
+  return (
+    <Card>
+      <View style={styles.finder}>
+        <Text variant="title3">Le client ne connaît pas son modèle ?</Text>
+        <Text variant="footnote" color="textSecondary">
+          Il scanne un QR code avec son téléphone, sans rien installer : son modèle s’affiche ici.
+        </Text>
+        <Button
+          label="Afficher le QR code"
+          icon={QrCode}
+          variant="secondary"
+          onPress={onPress}
+          testID="search-model-finder"
+        />
+      </View>
+    </Card>
+  );
+}
+
 const styles = StyleSheet.create({
+  finder: { gap: spacing.sm },
   header: { gap: spacing.lg, marginBottom: spacing.lg },
   list: { paddingHorizontal: screenPadding },
   separator: { height: spacing.md },
