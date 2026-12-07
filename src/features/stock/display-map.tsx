@@ -198,7 +198,9 @@ function PhysicalMap({
         ))}
       </View>
       {rows.map((cells, rowIndex) => (
-        <View key={rowIndex} style={styles.rowBlock}>
+        <View
+          key={rowIndex}
+          style={[styles.rowBlock, rowIndex === selectedRow ? styles.rowOnTop : null]}>
           {rowIndex === selectedRow ? (
             <View
               pointerEvents="none"
@@ -700,6 +702,8 @@ const useStyles = makeStyles(({ colors, plan }) => ({
   },
   rulerActive: { color: plan.rulerActive, fontFamily: fontFamily.monoBold },
   cellOnTop: { zIndex: 3 },
+  // La case agrandie de la rangée choisie passe au-dessus des rangées voisines.
+  rowOnTop: { zIndex: 2 },
   locateRing: {
     position: 'absolute',
     top: 0,

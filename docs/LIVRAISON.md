@@ -60,6 +60,13 @@ SNOWOLF est utilisé, réactivé avec votre accord (coût accepté) ; aucun autr
   chiffres lisibles sur chaque carte de recherche, onglet actif étendu (six onglets lisibles sur
   iPhone SE), bouton « Vendu » qui passe au vert avec une coche. Fonctionnement inchangé.
 
+- **Interface et animations « Atelier »** (ADR 0021) : police Schibsted Grotesk, plan « Tout » pleine
+  largeur avec règle des colonnes et rangée repérée, case localisée depuis la Recherche (agrandie,
+  anneau), vente et ajout au panier animés (mini-case vers Commandes, pastille du panier), stock en
+  direct visible (« −1 » flottant), feuilles, toasts, onglets et chargements animés, Ardoise sur le
+  Compte. Tout est désactivé ou réduit à un fondu avec « Réduire les animations ». Fonctionnement
+  inchangé.
+
 - **Connexion simplifiée et équipe** (ADR 0014) : identifiant +
   code provisoire remis avec la livraison, première connexion (mot de passe, e-mail), invitation d’un
   collègue par identifiant + code à partager, stock synchronisé en direct entre les téléphones, prix
@@ -87,7 +94,7 @@ SNOWOLF est utilisé, réactivé avec votre accord (coût accepté) ; aucun autr
 |---|---|
 | pgTAP (sécurité, F1–F6, parcours SNOWOLF/compte, sessions/suppression, comptes à identifiant/équipe, code boutique/modèle vendu, boutique reconnue/isolement, présentoir plein à l’ouverture, modèle du client par QR) | 280/280 |
 | Concurrence (4 scénarios) · analyse statique SQL | 4/4 · sans erreur |
-| Jest · TypeScript · ESLint | 115/115 · 0 erreur · 0 avertissement |
+| Jest · TypeScript · ESLint | 119/119 · 0 erreur · 0 avertissement |
 | Sondes de sécurité via l’API réelle | 45/45 |
 | Parcours navigateur : code boutique + équipe à deux comptes · boutique · équipe/SNOWOLF · par clics · recherche → vente → panier · parcours testeur · modèle du client par QR | 21/21 · 13/13 · 14/14 · 21/21 · 11/11 · 18/18 · 13/13 |
 | Export du bundle iOS | réussi |
