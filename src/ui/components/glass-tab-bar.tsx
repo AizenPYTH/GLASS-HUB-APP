@@ -248,8 +248,6 @@ function TabItem({
         ]}>
         <View
           ref={iconRef}
-          // Onglet actif avec pastille : le libellé s'écarte pour ne pas passer sous la pastille.
-          style={badge > 0 && item.focused ? styles.iconWithBadge : null}
           onLayout={() =>
             iconRef.current?.measureInWindow((x, y, width, height) =>
               onIconLayout({ x, y, width, height }),
@@ -261,7 +259,9 @@ function TabItem({
             strokeWidth={item.focused ? 2.3 : 2}
           />
           {badge > 0 ? (
-            <Animated.View style={[styles.badge, badgeStyle]}>
+            <Animated.View
+              // Onglet actif : pastille resserrée sur l'icône, le libellé reste entier (101 pt sur SE).
+              style={[styles.badge, item.focused ? styles.badgeFocused : null, badgeStyle]}>
               <Text style={styles.badgeText} maxFontSizeMultiplier={1.2}>
                 {badge > 99 ? '99+' : badge}
               </Text>
@@ -352,5 +352,5 @@ const useStyles = makeStyles(({ colors, shadows }) => ({
     fontVariant: ['tabular-nums'],
   },
   flight: { position: 'absolute', zIndex: 10 },
-  iconWithBadge: { marginRight: 8 },
+  badgeFocused: { top: -9, right: -5 },
 }));
