@@ -241,6 +241,9 @@ function PhysicalMap({
                 zoom={zoom}
                 size={size}
                 locateToken={locateToken ?? null}
+                edge={
+                  columnIndex === 0 ? 'left' : columnIndex === cells.length - 1 ? 'right' : 'center'
+                }
               />
             ))}
           </View>
@@ -285,6 +288,7 @@ function Tile({
   zoom,
   size,
   locateToken,
+  edge,
 }: {
   cell: PhysicalCell;
   slot: PlanSlot | undefined;
@@ -295,6 +299,8 @@ function Tile({
   zoom: MapZoom;
   size: { width: number; height: number };
   locateToken: string | null;
+  /** Bord du présentoir : la case agrandie grandit vers l'intérieur (numéro de rangée visible). */
+  edge: 'left' | 'center' | 'right';
 }) {
   const styles = useStyles();
   const { plan } = useTheme();
@@ -338,7 +344,12 @@ function Tile({
     const selection: MapSelection = { kind: cell.kind, label: cell.label };
     const selected = selectedKey === selectionKey(selection);
     return (
-      <CellMotion selected={selected} grow={zoom === 'fit'} locateToken={locateToken} size={size}>
+      <CellMotion
+        selected={selected}
+        grow={zoom === 'fit'}
+        locateToken={locateToken}
+        edge={edge}
+        size={size}>
         <PressableScale
           onPress={() => {
             selectionHaptic();
@@ -402,6 +413,7 @@ function Tile({
       selected={selected}
       grow={zoom === 'fit'}
       locateToken={locateToken}
+      edge={edge}
       size={size}>
       <PressableScale
         onPress={() => {
@@ -475,6 +487,7 @@ function CellMotion({
   selected,
   grow,
   locateToken,
+  edge,
   size,
   children,
 }: {
@@ -482,6 +495,7 @@ function CellMotion({
   selected: boolean;
   grow: boolean;
   locateToken: string | null;
+  edge: 'left' | 'center' | 'right';
   size: { width: number; height: number };
   children: ReactNode;
 }) {
@@ -561,7 +575,12 @@ function CellMotion({
   });
 
   return (
-    <Animated.View style={[cellStyle, selected ? styles.cellOnTop : null]}>
+    <Animated.View
+      style={[
+        { transformOrigin: edge === 'center' ? 'center' : `${edge} center` },
+        cellStyle,
+        selected ? styles.cellOnTop : null,
+      ]}>
       {children}
       {locateToken && selected ? (
         <>

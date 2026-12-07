@@ -308,7 +308,8 @@ const useStyles = makeStyles(({ colors, shadows }) => ({
     overflow: 'hidden',
   },
   tint: { backgroundColor: colors.tabBar },
-  itemWrap: { flexBasis: 0, minWidth: 42 },
+  // 44 pt minimum : cible tactile, même à six onglets sur iPhone SE.
+  itemWrap: { flexBasis: 0, minWidth: 44 },
   item: {
     height: tabBarMetrics.height - INNER_PADDING * 2,
     flexDirection: 'row',
