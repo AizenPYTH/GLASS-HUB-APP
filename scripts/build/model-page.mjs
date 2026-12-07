@@ -47,9 +47,17 @@ try {
   if (url.protocol !== 'https:' && !local) fail('EXPO_PUBLIC_SUPABASE_URL doit être en https.');
   origin = url.origin;
 } catch {
-  fail('EXPO_PUBLIC_SUPABASE_URL manquante ou invalide (voir .env.example).');
+  fail(
+    'EXPO_PUBLIC_SUPABASE_URL manquante ou invalide. Récupérez les valeurs du build avec :\n' +
+      '  npx eas-cli@latest env:pull --environment production',
+  );
 }
-if (publishableKey.length < 20) fail('EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY manquante.');
+if (publishableKey.length < 20) {
+  fail(
+    'EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY manquante. Récupérez les valeurs du build avec :\n' +
+      '  npx eas-cli@latest env:pull --environment production',
+  );
+}
 const jwtPayload = publishableKey.split('.')[1];
 const isServiceRole = (() => {
   if (!jwtPayload) return false;

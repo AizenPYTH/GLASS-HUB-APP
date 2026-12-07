@@ -7,7 +7,14 @@ pour les builds (offre gratuite d’Expo Hosting, aucun abonnement).
 ## 1. Construire la page
 
 Le fichier `.env.local` doit contenir l’URL du serveur SNOWOLF et la clé **publique** (les mêmes
-valeurs que pour l’application). Puis :
+valeurs que pour l’application). S’il n’existe pas, le récupérer depuis les variables du build EAS
+(il reste sur l’ordinateur, jamais dans git) :
+
+```bash
+npx eas-cli@latest env:pull --environment production
+```
+
+Puis :
 
 ```bash
 npm run site:modele
