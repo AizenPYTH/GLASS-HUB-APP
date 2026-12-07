@@ -41,7 +41,8 @@ SNOWOLF est utilisé, réactivé avec votre accord (coût accepté) ; aucun autr
   l’appareil photo de son téléphone (sans application), une page web détecte son modèle (Android :
   modèle exact ; iPhone : modèles de même taille d’écran, le client touche le sien) et l’affiche
   sur son téléphone **et** sur l’écran du vendeur, puis « Voir les vitres pour ce modèle ». QR à
-  usage unique (15 min). Page à mettre en ligne une fois sur Expo Hosting
+  usage unique (15 min). Migration appliquée sur le serveur SNOWOLF le 07/12/2026 (données
+  existantes inchangées). Page à mettre en ligne une fois sur Expo Hosting
   ([page-modele.md](page-modele.md)) ; l’écran vendeur demande un nouveau build.
 
 - **Scan du QR retiré** (ADR 0018) : « Bienvenue » → **Commencer** → code boutique. Plus d’écran de

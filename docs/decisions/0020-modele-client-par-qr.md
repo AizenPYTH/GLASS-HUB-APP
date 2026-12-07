@@ -49,6 +49,10 @@
   donnée existante modifiée) ; tests pgTAP 09 (18 contrôles) ; Jest (détection) ; e2e
   `e2e/modele-client.cjs` (13 étapes : Samsung, iPhone, Android inconnu, QR expiré, QR imprimé,
   ordinateur, sécurité).
+- Migration appliquée sur le serveur SNOWOLF le 07/12/2026 : aucune donnée existante modifiée
+  (empreinte du stock et nombre de mouvements identiques avant et après) ; droits vérifiés
+  (lecture refusée sans compte, seule `submit_model_lookup` ajoutée aux fonctions ouvertes) ;
+  essai complet QR → envoi → lecture par la boutique exécuté puis annulé (rien conservé).
 - Les demandes de plus d’un jour sont effacées (elles ne contiennent qu’un nom de modèle).
 - L’écran vendeur demande un nouveau build ; la page web se met en ligne une fois
   (`docs/page-modele.md`), sans build.
