@@ -1,8 +1,10 @@
 import { router } from 'expo-router';
 import { ArrowRight, KeyRound } from 'lucide-react-native';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { Button, Enter, Halo, Logo, Screen, Text, spacing } from '@/ui';
+import { openLegalPage } from '@/features/legal/links';
+
+import { Button, Enter, Halo, Logo, PressableScale, Screen, Text, spacing } from '@/ui';
 
 /**
  * Premier écran : rien à remplir. « Commencer » ouvre la saisie du code boutique (reçu avec la
@@ -39,6 +41,29 @@ export default function WelcomeScreen() {
           onPress={() => router.push('/sign-in')}
           testID="welcome-sign-in"
         />
+        <View style={styles.links}>
+          <PressableScale
+            accessibilityRole="link"
+            hitSlop={12}
+            onPress={() => openLegalPage('privacy')}
+            testID="welcome-privacy">
+            <Text variant="footnote" color="textTertiary">
+              Confidentialité
+            </Text>
+          </PressableScale>
+          <Text variant="footnote" color="textTertiary" accessible={false}>
+            ·
+          </Text>
+          <PressableScale
+            accessibilityRole="link"
+            hitSlop={12}
+            onPress={() => openLegalPage('support')}
+            testID="welcome-support">
+            <Text variant="footnote" color="textTertiary">
+              Aide et contact
+            </Text>
+          </PressableScale>
+        </View>
       </Enter>
     </Screen>
   );
@@ -54,4 +79,10 @@ const styles = StyleSheet.create({
   hero: { gap: spacing.lg },
   title: { marginTop: spacing.lg },
   actions: { gap: spacing.sm },
+  links: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: spacing.sm,
+    paddingTop: spacing.sm,
+  },
 });

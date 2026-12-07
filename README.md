@@ -10,7 +10,8 @@ les ventes et se réapprovisionner auprès de SNOWOLF. L’administration SNOWOL
 > **Premier essai sur iPhone depuis Windows** : [docs/installation-iphone-windows.md](docs/installation-iphone-windows.md) ·
 > **État de livraison** : [docs/LIVRAISON.md](docs/LIVRAISON.md) ·
 > **Première version TestFlight** : [docs/testflight.md](docs/testflight.md) ·
-> **Serveur en ligne SNOWOLF** : [docs/serveur-snowolf.md](docs/serveur-snowolf.md)
+> **Serveur en ligne SNOWOLF** : [docs/serveur-snowolf.md](docs/serveur-snowolf.md) ·
+> **Publication App Store** : [docs/app-store.md](docs/app-store.md)
 
 ## État d’avancement (réel)
 

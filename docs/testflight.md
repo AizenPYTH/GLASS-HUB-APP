@@ -10,7 +10,7 @@ vérification (« Soumettre pour vérification ») ne doit être faite.
 |---|---|
 | Fiche App Store Connect `com.snowolf.glasshubpro` | Accessible par les clés App Store Connect du compte Expo connecté (aucun build encore) |
 | Bundle ID dans `app.json` | `com.snowolf.glasshubpro` (inchangé) |
-| Projet iOS généré (`expo prebuild`) | Sans erreur ; iPhone uniquement ; iOS 16.4 minimum ; version 0.1.0 |
+| Projet iOS généré (`expo prebuild`) | Sans erreur ; iPhone uniquement ; iOS 16.4 minimum ; version 1.0.0 (depuis la préparation App Store) |
 | Chiffrement | Standard uniquement (`ITSAppUsesNonExemptEncryption = NO`) : pas de démarche d’export |
 | Autorisations | Caméra (scan du QR, texte en français) ; plus de déclaration Face ID (non utilisée) ; l’accès au réseau local du module de développement est retiré des builds de production |
 | Manifeste de confidentialité | Généré (`PrivacyInfo.xcprivacy`) : usages d’API justifiés, aucun suivi publicitaire |

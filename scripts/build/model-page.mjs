@@ -106,3 +106,62 @@ mkdirSync(outDir, { recursive: true });
 writeFileSync(join(outDir, 'index.html'), html);
 writeFileSync(join(outDir, 'robots.txt'), 'User-agent: *\nDisallow: /\n');
 console.log(`✓ Page « Votre modèle » prête : ${join(outDir, 'index.html')} (serveur ${origin})`);
+
+// ─── Pages exigées par l'App Store : confidentialité et assistance (docs/app-store.md) ─────────
+// L'identité de l'éditeur est lue dans .env.local (jamais dans le dépôt public).
+const PRIVACY_UPDATED = '7 décembre 2026';
+const identity = {
+  editeur: read('GLASSHUB_EDITEUR'),
+  adresse: read('GLASSHUB_EDITEUR_ADRESSE'),
+  contact: read('GLASSHUB_CONTACT_EMAIL'),
+  telephone: read('GLASSHUB_CONTACT_TELEPHONE'),
+  siren: read('GLASSHUB_EDITEUR_SIREN'),
+};
+const missing = [
+  ['GLASSHUB_EDITEUR', identity.editeur],
+  ['GLASSHUB_EDITEUR_ADRESSE', identity.adresse],
+  ['GLASSHUB_CONTACT_EMAIL', identity.contact],
+]
+  .filter(([, value]) => !value)
+  .map(([key]) => key);
+if (missing.length) {
+  console.warn(
+    `! Pages Confidentialité et Assistance NON générées : ajoutez ${missing.join(', ')} dans ` +
+      '.env.local (voir docs/app-store.md).',
+  );
+} else {
+  if (!/^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i.test(identity.contact)) {
+    fail('GLASSHUB_CONTACT_EMAIL invalide.');
+  }
+  const escape = (text) =>
+    text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const legalCss = readFileSync(join(root, 'site-modele/legal/legal.css'), 'utf8');
+  const legalCsp = [
+    "default-src 'none'",
+    `style-src ${hash(legalCss)}`,
+    "base-uri 'none'",
+    "form-action 'none'",
+  ].join('; ');
+  const mentions = [escape(identity.editeur), identity.siren ? `SIREN ${escape(identity.siren)}` : '']
+    .filter(Boolean)
+    .join(' · ');
+  const values = {
+    MAJ: PRIVACY_UPDATED,
+    EDITEUR: escape(identity.editeur),
+    ADRESSE: escape(identity.adresse),
+    CONTACT: escape(identity.contact),
+    TELEPHONE: identity.telephone ? `<br>Téléphone : ${escape(identity.telephone)}` : '',
+    MENTIONS: `${mentions} · `,
+  };
+  for (const name of ['confidentialite', 'support']) {
+    const page = readFileSync(join(root, `site-modele/legal/${name}.html`), 'utf8')
+      .replace('__CSP__', () => legalCsp)
+      .replace('__STYLE__', () => legalCss)
+      .replace(/\{\{([A-Z]+)\}\}/g, (match, key) => {
+        if (!(key in values)) fail(`Champ inconnu ${match} dans site-modele/legal/${name}.html`);
+        return values[key];
+      });
+    writeFileSync(join(outDir, `${name}.html`), page);
+  }
+  console.log('✓ Pages confidentialite.html et support.html prêtes.');
+}

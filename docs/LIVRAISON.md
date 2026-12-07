@@ -60,6 +60,12 @@ SNOWOLF est utilisé, réactivé avec votre accord (coût accepté) ; aucun autr
   chiffres lisibles sur chaque carte de recherche, onglet actif étendu (six onglets lisibles sur
   iPhone SE), bouton « Vendu » qui passe au vert avec une coche. Fonctionnement inchangé.
 
+- **Préparation App Store** ([docs/app-store.md](app-store.md)) : version 1.0.0, pages publiques
+  « Politique de confidentialité » et « Aide et contact » (construites par `npm run site:modele`,
+  identité de l’éditeur lue dans `.env.local`), liens vers ces pages sur l’accueil et dans Compte,
+  textes de la fiche, classification par âge, étiquettes de confidentialité et notes pour Apple.
+  Reste : identité de l’éditeur, compte de démonstration pour Apple, captures validées, soumission.
+
 - **Interface et animations « Atelier »** (ADR 0021) : police Schibsted Grotesk, plan « Tout » pleine
   largeur avec règle des colonnes et rangée repérée, case localisée depuis la Recherche (agrandie,
   anneau), vente et ajout au panier animés (mini-case vers Commandes, pastille du panier), stock en

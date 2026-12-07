@@ -1,6 +1,8 @@
 import { router } from 'expo-router';
 import {
+  FileText,
   KeyRound,
+  LifeBuoy,
   LayoutGrid,
   LogOut,
   MonitorSmartphone,
@@ -17,6 +19,7 @@ import { View } from 'react-native';
 
 import { roleLabels } from '@/features/auth/permissions';
 import { signOutEverywhere } from '@/features/account/api';
+import { openLegalPage } from '@/features/legal/links';
 import { useSession } from '@/features/auth/session-provider';
 import { useShopCode } from '@/features/team/api';
 import { toUserMessage } from '@/lib/errors';
@@ -184,6 +187,21 @@ export default function AccountScreen() {
           />
         </ListGroup>
       ) : null}
+
+      <ListGroup title="Informations">
+        <ListRow
+          icon={LifeBuoy}
+          title="Aide et contact"
+          onPress={() => openLegalPage('support')}
+          testID="account-support"
+        />
+        <ListRow
+          icon={FileText}
+          title="Politique de confidentialité"
+          onPress={() => openLegalPage('privacy')}
+          testID="account-privacy"
+        />
+      </ListGroup>
 
       <ListGroup>
         <ListRow
