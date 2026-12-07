@@ -2,7 +2,7 @@ import { Minus, Plus } from 'lucide-react-native';
 import { View } from 'react-native';
 
 import { makeStyles, useTheme } from '../theme/theme';
-import { radius, spacing } from '../theme/tokens';
+import { fontFamily, radius, spacing } from '../theme/tokens';
 import { PressableScale } from './pressable-scale';
 import { Text } from './text';
 
@@ -14,11 +14,15 @@ export type StepperProps = {
   label: string;
   /** Désactivé pendant un enregistrement (évite les envois concurrents). */
   disabled?: boolean;
-  /** Variante compacte (panier) : boutons 40 pt, valeur mono 20 pt. */
+  /** Variante compacte (panier) : boutons 38 pt, valeur mono 17 pt. */
   compact?: boolean;
 };
 
-/** Sélecteur de quantité (boutons ±, zones tactiles de 44 pt). */
+/**
+ * Sélecteur de quantité (Atelier) : boutons ± de 42 pt (38 en compact) sur fond surface, zones
+ * tactiles étendues à 50 pt, chiffre mono tabulaire 20 pt (17 en compact). Seule animation : la
+ * pression.
+ */
 export function Stepper({
   value,
   onChange,
@@ -46,12 +50,13 @@ export function Stepper({
         onPress={() => onChange(Math.max(min, value - 1))}
         disabled={disabled || value <= min}
         accessibilityLabel={`Diminuer ${label}`}
-        hitSlop={compact ? 4 : undefined}
+        hitSlop={compact ? 6 : 4}
         style={[styles.button, compact ? styles.buttonCompact : null]}>
-        <Minus size={compact ? 17 : 20} color={colors.text} />
+        <Minus size={compact ? 17 : 19} color={colors.text} strokeWidth={2.2} />
       </PressableScale>
       <Text
         variant="stat"
+        maxFontSizeMultiplier={1.2}
         style={[styles.value, compact ? styles.valueCompact : null]}
         accessibilityLiveRegion="polite">
         {value}
@@ -60,20 +65,20 @@ export function Stepper({
         onPress={() => onChange(Math.min(max, value + 1))}
         disabled={disabled || value >= max}
         accessibilityLabel={`Augmenter ${label}`}
-        hitSlop={compact ? 4 : undefined}
+        hitSlop={compact ? 6 : 4}
         style={[styles.button, compact ? styles.buttonCompact : null]}>
-        <Plus size={compact ? 17 : 20} color={colors.text} />
+        <Plus size={compact ? 17 : 19} color={colors.text} strokeWidth={2.2} />
       </PressableScale>
     </View>
   );
 }
 
 const useStyles = makeStyles(({ colors, shadows, isDark }) => ({
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xl },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.lg },
   button: {
-    width: 52,
-    height: 52,
-    borderRadius: radius.lg,
+    width: 42,
+    height: 42,
+    borderRadius: radius.md,
     backgroundColor: isDark ? colors.surfacePressed : colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
@@ -82,7 +87,19 @@ const useStyles = makeStyles(({ colors, shadows, isDark }) => ({
       : `inset 0px 0px 0px 1px ${colors.borderStrong}, ${shadows.card.boxShadow}`,
   },
   rowCompact: { gap: spacing.xs + 2 },
-  buttonCompact: { width: 40, height: 40, borderRadius: 13, boxShadow: `inset 0px 0px 0px 1px ${colors.borderStrong}` },
-  value: { minWidth: 72, textAlign: 'center', fontSize: 34, lineHeight: 40, fontVariant: ['tabular-nums'] },
-  valueCompact: { minWidth: 34, fontSize: 20, lineHeight: 26 },
+  buttonCompact: {
+    width: 38,
+    height: 38,
+    borderRadius: radius.md - 1,
+    boxShadow: `inset 0px 0px 0px 1px ${colors.borderStrong}`,
+  },
+  value: {
+    minWidth: 48,
+    textAlign: 'center',
+    fontFamily: fontFamily.monoBold,
+    fontSize: 20,
+    lineHeight: 26,
+    fontVariant: ['tabular-nums'],
+  },
+  valueCompact: { minWidth: 32, fontSize: 17, lineHeight: 22 },
 }));

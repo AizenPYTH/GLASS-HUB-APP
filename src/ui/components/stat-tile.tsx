@@ -3,7 +3,8 @@ import { View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 
 import { makeStyles } from '../theme/theme';
-import { motion, radius, spacing, type ColorToken } from '../theme/tokens';
+import { radius, spacing, type ColorToken } from '../theme/tokens';
+import { motion } from '../theme/motion';
 import { Text } from './text';
 
 export type StatTileProps = {

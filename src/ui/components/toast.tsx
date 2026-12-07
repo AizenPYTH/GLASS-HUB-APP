@@ -8,12 +8,23 @@ import {
 } from 'lucide-react-native';
 import { createContext, use, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Platform, Pressable, View } from 'react-native';
-import Animated, { FadeInUp, FadeOutUp } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeOut, Keyframe, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { makeStyles, useTheme } from '../theme/theme';
-import { motion, radius, spacing, type Tone } from '../theme/tokens';
+import { radius, spacing, type Tone } from '../theme/tokens';
+import { motion } from '../theme/motion';
 import { Text } from './text';
+
+/** Atelier : le message descend du haut (−90 → 0 pt, 320 ms, courbe « posée ») et remonte en partant. */
+const toastIn = new Keyframe({
+  0: { opacity: 0, transform: [{ translateY: -90 }] },
+  100: { opacity: 1, transform: [{ translateY: 0 }], easing: motion.settle },
+}).duration(320);
+const toastOut = new Keyframe({
+  0: { opacity: 1, transform: [{ translateY: 0 }] },
+  100: { opacity: 0, transform: [{ translateY: -40 }] },
+}).duration(motion.normal);
 
 export type ToastTone = 'success' | 'error' | 'warning' | 'info';
 
@@ -88,6 +99,7 @@ function ToastHost({ toast, onDismiss }: { toast: ToastState | null; onDismiss: 
   const insets = useSafeAreaInsets();
   const theme = useTheme();
   const styles = useStyles();
+  const reduceMotion = useReducedMotion();
   if (!toast) return null;
   const style = toastStyles[toast.tone ?? 'success'];
   const tone = theme.tones[style.tone];
@@ -96,8 +108,8 @@ function ToastHost({ toast, onDismiss }: { toast: ToastState | null; onDismiss: 
     <View pointerEvents="box-none" style={[styles.host, { top: insets.top + spacing.sm }]}>
       <Animated.View
         key={toast.id}
-        entering={FadeInUp.duration(motion.normal)}
-        exiting={FadeOutUp.duration(motion.fast)}
+        entering={reduceMotion ? FadeIn.duration(motion.instant) : toastIn}
+        exiting={reduceMotion ? FadeOut.duration(motion.instant) : toastOut}
         style={[styles.toast, styles.toastRow, { borderColor: tone.border }]}>
         <Pressable
           onPress={onDismiss}

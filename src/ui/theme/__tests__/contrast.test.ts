@@ -1,4 +1,4 @@
-import { buildTones, themeColors, type ColorScheme, type ColorToken } from '../tokens';
+import { buildTones, planColors, themeColors, type ColorScheme, type ColorToken } from '../tokens';
 
 /** Couleur « #RRGGBB » ou « rgba(r, g, b, a) » → composantes 0-1 et opacité. */
 function parse(color: string): { rgb: [number, number, number]; alpha: number } {
@@ -89,6 +89,7 @@ describe.each(['light', 'dark'] as ColorScheme[])(
           'onSlateAdmin',
           'onSlateDanger',
           'onSlateWarning',
+          'onSlateChipText',
         ] as ColorToken[]) {
           expect(contrast(over(c[token], slate), bg)).toBeGreaterThanOrEqual(4.5);
         }
@@ -101,6 +102,18 @@ describe.each(['light', 'dark'] as ColorScheme[])(
       }
     });
 
+    it('puces de l’Ardoise (verre fumé) et pastille du panier', () => {
+      for (const slate of [c.slate, c.slateRaised]) {
+        const chip = over(c.onSlateChip, slate);
+        for (const token of ['onSlateChipText', 'onSlateAccent', 'onSlateAdmin'] as ColorToken[]) {
+          expect(contrast(over(c[token], slate), chip)).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+      expect(contrast(parse(c.textOnAccent).rgb, parse(c.gradientTo).rgb)).toBeGreaterThanOrEqual(
+        4.5,
+      );
+    });
+
     it('libellés de la barre d’onglets givrée', () => {
       const bar = over(c.tabBar, c.background);
       for (const token of ['textTertiary', 'accentText', 'adminText'] as ColorToken[]) {
@@ -109,3 +122,22 @@ describe.each(['light', 'dark'] as ColorScheme[])(
     });
   },
 );
+
+describe('plan du présentoir (identique en clair et en sombre)', () => {
+  const frame = parse(planColors.frame).rgb;
+  it('chiffres blancs sur les cases pleines', () => {
+    for (const fill of [planColors.ok, planColors.low, planColors.out, planColors.neutral]) {
+      expect(contrast(parse(planColors.onFill).rgb, parse(fill).rgb)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+  it('règle des colonnes, numéros de rangée et bande d’étiquette', () => {
+    for (const color of [planColors.ruler, planColors.rulerActive, planColors.rowLabel]) {
+      expect(contrast(over(color, planColors.frame), frame)).toBeGreaterThanOrEqual(4.5);
+    }
+    const band = over(planColors.rowBand, planColors.frame);
+    expect(contrast(parse(planColors.rulerActive).rgb, band)).toBeGreaterThanOrEqual(4.5);
+    expect(
+      contrast(parse(planColors.stripText).rgb, parse(planColors.strip).rgb),
+    ).toBeGreaterThanOrEqual(4.5);
+  });
+});

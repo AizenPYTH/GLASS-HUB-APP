@@ -17,7 +17,8 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { makeStyles, useTheme } from '../theme/theme';
-import { fontFamily, motion, radius, spacing } from '../theme/tokens';
+import { fontFamily, radius, spacing } from '../theme/tokens';
+import { motion } from '../theme/motion';
 import { Text } from './text';
 
 export type TextFieldProps = Omit<TextInputProps, 'style'> & {

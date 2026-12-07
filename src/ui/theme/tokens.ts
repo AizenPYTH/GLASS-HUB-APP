@@ -1,5 +1,5 @@
 /**
- * Design tokens GlassHub « Porcelain » — source unique des couleurs, espacements, rayons et
+ * Design tokens GlassHub « Atelier » (sur la base « Porcelain ») — source unique des couleurs, espacements, rayons et
  * typographies.
  *
  * Deux thèmes aux clés identiques :
@@ -59,9 +59,16 @@ const darkColors = {
   accentText: palette.electricLight,
   accentSoft: 'rgba(47, 107, 255, 0.14)',
   accentBorder: 'rgba(47, 107, 255, 0.45)',
+  /** Halo de focus des champs (5 pt à 15 %). */
+  focusHalo: 'rgba(47, 107, 255, 0.15)',
+  /** Reflet qui balaie les blocs de chargement. */
+  shimmer: 'rgba(255, 255, 255, 0.06)',
   accentSurface: '#0F1524',
   gradientFrom: '#3B74FF',
   gradientTo: '#2457E6',
+  /** Bouton à l'état « succès » (vente enregistrée). */
+  successGradientFrom: '#0E9A6C',
+  successGradientTo: '#077A55',
   adminGradientFrom: '#7B6EFF',
   adminGradientTo: '#5546E0',
   success: palette.emerald,
@@ -96,6 +103,10 @@ const darkColors = {
   slateAdminTo: '#0E0D1C',
   onSlate: '#FFFFFF',
   onSlateMuted: 'rgba(255, 255, 255, 0.76)',
+  onSlateFaint: 'rgba(255, 255, 255, 0.55)',
+  onSlateChipText: 'rgba(255, 255, 255, 0.9)',
+  onSlateDotDanger: '#FF6B7B',
+  onSlateDotWarning: '#F5A524',
   onSlateChip: 'rgba(255, 255, 255, 0.10)',
   onSlateChipBorder: 'rgba(255, 255, 255, 0.10)',
   onSlateAccent: '#9DBBFF',
@@ -120,9 +131,10 @@ export type ThemeColors = Record<ColorToken, string>;
 export const themeColors: Record<ColorScheme, ThemeColors> = {
   dark: darkColors,
   light: {
-    background: palette.porcelain,
+    // Atelier : porcelaine mate un peu plus soutenue (cartes blanches mieux détachées).
+    background: '#F3F4F7',
     surface: palette.white,
-    surfaceRaised: palette.porcelain2,
+    surfaceRaised: '#E9EBF0',
     surfacePressed: palette.porcelain3,
     border: 'rgba(14, 20, 36, 0.09)',
     borderStrong: 'rgba(14, 20, 36, 0.16)',
@@ -136,9 +148,13 @@ export const themeColors: Record<ColorScheme, ThemeColors> = {
     accentText: palette.electricDeep,
     accentSoft: 'rgba(47, 107, 255, 0.10)',
     accentBorder: 'rgba(47, 107, 255, 0.32)',
+    focusHalo: 'rgba(47, 107, 255, 0.15)',
+    shimmer: 'rgba(255, 255, 255, 0.65)',
     accentSurface: '#EEF3FF',
     gradientFrom: '#3B74FF',
     gradientTo: '#2457E6',
+    successGradientFrom: '#0E9A6C',
+    successGradientTo: '#077A55',
     adminGradientFrom: '#7B6EFF',
     adminGradientTo: '#5546E0',
     success: '#077A55',
@@ -169,6 +185,10 @@ export const themeColors: Record<ColorScheme, ThemeColors> = {
     slateAdminTo: '#0E0D1C',
     onSlate: '#FFFFFF',
     onSlateMuted: 'rgba(255, 255, 255, 0.76)',
+    onSlateFaint: 'rgba(255, 255, 255, 0.55)',
+    onSlateChipText: 'rgba(255, 255, 255, 0.9)',
+    onSlateDotDanger: '#FF6B7B',
+    onSlateDotWarning: '#F5A524',
     onSlateChip: 'rgba(255, 255, 255, 0.10)',
     onSlateChipBorder: 'rgba(255, 255, 255, 0.10)',
     onSlateAccent: '#9DBBFF',
@@ -307,6 +327,8 @@ export const spacing = {
 export const screenPadding = spacing.xl;
 
 export const radius = {
+  /** Cases du plan en vue « Tout ». */
+  cell: 4,
   sm: 8,
   md: 12,
   lg: 16,
@@ -330,11 +352,12 @@ export const tabBarMetrics = {
   contentInset: 110,
 } as const;
 
+/** Atelier : Schibsted Grotesk (texte) et JetBrains Mono (chiffres, codes). */
 export const fontFamily = {
-  regular: 'Inter_400Regular',
-  medium: 'Inter_500Medium',
-  semibold: 'Inter_600SemiBold',
-  bold: 'Inter_700Bold',
+  regular: 'SchibstedGrotesk_400Regular',
+  medium: 'SchibstedGrotesk_500Medium',
+  semibold: 'SchibstedGrotesk_600SemiBold',
+  bold: 'SchibstedGrotesk_700Bold',
   mono: 'JetBrainsMono_600SemiBold',
   monoBold: 'JetBrainsMono_700Bold',
 } as const;
@@ -398,24 +421,65 @@ export const typography = {
   /** Chiffre du hero Ardoise. */
   statHero: {
     fontFamily: fontFamily.monoBold,
-    fontSize: 40,
-    lineHeight: 44,
-    letterSpacing: -1.2,
+    fontSize: 46,
+    lineHeight: 46,
+    letterSpacing: -2.3,
     fontVariant: ['tabular-nums' as const],
   },
 } as const;
 
 export type TypographyVariant = keyof typeof typography;
 
-export const motion = {
+/**
+ * Mouvement « Atelier » (valeurs) : uniquement transform et opacity, toujours remplacé par un fondu
+ * bref ou rien quand « Réduire les animations » est activé (voir `useReducedMotion`). Les composants
+ * utilisent `motion` (theme/motion.ts), qui ajoute la courbe Reanimated `settle`.
+ */
+export const motionTokens = {
+  instant: 90,
   fast: 140,
   normal: 220,
-  slow: 320,
+  slow: 360,
   /** Décalage entre deux éléments d'une liste animée en cascade. */
   stagger: 30,
   /** Durée d'affichage d'un message de confirmation (toast). */
   toast: 3200,
+  /** Courbe « posée » : départ vif, arrivée douce (cubic-bezier). */
+  settleBezier: [0.2, 0.8, 0.2, 1] as const,
+  /** Ressort de pression des boutons. */
+  spring: { stiffness: 420, damping: 32, mass: 1 },
 } as const;
+
+/**
+ * Couleurs du plan du présentoir, comme le meuble : cadre sombre, cases pleines (chiffres blancs,
+ * contraste ≥ 4,5), bande jaune des étiquettes. Identiques en thème clair et sombre.
+ */
+export const planColors = {
+  frame: '#16181D',
+  frameBorder: '#2A2E37',
+  rowLabel: '#9AA0AB',
+  ok: '#077A55',
+  low: '#975800',
+  out: '#C42638',
+  neutral: '#2C3039',
+  emptyBorder: '#3A3F4A',
+  strip: '#F7D84A',
+  stripMuted: 'rgba(247, 216, 74, 0.35)',
+  stripText: '#3B2F00',
+  onFill: '#FFFFFF',
+  onFillSoft: 'rgba(255, 255, 255, 0.78)',
+  /** Règle des colonnes et bande de la rangée choisie. */
+  ruler: '#9AA0AB',
+  rulerActive: '#FFFFFF',
+  rowBand: 'rgba(47, 107, 255, 0.16)',
+  selectedRing: '#FFFFFF',
+} as const;
+
+export type PlanColors = typeof planColors;
+
+/** Relief des cases (StockTile, plan) : reflet haut et ombre basse internes. */
+export const cellRelief =
+  'inset 0px 1px 0px rgba(255, 255, 255, 0.22), inset 0px -2px 0px rgba(0, 0, 0, 0.18)';
 
 /** Taille minimale d'une zone tactile (recommandation Apple : 44 pt). */
 export const hitSlop = 44;

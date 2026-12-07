@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useId, useState } from 'react';
 import {
   StyleSheet,
   View,
@@ -7,12 +7,14 @@ import {
   type ViewStyle,
 } from 'react-native';
 import Animated, {
+  Easing,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
   withRepeat,
   withTiming,
 } from 'react-native-reanimated';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { makeStyles, useTheme } from '../theme/theme';
 import { radius as radii, spacing } from '../theme/tokens';
@@ -24,31 +26,62 @@ export type SkeletonProps = {
   style?: StyleProp<ViewStyle>;
 };
 
-/** Bloc de chargement à la forme du contenu attendu (pulsation lente, désactivée si « Réduire les animations »). */
+/**
+ * Bloc de chargement à la forme du contenu attendu. Atelier : un reflet le balaie de gauche à droite
+ * (1,2 s, en boucle) ; bloc fixe si « Réduire les animations » est activé.
+ */
 export function Skeleton({ width = '100%', height = 16, radius = radii.sm, style }: SkeletonProps) {
   const { colors, isDark } = useTheme();
   const reduceMotion = useReducedMotion();
-  const opacity = useSharedValue(1);
+  const gradientId = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const [blockWidth, setBlockWidth] = useState(0);
+  const progress = useSharedValue(0);
   useEffect(() => {
-    if (reduceMotion) return;
-    opacity.set(withRepeat(withTiming(0.45, { duration: 850 }), -1, true));
-  }, [opacity, reduceMotion]);
-  const animatedStyle = useAnimatedStyle(() => ({ opacity: opacity.get() }));
+    if (reduceMotion || blockWidth === 0) return;
+    progress.set(0);
+    progress.set(
+      withRepeat(withTiming(1, { duration: 1200, easing: Easing.inOut(Easing.quad) }), -1, false),
+    );
+  }, [progress, reduceMotion, blockWidth]);
+  const band = Math.max(60, blockWidth * 0.6);
+  const shimmerStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: -band + progress.get() * (blockWidth + band) }],
+  }));
   return (
-    <Animated.View
+    <View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
+      onLayout={(event) => {
+        const next = Math.round(event.nativeEvent.layout.width);
+        if (next !== blockWidth) setBlockWidth(next);
+      }}
       style={[
         {
           width,
           height,
           borderRadius: radius,
+          overflow: 'hidden',
           backgroundColor: isDark ? colors.surfacePressed : colors.surfaceRaised,
         },
-        animatedStyle,
         style,
-      ]}
-    />
+      ]}>
+      {reduceMotion || blockWidth === 0 ? null : (
+        <Animated.View
+          pointerEvents="none"
+          style={[{ position: 'absolute', top: 0, bottom: 0, left: 0, width: band }, shimmerStyle]}>
+          <Svg width="100%" height="100%" preserveAspectRatio="none">
+            <Defs>
+              <LinearGradient id={gradientId} x1="0" y1="0" x2="1" y2="0">
+                <Stop offset="0" stopColor={colors.shimmer} stopOpacity="0" />
+                <Stop offset="0.5" stopColor={colors.shimmer} stopOpacity="1" />
+                <Stop offset="1" stopColor={colors.shimmer} stopOpacity="0" />
+              </LinearGradient>
+            </Defs>
+            <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${gradientId})`} />
+          </Svg>
+        </Animated.View>
+      )}
+    </View>
   );
 }
 

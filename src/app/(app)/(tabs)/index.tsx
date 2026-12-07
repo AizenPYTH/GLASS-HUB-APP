@@ -39,6 +39,7 @@ import {
   ErrorState,
   HeroCard,
   SlateCard,
+  SlateChip,
   ListGroup,
   ListRow,
   PressableScale,
@@ -74,45 +75,18 @@ function revenueParts(cents: number): [string, string] {
 }
 
 /** Puce posée sur l'ardoise (texte blanc, liseré 10 %), pastille de couleur facultative. */
-function SlateChip({ label, dot }: { label: string; dot?: string }) {
-  return (
-    <View style={slate.chip}>
-      {dot ? <View style={[slate.dot, { backgroundColor: dot }]} /> : null}
-      <Text variant="footnote" style={slate.chipText}>
-        {label}
-      </Text>
-    </View>
-  );
-}
-
 /** Textes et puces de l'Ardoise (identiques en clair et en sombre, contraste ≥ 4,5:1). */
-const slate = StyleSheet.create({
-  caption: { color: '#9DBBFF' },
-  value: { color: '#FFFFFF' },
-  decimals: { fontSize: 24, color: 'rgba(255, 255, 255, 0.55)' },
-  muted: { color: 'rgba(255, 255, 255, 0.76)' },
-  chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 999,
-    backgroundColor: 'rgba(255, 255, 255, 0.10)',
-    boxShadow: 'inset 0px 0px 0px 1px rgba(255, 255, 255, 0.10)',
-  },
-  dot: { width: 6, height: 6, borderRadius: 3 },
-  chipText: {
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: 12,
-    lineHeight: 16,
-    color: 'rgba(255, 255, 255, 0.9)',
-  },
-});
+const useSlateStyles = makeStyles(({ colors }) => ({
+  caption: { color: colors.onSlateAccent },
+  value: { color: colors.onSlate },
+  decimals: { fontSize: 26, color: colors.onSlateFaint },
+  muted: { color: colors.onSlateMuted },
+}));
 
 export default function HomeScreen() {
   const { colors } = useTheme();
   const styles = useStyles();
+  const slate = useSlateStyles();
   const { context, shop, display, can, isPlatformStaff } = useSession();
   const canOrder = can('order.manage');
   const overview = useDisplayOverview(display?.id);
@@ -228,7 +202,13 @@ export default function HomeScreen() {
                   </Text>
                   <View style={layout.heroRow}>
                     <View style={layout.heroStat}>
-                      <Text variant="statHero" style={slate.value} testID="home-sales-today">
+                      <Text
+                        variant="statHero"
+                        style={slate.value}
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                        minimumFontScale={0.7}
+                        testID="home-sales-today">
                         {formatCount(summary.today)}
                       </Text>
                       <Text variant="footnote" style={slate.muted}>
@@ -264,10 +244,16 @@ export default function HomeScreen() {
                   <View style={layout.heroFooter}>
                     <SlateChip label={`${formatCount(overview.data.units_total)} en stock`} />
                     {overview.data.out_of_stock ? (
-                      <SlateChip label={`${overview.data.out_of_stock} vides`} dot="#FF6B7B" />
+                      <SlateChip
+                        label={`${overview.data.out_of_stock} vides`}
+                        dot={colors.onSlateDotDanger}
+                      />
                     ) : null}
                     {overview.data.low_stock ? (
-                      <SlateChip label={`${overview.data.low_stock} presque vides`} dot="#F5A524" />
+                      <SlateChip
+                        label={`${overview.data.low_stock} presque vides`}
+                        dot={colors.onSlateDotWarning}
+                      />
                     ) : null}
                   </View>
                 </SlateCard>

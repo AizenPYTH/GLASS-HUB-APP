@@ -9,6 +9,7 @@ import {
 } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 
 import { makeStyles, useTheme } from '../theme/theme';
 import { radius, spacing, type Tone } from '../theme/tokens';
@@ -126,8 +127,10 @@ export function EmptyState({
 }) {
   const { colors } = useTheme();
   const styles = useStyles();
+  const reduceMotion = useReducedMotion();
+  // Atelier : les états vides apparaissent en fondu (200 ms ; 90 ms si animations réduites).
   return (
-    <View style={styles.empty}>
+    <Animated.View style={styles.empty} entering={FadeIn.duration(reduceMotion ? 90 : 200)}>
       <View style={styles.emptyIcon}>
         <Icon size={26} color={colors.accentText} />
       </View>
@@ -140,7 +143,7 @@ export function EmptyState({
         </Text>
       ) : null}
       {action ? <View style={styles.emptyAction}>{action}</View> : null}
-    </View>
+    </Animated.View>
   );
 }
 

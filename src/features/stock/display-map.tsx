@@ -1,9 +1,11 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
+  Easing,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
+  withDelay,
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
@@ -11,15 +13,19 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { ScrollView, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
 
 import {
+  GlintPass,
   PressableScale,
   Text,
+  cellRelief,
   fontFamily,
   makeStyles,
+  motion,
   radius,
   screenPadding,
   selectionHaptic,
   spacing,
   useTheme,
+  type PlanColors,
 } from '@/ui';
 
 import type { PlanSlot, StockLine } from './api';
@@ -55,48 +61,58 @@ type DisplayMapProps = {
   zoom?: MapZoom;
   /** Pincement à deux doigts : un cran de zoom en plus ou en moins. */
   onZoomStep?: (direction: 1 | -1) => void;
+  /**
+   * Arrivée depuis la Recherche : une valeur nouvelle joue une fois l'anneau de localisation et le
+   * reflet sur la case choisie.
+   */
+  locateToken?: string | null;
 };
 
-const GAP = 3;
-/**
- * Couleurs du plan, comme le meuble : cadre sombre, cases pleines (chiffres blancs, contraste ≥ 4,5),
- * bande jaune des étiquettes. Identiques en thème clair et sombre.
- */
-const PLAN = {
-  frame: '#16181D',
-  frameBorder: '#2A2E37',
-  rowLabel: '#9AA0AB',
-  ok: '#077A55',
-  low: '#975800',
-  out: '#C42638',
-  neutral: '#2C3039',
-  emptyBorder: '#3A3F4A',
-  strip: '#F7D84A',
-  stripText: '#3B2F00',
-} as const;
-const fillFor = (status: ReturnType<typeof getStockStatus> | null) =>
+/** Écart entre les cases : 2 en vue « Tout » (tout le présentoir dans la largeur), 3 sinon. */
+const gapFor = (zoom: MapZoom) => (zoom === 'fit' ? 2 : 3);
+const fillFor = (plan: PlanColors, status: ReturnType<typeof getStockStatus> | null) =>
   status === 'ok'
-    ? PLAN.ok
+    ? plan.ok
     : status === 'low'
-      ? PLAN.low
+      ? plan.low
       : status === 'out'
-        ? PLAN.out
-        : PLAN.neutral;
+        ? plan.out
+        : plan.neutral;
+/** Vue « Tout » : cadre sans marge latérale, 6 pt de bordure intérieure. */
+const FIT_FRAME_PADDING = 6;
 const FRAME_PADDING = 8;
+const framePaddingFor = (zoom: MapZoom) => (zoom === 'fit' ? FIT_FRAME_PADDING : FRAME_PADDING);
 const ROW_LABEL = 14;
+/** Agrandissement de la case choisie en vue « Tout ». */
+const SELECTED_SCALE = 1.55;
+/** Plafond de Dynamic Type sur les cases, la règle et les numéros de rangée. */
+const CELL_FONT_SCALE = 1.2;
 
-/** Taille des cases selon le zoom ; en « fit », tout le présentoir tient dans la largeur. */
-function tileSize(zoom: MapZoom, windowWidth: number, columns: number) {
+/**
+ * Taille des cases selon le zoom. En « Tout », tout le présentoir tient dans la largeur de l'écran :
+ * largeur = floor((écran − 2·6 − 14 − 16·2) / 17), soit 18 pt sur iPhone SE et 19 sur iPhone 15 Pro.
+ */
+export function tileSize(zoom: MapZoom, windowWidth: number, columns: number) {
   if (zoom === 'large') return { width: 80, height: 118 };
   if (zoom === 'medium') return { width: 48, height: 60 };
   const available =
-    Math.min(windowWidth, 700) -
-    screenPadding * 2 -
-    FRAME_PADDING * 2 -
-    ROW_LABEL -
-    GAP * (columns - 1);
+    Math.min(windowWidth, 700) - FIT_FRAME_PADDING * 2 - ROW_LABEL - gapFor(zoom) * (columns - 1);
   const width = Math.max(14, Math.floor(available / columns));
-  return { width, height: Math.round(width * 1.35) };
+  return { width, height: Math.round((width * 25) / 18) };
+}
+
+/**
+ * Impulsions simultanées (ventes, temps réel) : 3 au plus, au-delà la quantité change sans animation
+ * (la valeur écrite reste toujours juste).
+ */
+const pulseBudget = { active: 0 };
+function takePulse(duration: number) {
+  if (pulseBudget.active >= 3) return false;
+  pulseBudget.active += 1;
+  setTimeout(() => {
+    pulseBudget.active = Math.max(0, pulseBudget.active - 1);
+  }, duration);
+  return true;
 }
 
 /**
@@ -117,8 +133,11 @@ function PhysicalMap({
   onSelect,
   zoom = 'fit',
   onZoomStep,
+  locateToken,
 }: DisplayMapProps & { rows: PhysicalCell[][] }) {
   const styles = useStyles();
+  const gap = gapFor(zoom);
+  const framePadding = framePaddingFor(zoom);
   const { width: windowWidth } = useWindowDimensions();
   const scrollRef = useRef<ScrollViewInstance>(null);
   const bySlot = new Map(slots.map((slot) => [slot.slot_number, slot]));
@@ -126,9 +145,11 @@ function PhysicalMap({
   const columns = rows[0]?.length ?? 17;
   const size = tileSize(zoom, windowWidth, columns);
 
-  // Colonne de la case choisie : la vue zoomée se centre dessus (jamais besoin de la chercher).
+  // Colonne et rangée de la case choisie : la vue zoomée se centre dessus, la règle et la bande de
+  // rangée la repèrent (jamais besoin de la chercher).
   let selectedColumn = -1;
-  rows.forEach((cells) =>
+  let selectedRow = -1;
+  rows.forEach((cells, rowIndex) =>
     cells.forEach((cell, index) => {
       const key =
         cell.kind === 'slot'
@@ -136,7 +157,10 @@ function PhysicalMap({
           : cell.kind === 'empty'
             ? null
             : `${cell.kind}-${cell.label}`;
-      if (key && key === selectedKey) selectedColumn = index;
+      if (key && key === selectedKey) {
+        selectedColumn = index;
+        selectedRow = rowIndex;
+      }
     }),
   );
   useEffect(() => {
@@ -144,22 +168,65 @@ function PhysicalMap({
     const x =
       FRAME_PADDING +
       ROW_LABEL +
-      selectedColumn * (size.width + GAP) -
+      selectedColumn * (size.width + gapFor(zoom)) -
       (windowWidth - size.width) / 2 +
       screenPadding;
     scrollRef.current?.scrollTo({ x: Math.max(0, x), animated: true });
   }, [zoom, selectedColumn, size.width, windowWidth]);
 
   const frame = (
-    <View style={styles.frame} accessibilityLabel="Plan du présentoir">
+    <View
+      style={[styles.frame, zoom === 'fit' ? styles.frameFit : null, { padding: framePadding }]}
+      accessibilityLabel="Plan du présentoir">
+      {/* Règle des colonnes 1–17 : la colonne de la case choisie est mise en évidence. */}
+      <View
+        style={[styles.row, { gap }]}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants">
+        <View style={{ width: ROW_LABEL - gap }} />
+        {(rows[0] ?? []).map((_, columnIndex) => (
+          <Text
+            key={columnIndex}
+            maxFontSizeMultiplier={CELL_FONT_SCALE}
+            style={[
+              styles.ruler,
+              { width: size.width },
+              columnIndex === selectedColumn ? styles.rulerActive : null,
+            ]}>
+            {columnIndex + 1}
+          </Text>
+        ))}
+      </View>
       {rows.map((cells, rowIndex) => (
         <View key={rowIndex} style={styles.rowBlock}>
+          {rowIndex === selectedRow ? (
+            <View
+              pointerEvents="none"
+              style={[
+                styles.rowBand,
+                {
+                  top: -2,
+                  height: size.height + 4,
+                  left: -framePadding + 2,
+                  right: -framePadding + 2,
+                },
+              ]}
+            />
+          ) : null}
           <View
-            style={styles.row}
+            style={[styles.row, { gap }]}
             accessibilityLabel={
               rowIndex === 0 ? 'Rangée du haut, iPhone' : `Rangée ${rowIndex + 1}`
             }>
-            <Text style={[styles.rowLabel, { lineHeight: size.height }]}>{rowIndex + 1}</Text>
+            <Text
+              maxFontSizeMultiplier={CELL_FONT_SCALE}
+              style={[
+                styles.rowLabel,
+                { width: ROW_LABEL - gap, lineHeight: size.height },
+                rowIndex === selectedRow ? styles.rulerActive : null,
+              ]}>
+              {rowIndex + 1}
+            </Text>
             {cells.map((cell, columnIndex) => (
               <Tile
                 key={`${rowIndex}-${columnIndex}`}
@@ -171,6 +238,7 @@ function PhysicalMap({
                 onSelect={onSelect}
                 zoom={zoom}
                 size={size}
+                locateToken={locateToken ?? null}
               />
             ))}
           </View>
@@ -214,6 +282,7 @@ function Tile({
   onSelect,
   zoom,
   size,
+  locateToken,
 }: {
   cell: PhysicalCell;
   slot: PlanSlot | undefined;
@@ -223,13 +292,20 @@ function Tile({
   onSelect: (selection: MapSelection) => void;
   zoom: MapZoom;
   size: { width: number; height: number };
+  locateToken: string | null;
 }) {
   const styles = useStyles();
+  const { plan } = useTheme();
   const dims = { width: size.width, height: size.height };
   const compact = zoom !== 'large';
+  const tileShape = zoom === 'fit' ? styles.tileFit : null;
+  // Quantité mono 10 pt minimum ; 9 pt seulement si la case fait moins de 17 pt (petit écran).
   const qtyFont =
     zoom === 'fit'
-      ? { fontSize: Math.min(11, Math.round(size.width * 0.6)), lineHeight: size.height }
+      ? {
+          fontSize: size.width < 17 ? 9 : Math.max(10, Math.min(12, Math.round(size.width * 0.6))),
+          lineHeight: size.height,
+        }
       : null;
 
   if (cell.kind === 'empty') {
@@ -260,41 +336,47 @@ function Tile({
     const selection: MapSelection = { kind: cell.kind, label: cell.label };
     const selected = selectedKey === selectionKey(selection);
     return (
-      <PressableScale
-        onPress={() => {
-          selectionHaptic();
-          onSelect(selection);
-        }}
-        pressedScale={0.94}
-        accessibilityLabel={`${cell.label}, Apple, stock non suivi`}
-        aria-selected={selected}
-        testID={`cell-${cell.label}`}
-        style={[styles.tile, dims, styles.neutral, selected ? styles.selected : null]}>
-        {zoom === 'fit' ? (
-          <Text style={[styles.fitQty, styles.onFillSoft, qtyFont]}>–</Text>
-        ) : zoom === 'medium' ? (
-          <MediumContent quantity="–" label={cell.label} />
-        ) : (
-          <>
-            <View style={styles.body}>
-              <Text style={styles.brand} numberOfLines={1}>
-                Apple
-              </Text>
-              <Text variant="code" color="textTertiary" style={styles.quantity}>
-                —
-              </Text>
-              <Text style={styles.name} numberOfLines={1}>
-                {cell.kind === 'unnumbered' ? 'Sans n°' : 'Hors cat.'}
-              </Text>
-            </View>
-            <View style={styles.strip}>
-              <Text style={styles.stripText} numberOfLines={3}>
-                {cell.label}
-              </Text>
-            </View>
-          </>
-        )}
-      </PressableScale>
+      <CellMotion selected={selected} grow={zoom === 'fit'} locateToken={locateToken} size={size}>
+        <PressableScale
+          onPress={() => {
+            selectionHaptic();
+            onSelect(selection);
+          }}
+          pressedScale={0.94}
+          accessibilityLabel={`${cell.label}, Apple, stock non suivi`}
+          aria-selected={selected}
+          testID={`cell-${cell.label}`}
+          style={[styles.tile, tileShape, dims, styles.neutral, selected ? styles.selected : null]}>
+          {zoom === 'fit' ? (
+            <Text
+              maxFontSizeMultiplier={CELL_FONT_SCALE}
+              style={[styles.fitQty, styles.onFillSoft, qtyFont]}>
+              –
+            </Text>
+          ) : zoom === 'medium' ? (
+            <MediumContent quantity="–" label={cell.label} />
+          ) : (
+            <>
+              <View style={styles.body}>
+                <Text style={styles.brand} numberOfLines={1}>
+                  Apple
+                </Text>
+                <Text variant="code" color="textTertiary" style={styles.quantity}>
+                  —
+                </Text>
+                <Text style={styles.name} numberOfLines={1}>
+                  {cell.kind === 'unnumbered' ? 'Sans n°' : 'Hors cat.'}
+                </Text>
+              </View>
+              <View style={styles.strip}>
+                <Text style={styles.stripText} numberOfLines={3}>
+                  {cell.label}
+                </Text>
+              </View>
+            </>
+          )}
+        </PressableScale>
+      </CellMotion>
     );
   }
 
@@ -310,10 +392,15 @@ function Tile({
   ]
     .filter(Boolean)
     .join(', ');
-  const fill = fillFor(status);
+  const fill = fillFor(plan, status);
 
   return (
-    <PulseWrap quantity={line?.quantity}>
+    <CellMotion
+      quantity={line?.quantity}
+      selected={selected}
+      grow={zoom === 'fit'}
+      locateToken={locateToken}
+      size={size}>
       <PressableScale
         onPress={() => {
           if (!slot) return;
@@ -326,12 +413,16 @@ function Tile({
         testID={`slot-${cell.slotNumber}`}
         style={[
           styles.tile,
+          tileShape,
           dims,
           { backgroundColor: fill, borderColor: fill },
           selected ? styles.selected : null,
         ]}>
         {zoom === 'fit' ? (
-          <Text style={[styles.fitQty, styles.onFill, qtyFont]} testID={`qty-${cell.slotNumber}`}>
+          <Text
+            maxFontSizeMultiplier={CELL_FONT_SCALE}
+            style={[styles.fitQty, styles.onFill, qtyFont]}
+            testID={`qty-${cell.slotNumber}`}>
             {line ? line.quantity : '?'}
           </Text>
         ) : zoom === 'medium' ? (
@@ -364,27 +455,130 @@ function Tile({
           </>
         )}
       </PressableScale>
-    </PulseWrap>
+    </CellMotion>
   );
 }
 
 /**
- * Cristal : quand la quantité d'une case change (vente ici ou sur un autre téléphone), la case
- * pulse 220 ms ; rien si les animations sont réduites.
+ * Mouvement d'une case (Atelier), uniquement transform et opacity :
+ *   - case choisie en vue « Tout » : ×1,55 en 220 ms (retour 140 ms) ;
+ *   - quantité modifiée (vente ici ou sur un autre téléphone) : impulsion ×1,22 en 300 ms et delta
+ *     flottant (« −1 ») pendant 1 s, 3 cases au plus en même temps ;
+ *   - arrivée depuis la Recherche : anneau de localisation ×2 (950 ms) et reflet unique.
+ * Animations réduites : aucune échelle ni anneau ; le delta apparaît en fondu bref et la quantité,
+ * le liseré et la règle restent écrits.
  */
-function PulseWrap({ quantity, children }: { quantity: number | undefined; children: ReactNode }) {
+function CellMotion({
+  quantity,
+  selected,
+  grow,
+  locateToken,
+  size,
+  children,
+}: {
+  quantity?: number;
+  selected: boolean;
+  grow: boolean;
+  locateToken: string | null;
+  size: { width: number; height: number };
+  children: ReactNode;
+}) {
+  const styles = useStyles();
   const reduceMotion = useReducedMotion();
+  const target = selected && grow && !reduceMotion ? SELECTED_SCALE : 1;
+  const lift = useSharedValue(target);
   const pulse = useSharedValue(1);
-  const pulseStyle = useAnimatedStyle(() => ({ transform: [{ scale: pulse.get() }] }));
-  const previous = useRef(quantity);
+  const ring = useSharedValue(0);
+  const deltaProgress = useSharedValue(0);
+  const [glint, setGlint] = useState(0);
+
+  // Quantité précédente et delta affiché (mis à jour pendant le rendu, sans effet).
+  const [seen, setSeen] = useState(quantity);
+  const [delta, setDelta] = useState<{ value: number; id: number } | null>(null);
+  if (quantity !== seen) {
+    setSeen(quantity);
+    if (seen !== undefined && quantity !== undefined && quantity !== seen) {
+      setDelta({ value: quantity - seen, id: (delta?.id ?? 0) + 1 });
+    }
+  }
+
   useEffect(() => {
-    if (previous.current === quantity) return;
-    const changed = previous.current !== undefined;
-    previous.current = quantity;
-    if (!changed || reduceMotion) return;
-    pulse.set(withSequence(withTiming(1.14, { duration: 110 }), withTiming(1, { duration: 110 })));
-  }, [quantity, reduceMotion, pulse]);
-  return <Animated.View style={pulseStyle}>{children}</Animated.View>;
+    lift.set(
+      withTiming(target, {
+        duration: target > 1 ? motion.normal : motion.fast,
+        easing: motion.settle,
+      }),
+    );
+  }, [target, lift]);
+
+  useEffect(() => {
+    if (!delta || !takePulse(300)) return;
+    if (reduceMotion) {
+      deltaProgress.set(
+        withSequence(
+          withTiming(0.5, { duration: motion.instant }),
+          withDelay(800, withTiming(1, { duration: motion.instant })),
+        ),
+      );
+      return;
+    }
+    pulse.set(
+      withSequence(
+        withTiming(1.22, { duration: 120, easing: motion.settle }),
+        withTiming(1, { duration: 180, easing: motion.settle }),
+      ),
+    );
+    deltaProgress.set(0);
+    deltaProgress.set(withTiming(1, { duration: 1000, easing: Easing.out(Easing.quad) }));
+  }, [delta, reduceMotion, pulse, deltaProgress]);
+
+  const played = useRef<string | null>(null);
+  useEffect(() => {
+    if (!locateToken || !selected || played.current === locateToken) return;
+    played.current = locateToken;
+    if (reduceMotion) return;
+    ring.set(0);
+    ring.set(withTiming(1, { duration: 950, easing: motion.settle }));
+    const timer = setTimeout(() => setGlint((value) => value + 1), motion.normal);
+    return () => clearTimeout(timer);
+  }, [locateToken, selected, reduceMotion, ring]);
+
+  const cellStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: pulse.get() * lift.get() }],
+  }));
+  const ringStyle = useAnimatedStyle(() => ({
+    opacity: ring.get() > 0 && ring.get() < 1 ? 1 - ring.get() : 0,
+    transform: [{ scale: 1 + ring.get() }],
+  }));
+  const deltaStyle = useAnimatedStyle(() => {
+    const t = deltaProgress.get();
+    return {
+      opacity: t <= 0 || t >= 1 ? 0 : t < 0.15 ? t / 0.15 : t > 0.7 ? (1 - t) / 0.3 : 1,
+      transform: [{ translateY: reduceMotion ? 0 : -6 - t * 16 }],
+    };
+  });
+
+  return (
+    <Animated.View style={[cellStyle, selected ? styles.cellOnTop : null]}>
+      {children}
+      {locateToken && selected ? (
+        <>
+          <Animated.View
+            pointerEvents="none"
+            style={[styles.locateRing, { width: size.width, height: size.height }, ringStyle]}
+          />
+          {glint > 0 ? <GlintPass key={glint} radius={radius.cell} /> : null}
+        </>
+      ) : null}
+      {delta ? (
+        <Animated.View pointerEvents="none" style={[styles.deltaWrap, deltaStyle]}>
+          <Text maxFontSizeMultiplier={CELL_FONT_SCALE} style={styles.delta}>
+            {delta.value > 0 ? `+${delta.value}` : `−${Math.abs(delta.value)}`}
+          </Text>
+        </Animated.View>
+      ) : null}
+    </Animated.View>
+  );
 }
 
 /** Contenu d'une case au zoom moyen : quantité et étiquette abrégée. */
@@ -467,31 +661,74 @@ function SimpleGrid({ slots, lines, columns, selectedKey, onSelect }: DisplayMap
   );
 }
 
-const useStyles = makeStyles(({ colors, isDark }) => ({
+const useStyles = makeStyles(({ colors, plan }) => ({
   wrap: { marginHorizontal: -screenPadding },
-  fitContainer: { paddingHorizontal: screenPadding },
+  // Vue « Tout » : le cadre occupe toute la largeur (pas de marge latérale).
+  fitContainer: { paddingHorizontal: 0 },
   scroll: { paddingHorizontal: screenPadding, paddingBottom: spacing.sm },
   frame: {
-    gap: GAP + 3,
-    padding: FRAME_PADDING,
+    gap: 5,
     borderRadius: radius.lg,
-    backgroundColor: PLAN.frame,
+    backgroundColor: plan.frame,
     borderWidth: 1,
-    borderColor: PLAN.frameBorder,
+    borderColor: plan.frameBorder,
   },
+  frameFit: { borderRadius: 0, borderLeftWidth: 0, borderRightWidth: 0 },
   rowBlock: { gap: 2 },
-  row: { flexDirection: 'row', gap: GAP },
-  rowStrip: { height: 3, marginLeft: ROW_LABEL, borderRadius: 2, backgroundColor: PLAN.strip },
-  onFill: { color: '#FFFFFF' },
-  onFillSoft: { color: 'rgba(255, 255, 255, 0.78)' },
+  row: { flexDirection: 'row' },
+  rowStrip: { height: 3, marginLeft: ROW_LABEL, borderRadius: 2, backgroundColor: plan.strip },
+  rowBand: {
+    position: 'absolute',
+    borderRadius: radius.sm,
+    backgroundColor: plan.rowBand,
+  },
+  onFill: { color: plan.onFill },
+  onFillSoft: { color: plan.onFillSoft },
   rowLabel: {
-    width: ROW_LABEL - GAP,
     fontFamily: fontFamily.mono,
     fontSize: 9,
     textAlign: 'center',
-    color: PLAN.rowLabel,
+    color: plan.rowLabel,
   },
-  fitQty: { fontFamily: fontFamily.monoBold, textAlign: 'center', alignSelf: 'stretch' },
+  ruler: {
+    fontFamily: fontFamily.mono,
+    fontSize: 8,
+    lineHeight: 11,
+    textAlign: 'center',
+    color: plan.ruler,
+    fontVariant: ['tabular-nums'],
+  },
+  rulerActive: { color: plan.rulerActive, fontFamily: fontFamily.monoBold },
+  cellOnTop: { zIndex: 3 },
+  locateRing: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    borderRadius: radius.sm,
+    borderWidth: 2,
+    borderColor: colors.accent,
+  },
+  deltaWrap: {
+    position: 'absolute',
+    top: 0,
+    left: -8,
+    right: -8,
+    alignItems: 'center',
+  },
+  delta: {
+    fontFamily: fontFamily.monoBold,
+    fontSize: 11,
+    lineHeight: 13,
+    color: plan.rulerActive,
+    textShadowColor: 'rgba(0, 0, 0, 0.6)',
+    textShadowRadius: 3,
+  },
+  fitQty: {
+    fontFamily: fontFamily.monoBold,
+    textAlign: 'center',
+    alignSelf: 'stretch',
+    fontVariant: ['tabular-nums'],
+  },
   mediumBody: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   mediumQty: { fontSize: 16, lineHeight: 20 },
   mediumLabel: {
@@ -499,7 +736,7 @@ const useStyles = makeStyles(({ colors, isDark }) => ({
     fontSize: 7,
     lineHeight: 8.5,
     textAlign: 'center',
-    color: PLAN.stripText,
+    color: plan.stripText,
   },
   tile: {
     borderRadius: 6,
@@ -507,7 +744,9 @@ const useStyles = makeStyles(({ colors, isDark }) => ({
     alignItems: 'center',
     justifyContent: 'space-between',
     overflow: 'hidden',
+    boxShadow: cellRelief,
   },
+  tileFit: { borderRadius: radius.cell },
   body: {
     flex: 1,
     alignSelf: 'stretch',
@@ -537,17 +776,18 @@ const useStyles = makeStyles(({ colors, isDark }) => ({
     justifyContent: 'center',
     gap: 2,
   },
-  neutral: { borderColor: PLAN.neutral, backgroundColor: PLAN.neutral },
+  neutral: { borderColor: plan.neutral, backgroundColor: plan.neutral },
   empty: {
-    borderColor: PLAN.emptyBorder,
+    borderColor: plan.emptyBorder,
+    boxShadow: 'none',
     borderStyle: 'dashed',
     backgroundColor: 'transparent',
   },
   // Case choisie : contour épais et halo bleu, visibles même en vue d'ensemble.
   selected: {
-    borderColor: '#FFFFFF',
+    borderColor: plan.selectedRing,
     borderWidth: 2,
-    boxShadow: `0px 0px 0px 3px ${colors.accent}`,
+    boxShadow: `${cellRelief}, 0px 0px 0px 3px ${colors.accent}`,
     zIndex: 2,
   },
   code: {
@@ -565,15 +805,15 @@ const useStyles = makeStyles(({ colors, isDark }) => ({
     paddingHorizontal: 2,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: PLAN.strip,
+    backgroundColor: plan.strip,
   },
-  stripMuted: { backgroundColor: 'rgba(247, 216, 74, 0.35)' },
+  stripMuted: { backgroundColor: plan.stripMuted },
   stripText: {
     fontFamily: fontFamily.mono,
     fontSize: 8.5,
     lineHeight: 10,
     textAlign: 'center',
-    color: PLAN.stripText,
+    color: plan.stripText,
   },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
 }));

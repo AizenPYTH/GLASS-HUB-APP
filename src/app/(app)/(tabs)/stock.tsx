@@ -1,7 +1,14 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { Boxes, FileText, MapPin, PackageCheck, Plus, ShoppingCart, X } from 'lucide-react-native';
-import { useState } from 'react';
-import { RefreshControl, ScrollView, View, useWindowDimensions } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import {
+  RefreshControl,
+  ScrollView,
+  View,
+  useWindowDimensions,
+  type ViewInstance,
+} from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 
 import { useSession } from '@/features/auth/session-provider';
 import { DisplaySwitcher } from '@/features/displays/display-switcher';
@@ -36,7 +43,9 @@ import {
   Skeleton,
   Text,
   Enter,
+  flyToTab,
   makeStyles,
+  motion,
   radius,
   screenPadding,
   spacing,
@@ -255,6 +264,7 @@ export default function DisplayScreen() {
             lines={levels.data}
             columns={plan.data.columns}
             selectedKey={selectionKey(selected)}
+            locateToken={appliedFocus}
             zoom={zoom}
             onZoomStep={(direction) => {
               const levels: MapZoom[] = ['fit', 'medium', 'large'];
@@ -322,7 +332,11 @@ function SlotPanel({
 }) {
   const { colors } = useTheme();
   const styles = useStyles();
-  const compact = useWindowDimensions().width < 400;
+  const window = useWindowDimensions();
+  const compact = window.width < 400;
+  // Petit écran (iPhone SE) : marges de 10 pt et titre 22 pt, la localisation reste affichée.
+  const short = window.height < 700;
+  const reduceMotion = useReducedMotion();
   const status = getStockStatus(line?.quantity, line?.alertThreshold);
   const slotNumber = selection.kind === 'slot' ? selection.slot.slot_number : null;
   const position = slotPosition(slotNumber);
@@ -335,19 +349,53 @@ function SlotPanel({
   const subtitle = forModel
     ? `Pour ${forModel}`
     : [identity.brand, identity.name].filter(Boolean).join(' · ');
+  // Ajout au panier : la mini-case part vers l'onglet Commandes (pas si animations réduites).
+  const tileRef = useRef<ViewInstance>(null);
+  const lastCart = useRef<{ productId: string | null; inCart: number }>({
+    productId: line?.productId ?? null,
+    inCart,
+  });
+  useEffect(() => {
+    const productId = line?.productId ?? null;
+    const previous = lastCart.current;
+    lastCart.current = { productId, inCart };
+    if (reduceMotion || !productId || previous.productId !== productId) return;
+    if (inCart <= previous.inCart) return;
+    tileRef.current?.measureInWindow((x, y, width, height) =>
+      flyToTab(
+        'orders',
+        { x, y, width, height },
+        {
+          code: label,
+          quantity: line ? line.quantity : '–',
+          status: line ? status : 'unknown',
+        },
+      ),
+    );
+  }, [inCart, line, label, status, reduceMotion]);
   return (
     <Enter
-      style={[styles.panel, { bottom: Math.max(spacing.md, bottomOffset - spacing.sm) }]}
+      duration={motion.slow - 40}
+      style={[
+        styles.panel,
+        short ? styles.panelShort : null,
+        { bottom: Math.max(spacing.md, bottomOffset - spacing.sm) },
+      ]}
       testID="slot-panel">
       <View style={styles.panelTop}>
-        <StockTile
-          size="mini"
-          code={label}
-          quantity={line ? line.quantity : '–'}
-          status={line ? status : 'unknown'}
-        />
+        <View ref={tileRef} collapsable={false}>
+          <StockTile
+            size="mini"
+            code={label}
+            quantity={line ? line.quantity : '–'}
+            status={line ? status : 'unknown'}
+          />
+        </View>
         <View style={styles.panelInfo}>
-          <Text variant="code" style={styles.panelCodeText} testID="slot-panel-label">
+          <Text
+            variant="code"
+            style={[styles.panelCodeText, short ? styles.panelCodeShort : null]}
+            testID="slot-panel-label">
             {label}
           </Text>
           {subtitle ? (
@@ -448,6 +496,7 @@ const useStyles = makeStyles(({ colors, shadows, isDark }) => ({
     backgroundColor: isDark ? colors.surfaceRaised : colors.surface,
     ...shadows.floating,
   },
+  panelShort: { gap: 10, paddingTop: 10, paddingBottom: 10 },
   panelTop: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   panelInfo: { flex: 1, minWidth: 0, gap: 2 },
   panelSide: { alignItems: 'flex-end', gap: spacing.xs },
@@ -475,4 +524,5 @@ const useStyles = makeStyles(({ colors, shadows, isDark }) => ({
   },
   flex: { flex: 1 },
   panelCodeText: { fontSize: 24, lineHeight: 30, color: colors.text },
+  panelCodeShort: { fontSize: 22, lineHeight: 28 },
 }));

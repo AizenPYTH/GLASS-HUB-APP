@@ -12,6 +12,7 @@ import {
   type ModelLookupTicket,
 } from '@/features/model-finder/api';
 import { displayName } from '@/features/model-finder/detect';
+import { QrHalo, ResultPop, WaitingDot } from '@/features/model-finder/qr-motion';
 import { toUserMessage } from '@/lib/errors';
 import {
   Button,
@@ -77,8 +78,7 @@ export default function CustomerModelScreen() {
   if (!shop) return <Redirect href="/" />;
 
   const data = lookup.data;
-  const expired =
-    !!ticket && !data?.confirmedAt && new Date(ticket.expiresAt).getTime() <= now;
+  const expired = !!ticket && !data?.confirmedAt && new Date(ticket.expiresAt).getTime() <= now;
   const confirmed = !!data?.confirmedAt && !!data.modelName;
   const finished = isLookupFinished(data, now);
 
@@ -104,15 +104,11 @@ export default function CustomerModelScreen() {
       </Enter>
 
       {createError ? (
-        <ErrorState
-          message={createError}
-          onRetry={newCode}
-          retrying={create.isPending}
-        />
+        <ErrorState message={createError} onRetry={newCode} retrying={create.isPending} />
       ) : !ticket ? (
         <LoadingState label="Préparation du QR code…" />
       ) : confirmed && data ? (
-        <Enter index={1}>
+        <ResultPop>
           <Card testID="model-result">
             <View style={styles.result}>
               <Text variant="caption" color="accentText">
@@ -142,19 +138,24 @@ export default function CustomerModelScreen() {
               />
             </View>
           </Card>
-        </Enter>
+        </ResultPop>
       ) : (
         <>
           <Enter index={1}>
             <Card>
               <View style={styles.qrBlock}>
-                <View style={expired ? styles.qrExpired : undefined}>
-                  <QrCode
-                    value={modelPageLink(ticket.token)}
-                    size={240}
-                    accessibilityLabel="QR code à scanner par le client pour trouver son modèle"
-                  />
-                </View>
+                <QrHalo
+                  waiting={!expired && !data?.detectedAt}
+                  detectedKey={data?.detectedAt ?? null}
+                  size={240}>
+                  <View style={expired ? styles.qrExpired : undefined}>
+                    <QrCode
+                      value={modelPageLink(ticket.token)}
+                      size={240}
+                      accessibilityLabel="QR code à scanner par le client pour trouver son modèle"
+                    />
+                  </View>
+                </QrHalo>
                 {expired ? (
                   <Notice tone="warning" message="Ce QR code a expiré." />
                 ) : data?.detectedAt ? (
@@ -166,6 +167,7 @@ export default function CustomerModelScreen() {
                   />
                 ) : (
                   <View style={styles.waiting} testID="model-waiting">
+                    <WaitingDot />
                     <Clock3 size={16} color={colors.textSecondary} />
                     <Text variant="footnote" color="textSecondary">
                       En attente du scan · valable jusqu’à {timeOf(ticket.expiresAt)}
@@ -226,8 +228,8 @@ function DetectedState({
       <View style={styles.detected} testID="model-detected">
         <Text variant="bodyStrong">iPhone scanné</Text>
         <Text variant="footnote" color="textSecondary">
-          Le client choisit son modèle parmi ceux de même taille d’écran. Vous pouvez aussi
-          chercher directement :
+          Le client choisit son modèle parmi ceux de même taille d’écran. Vous pouvez aussi chercher
+          directement :
         </Text>
         <View style={styles.candidates}>
           {candidates.map((name) => (

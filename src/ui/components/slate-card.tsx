@@ -1,14 +1,18 @@
+import { useIsFocused } from 'expo-router';
 import { useId, type ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
 
-import { makeStyles } from '../theme/theme';
+import { makeStyles, useTheme } from '../theme/theme';
 import { radius, spacing } from '../theme/tokens';
+import { GlintLoop } from './glint';
 
 /**
  * « Ardoise » (Cristal) : hero sombre identique en clair et en sombre — dégradé ardoise, halo en
  * haut à droite et reflet diagonal repris du logo. Un seul par écran (Accueil ; Admin en violet).
  * Les textes posés dessus utilisent les tokens `onSlate*` (contraste ≥ 4,5:1).
+ * Atelier : le reflet passe lentement (cycle de 5 s), en pause quand l'écran n'est pas affiché et
+ * absent si les animations sont réduites.
  */
 export function SlateCard({
   children,
@@ -22,9 +26,13 @@ export function SlateCard({
   testID?: string;
 }) {
   const styles = useStyles();
+  const { colors } = useTheme();
+  const focused = useIsFocused();
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const admin = tone === 'admin';
-  const [from, to] = admin ? ['#211C4A', '#0E0D1C'] : ['#1A2033', '#0C0E13'];
+  const [from, to] = admin
+    ? [colors.slateAdminFrom, colors.slateAdminTo]
+    : [colors.slateRaised, colors.slate];
   const halo = admin ? 'rgba(123, 110, 255, 0.55)' : 'rgba(47, 107, 255, 0.5)';
   return (
     <View style={[styles.card, admin ? styles.adminShadow : styles.shadow, style]} testID={testID}>
@@ -51,18 +59,19 @@ export function SlateCard({
           <Rect x="0" y="0" width="100%" height="100%" fill={`url(#glint-${uid})`} />
         </Svg>
       </View>
+      <GlintLoop paused={!focused} radius={radius.xxl} />
       {children}
     </View>
   );
 }
 
-const useStyles = makeStyles(() => ({
+const useStyles = makeStyles(({ colors }) => ({
   card: {
     borderRadius: radius.xxl,
     overflow: 'hidden',
     padding: spacing.xl,
     gap: 14,
-    backgroundColor: '#0C0E13',
+    backgroundColor: colors.slate,
   },
   shadow: {
     boxShadow: '0px 18px 36px rgba(14, 20, 36, 0.22), inset 0px 1px 0px rgba(255, 255, 255, 0.12)',

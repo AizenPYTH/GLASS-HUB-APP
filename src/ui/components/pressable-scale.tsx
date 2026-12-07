@@ -10,10 +10,11 @@ import Animated, {
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
+  withSpring,
   withTiming,
 } from 'react-native-reanimated';
 
-import { motion } from '../theme/tokens';
+import { motion } from '../theme/motion';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -35,16 +36,23 @@ export function lightHaptic() {
 /** Retour haptique de sélection (onglet, case du présentoir). */
 /** Vibration de réussite (vente enregistrée…). */
 export function successHaptic() {
-  if (Platform.OS !== 'web') void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+  if (Platform.OS !== 'web')
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
 }
 
 export function selectionHaptic() {
   if (Platform.OS !== 'web') void Haptics.selectionAsync();
 }
 
+/** Vibration d'échec (vente refusée…). */
+export function errorHaptic() {
+  if (Platform.OS !== 'web') void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+}
+
 /**
- * Zone pressable avec une légère réduction d'échelle animée (0,97 en 140 ms) — animation discrète
- * et cohérente dans toute l'application, supprimée si « Réduire les animations » est activé.
+ * Zone pressable avec une légère réduction d'échelle (0,97 ; 0,94 pour les petites cibles) :
+ * appui en 90 ms, relâchement sur ressort « Atelier » (raideur 420, amortissement 32) — animation
+ * discrète et cohérente dans toute l'application, supprimée si « Réduire les animations » est activé.
  */
 export function PressableScale({
   style,
@@ -67,11 +75,11 @@ export function PressableScale({
       disabled={disabled}
       {...rest}
       onPressIn={(event) => {
-        if (!reduceMotion) scale.set(withTiming(pressedScale, { duration: motion.fast }));
+        if (!reduceMotion) scale.set(withTiming(pressedScale, { duration: motion.instant }));
         onPressIn?.(event);
       }}
       onPressOut={(event) => {
-        scale.set(withTiming(1, { duration: motion.fast }));
+        scale.set(reduceMotion ? 1 : withSpring(1, motion.spring));
         onPressOut?.(event);
       }}
       onPress={(event) => {

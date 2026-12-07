@@ -157,7 +157,7 @@ export default function SearchScreen() {
         windowSize={7}
         ItemSeparatorComponent={() => <View style={styles.separator} />}
         renderItem={({ item, index }) => (
-          <Enter index={index}>
+          <Enter index={index} duration={280} maxStagger={8}>
             <CatalogHitCard
               hit={item}
               alsoFor={(codesByModel.get(item.deviceModelId) ?? []).filter(

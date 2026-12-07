@@ -10,6 +10,7 @@ import {
   PriceText,
   StockTile,
   Text,
+  fontFamily,
   makeStyles,
   radius,
   spacing,
@@ -143,7 +144,7 @@ export function CatalogHitCard({
           <Text variant="caption" color="textTertiary">
             Prix
           </Text>
-          <PriceText cents={priceCents} testID={`price-value-${caseLabel}`} />
+          <PriceText cents={priceCents} style={styles.price} testID={`price-value-${caseLabel}`} />
         </View>
         {onEditPrice ? (
           <PressableScale
@@ -191,7 +192,7 @@ const useStyles = makeStyles(({ colors, shadows }) => ({
   texts: { flex: 1, minWidth: 0, justifyContent: 'center', gap: 3 },
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   brandDot: { width: 8, height: 8, borderRadius: 4 },
-  match: { fontFamily: 'Inter_700Bold', color: colors.accentText },
+  match: { fontFamily: fontFamily.bold, color: colors.accentText },
   infoRow: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 17 },
   flex: { flex: 1 },
   footer: {
@@ -215,5 +216,7 @@ const useStyles = makeStyles(({ colors, shadows }) => ({
     borderRadius: radius.pill,
     backgroundColor: colors.accentSurface,
   },
-  editLabel: { fontFamily: 'Inter_600SemiBold' },
+  editLabel: { fontFamily: fontFamily.semibold },
+  // Atelier : prix en mono 15 pt (chiffres tabulaires).
+  price: { fontSize: 15, lineHeight: 20 },
 }));

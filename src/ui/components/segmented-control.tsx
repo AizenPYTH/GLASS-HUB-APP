@@ -9,7 +9,8 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { makeStyles, useTheme } from '../theme/theme';
-import { motion, radius, spacing } from '../theme/tokens';
+import { radius, spacing } from '../theme/tokens';
+import { motion } from '../theme/motion';
 import { PressableScale, selectionHaptic } from './pressable-scale';
 import { Text } from './text';
 

@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react-native';
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
   KeyboardAvoidingView,
   Modal,
@@ -7,12 +7,21 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  useWindowDimensions,
   View,
 } from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { scheduleOnRN } from 'react-native-worklets';
 
 import { makeStyles, useTheme } from '../theme/theme';
 import { radius, spacing, type Tone } from '../theme/tokens';
+import { motion } from '../theme/motion';
 import { Text } from './text';
 
 export type SheetProps = {
@@ -28,7 +37,14 @@ export type SheetProps = {
   scrollable?: boolean;
 };
 
-/** Feuille modale ancrée en bas d'écran (rayon 28) : confirmations, saisies rapides. */
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
+/**
+ * Feuille modale ancrée en bas d'écran (rayon 28) : confirmations, saisies rapides.
+ * Atelier : la feuille monte (translateY 105 % → 0, 360 ms, courbe « posée ») pendant que le voile
+ * apparaît (220 ms) ; à la fermeture, l'inverse en 220 ms avant de quitter l'écran. Animations
+ * réduites : fondu de 120 ms, sans déplacement.
+ */
 export function Sheet({
   visible,
   onClose,
@@ -43,20 +59,49 @@ export function Sheet({
   const theme = useTheme();
   const styles = useStyles();
   const t = theme.tones[tone];
+  const reduceMotion = useReducedMotion();
+  const { height: windowHeight } = useWindowDimensions();
+  // Reste affichée pendant l'animation de fermeture (mise à jour pendant le rendu à l'ouverture).
+  const [mounted, setMounted] = useState(visible);
+  if (visible && !mounted) setMounted(true);
+  const progress = useSharedValue(0);
+  const scrim = useSharedValue(0);
+  const sheetHeight = useSharedValue(windowHeight);
+  useEffect(() => {
+    if (!mounted) return;
+    const duration = reduceMotion ? motion.instant + 30 : visible ? motion.slow : motion.normal;
+    scrim.set(withTiming(visible ? 1 : 0, { duration: reduceMotion ? 120 : motion.normal }));
+    progress.set(
+      withTiming(visible ? 1 : 0, { duration, easing: motion.settle }, (finished) => {
+        if (finished && !visible) scheduleOnRN(setMounted, false);
+      }),
+    );
+  }, [visible, mounted, reduceMotion, progress, scrim]);
+  const sheetStyle = useAnimatedStyle(() =>
+    reduceMotion
+      ? { opacity: progress.get() }
+      : { transform: [{ translateY: (1 - progress.get()) * sheetHeight.get() * 1.05 }] },
+  );
+  const scrimStyle = useAnimatedStyle(() => ({ opacity: scrim.get() }));
   const body = <View style={styles.content}>{children}</View>;
   return (
     <Modal
-      visible={visible}
+      visible={mounted}
       transparent
-      animationType="slide"
+      animationType="none"
       onRequestClose={onClose}
       statusBarTranslucent>
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Fermer" />
-        <View
-          style={[styles.sheet, { paddingBottom: insets.bottom + spacing.xl }]}
+        <AnimatedPressable
+          style={[styles.backdrop, scrimStyle]}
+          onPress={onClose}
+          accessibilityLabel="Fermer"
+        />
+        <Animated.View
+          onLayout={(event) => sheetHeight.set(event.nativeEvent.layout.height)}
+          style={[styles.sheet, { paddingBottom: insets.bottom + spacing.xl }, sheetStyle]}
           accessibilityViewIsModal>
           <View style={styles.handle} />
           <View style={styles.header}>
@@ -86,7 +131,7 @@ export function Sheet({
           ) : (
             body
           )}
-        </View>
+        </Animated.View>
       </KeyboardAvoidingView>
     </Modal>
   );

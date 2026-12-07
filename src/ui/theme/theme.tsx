@@ -10,11 +10,13 @@ import Animated, {
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { motion } from './motion';
 import {
   buildShadows,
   buildTones,
-  motion,
+  planColors,
   themeColors,
+  type PlanColors,
   type ColorScheme,
   type ThemeColors,
   type ThemeShadows,
@@ -30,6 +32,8 @@ export type Theme = {
   colors: ThemeColors;
   tones: Record<Tone, ToneColors>;
   shadows: ThemeShadows;
+  /** Couleurs du plan du présentoir (identiques en clair et en sombre). */
+  plan: PlanColors;
   /** Apparence du clavier iOS assortie au thème. */
   keyboardAppearance: 'light' | 'dark';
 };
@@ -42,6 +46,7 @@ function buildTheme(scheme: ColorScheme): Theme {
     colors,
     tones: buildTones(colors),
     shadows: buildShadows(scheme),
+    plan: planColors,
     keyboardAppearance: scheme,
   };
 }

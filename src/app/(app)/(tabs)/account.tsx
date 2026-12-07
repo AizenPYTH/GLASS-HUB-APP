@@ -25,12 +25,13 @@ import {
   Badge,
   Card,
   ConfirmSheet,
-  HeroCard,
   ListGroup,
   ListRow,
   Screen,
   ScreenHeader,
   SegmentedControl,
+  SlateCard,
+  SlateChip,
   Text,
   makeStyles,
   radius,
@@ -68,7 +69,8 @@ export default function AccountScreen() {
     <Screen>
       <ScreenHeader title="Compte" />
 
-      <HeroCard>
+      {/* Atelier : l'Ardoise de l'écran Compte (identité), textes `onSlate*`. */}
+      <SlateCard>
         <View style={styles.profile}>
           <View style={styles.avatar}>
             <Text variant="code" color="textOnAccent" style={styles.initials}>
@@ -76,35 +78,35 @@ export default function AccountScreen() {
             </Text>
           </View>
           <View style={styles.flex}>
-            <Text variant="title3" numberOfLines={1}>
+            <Text variant="title3" numberOfLines={1} style={styles.onSlate}>
               {name}
             </Text>
             {loginId ? (
               <Text
                 variant="footnote"
-                color="textSecondary"
                 numberOfLines={1}
+                style={styles.onSlateMuted}
                 testID="account-login">
                 Identifiant : {loginId}
               </Text>
             ) : null}
             {context?.profile?.email ? (
-              <Text variant="footnote" color="textSecondary" numberOfLines={1}>
+              <Text variant="footnote" numberOfLines={1} style={styles.onSlateMuted}>
                 {context.profile.email}
               </Text>
             ) : null}
             <View style={styles.badges}>
               {shop ? (
-                <Badge
+                <SlateChip
                   label={shop.is_owner ? 'Propriétaire' : roleLabels[shop.role]}
                   tone="accent"
                 />
               ) : null}
-              {isPlatformStaff ? <Badge label="Équipe SNOWOLF" tone="admin" /> : null}
+              {isPlatformStaff ? <SlateChip label="Équipe SNOWOLF" tone="admin" /> : null}
             </View>
           </View>
         </View>
-      </HeroCard>
+      </SlateCard>
 
       {shop ? (
         <ListGroup title="Ma boutique">
@@ -256,6 +258,8 @@ const useStyles = makeStyles(({ colors, shadows }) => ({
     ...shadows.accent,
   },
   initials: { fontSize: 20, lineHeight: 26 },
+  onSlate: { color: colors.onSlate },
+  onSlateMuted: { color: colors.onSlateMuted },
   badges: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.xs, flexWrap: 'wrap' },
   section: { gap: spacing.sm },
   sectionTitle: { paddingHorizontal: spacing.xs },

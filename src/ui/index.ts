@@ -5,6 +5,8 @@ export { Chip } from './components/chip';
 export { ConfirmSheet } from './components/confirm-sheet';
 export { DataRow } from './components/data-row';
 export { EmptyState, ErrorState, LoadingState, Notice } from './components/feedback';
+export { flyToTab, type WindowRect } from './components/fly-to-tab';
+export { GlintLoop, GlintPass } from './components/glint';
 export { GlassTabBar, useGlassTabBarInset, type GlassTabItem } from './components/glass-tab-bar';
 export { Halo } from './components/halo';
 export { HeroCard } from './components/hero-card';
@@ -23,6 +25,7 @@ export { QrCode } from './components/qr-code';
 export { FloatingBarInsetProvider, Screen, useFloatingBarInset } from './components/screen';
 export { SearchField } from './components/search-field';
 export { SlateCard } from './components/slate-card';
+export { SlateChip } from './components/slate-chip';
 export { StockTile, type StockTileSize, type StockTileStatus } from './components/stock-tile';
 export { ScreenHeader } from './components/screen-header';
 export { SectionHeader } from './components/section-header';
@@ -45,3 +48,4 @@ export {
   type ThemePreference,
 } from './theme/theme';
 export * from './theme/tokens';
+export { motion } from './theme/motion';

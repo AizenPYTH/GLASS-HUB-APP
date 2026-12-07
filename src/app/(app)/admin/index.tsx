@@ -31,13 +31,16 @@ import {
   StatTile,
   Text,
   Enter,
+  fontFamily,
   radius,
   spacing,
+  useTheme,
 } from '@/ui';
 
 /** Tableau de bord SNOWOLF : jamais accessible aux boutiques (contrôle serveur + navigation protégée). */
 export default function AdminHomeScreen() {
   const { isPlatformAdmin } = useSession();
+  const { colors } = useTheme();
   const overview = useAdminOverview();
   const o = overview.data;
 
@@ -67,25 +70,23 @@ export default function AdminHomeScreen() {
             <SlateCard tone="admin" testID="admin-todo">
               <View style={styles.heroTop}>
                 <View style={styles.flex}>
-                  <Text variant="caption" style={{ color: '#C3BCFF' }}>
+                  <Text variant="caption" style={{ color: colors.onSlateAdmin }}>
                     À traiter
                   </Text>
                   <Text
                     variant="statHero"
                     style={{
-                      fontSize: 44,
-                      lineHeight: 50,
-                      color: o.orders_submitted ? '#FFC66B' : '#FFFFFF',
+                      color: o.orders_submitted ? colors.onSlateWarning : colors.onSlate,
                     }}
                     accessibilityLabel={`${o.orders_submitted} commande(s) à traiter`}>
                     {formatCount(o.orders_submitted)}
                   </Text>
-                  <Text variant="footnote" style={{ color: 'rgba(255, 255, 255, 0.76)' }}>
+                  <Text variant="footnote" style={{ color: colors.onSlateMuted }}>
                     {`${plural(o.orders_submitted, 'commande envoyée', 'commandes envoyées')} · ${o.orders_confirmed} confirmée(s), ${o.orders_shipped} en route`}
                   </Text>
                 </View>
                 <View style={[styles.heroIcon, styles.heroIconAdmin]}>
-                  <Truck size={26} color="#FFFFFF" />
+                  <Truck size={26} color={colors.onSlate} />
                 </View>
               </View>
               <PressableScale
@@ -94,10 +95,10 @@ export default function AdminHomeScreen() {
                 style={styles.slateButton}>
                 <Text
                   variant="bodyStrong"
-                  style={{ color: '#FFFFFF', fontFamily: 'Inter_600SemiBold' }}>
+                  style={{ color: colors.onSlate, fontFamily: fontFamily.semibold }}>
                   Traiter les commandes
                 </Text>
-                <ArrowRight size={18} color="#FFFFFF" />
+                <ArrowRight size={18} color={colors.onSlate} />
               </PressableScale>
             </SlateCard>
           </Enter>

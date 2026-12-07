@@ -41,7 +41,6 @@ import {
   Stepper,
   Text,
   TextField,
-  HeroCard,
   makeStyles,
   radius,
   spacing,
@@ -168,7 +167,7 @@ export default function OrdersScreen() {
       {orders.isLoading ? (
         <SkeletonList rows={3} />
       ) : (
-        <HeroCard style={styles.cart}>
+        <Card style={styles.cart}>
           <View style={styles.cartHeader}>
             <View style={styles.cartIcon}>
               <ShoppingCart size={20} color={colors.textOnAccent} />
@@ -250,7 +249,7 @@ export default function OrdersScreen() {
               Ajoutez des références depuis les suggestions ou le catalogue du présentoir.
             </Text>
           )}
-        </HeroCard>
+        </Card>
       )}
 
       {suggestions.length > 0 ? (

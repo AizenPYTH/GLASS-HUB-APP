@@ -1,5 +1,5 @@
 import { Search, X } from 'lucide-react-native';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Ref } from 'react';
 import {
   Platform,
@@ -9,8 +9,16 @@ import {
   type TextInputProps,
 } from 'react-native';
 
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
+
 import { makeStyles, useTheme } from '../theme/theme';
 import { fontFamily, radius, spacing } from '../theme/tokens';
+import { motion } from '../theme/motion';
 import { IconButton } from './icon-button';
 
 export type SearchFieldProps = Omit<TextInputProps, 'style' | 'value' | 'onChangeText'> & {
@@ -40,9 +48,24 @@ export function SearchField({
   const theme = useTheme();
   const styles = useStyles();
   const [focused, setFocused] = useState(false);
+  const reduceMotion = useReducedMotion();
+  // Atelier : le liseré (1,5 pt) et le halo (5 pt à 15 %) apparaissent en fondu (140 ms).
+  const ring = useSharedValue(0);
+  useEffect(() => {
+    ring.set(
+      withTiming(focused ? 1 : 0, {
+        duration: reduceMotion ? motion.instant : motion.fast,
+        easing: motion.settle,
+      }),
+    );
+  }, [focused, reduceMotion, ring]);
+  const ringStyle = useAnimatedStyle(() => ({ opacity: ring.get() }));
   return (
-    <View
-      style={[styles.field, prominent ? styles.prominent : null, focused ? styles.focused : null]}>
+    <View style={[styles.field, prominent ? styles.prominent : null]}>
+      <Animated.View
+        pointerEvents="none"
+        style={[styles.focusRing, prominent ? styles.focusRingProminent : null, ringStyle]}
+      />
       <Search
         size={prominent ? 20 : 18}
         color={focused ? theme.colors.accentText : theme.colors.textTertiary}
@@ -97,11 +120,19 @@ const useStyles = makeStyles(({ colors, shadows }) => ({
     ...shadows.card,
   },
   prominent: { minHeight: 58, paddingLeft: spacing.lg, borderRadius: radius.card },
-  // Cristal : liseré 1,5 px bleu + halo 5 px au focus.
-  focused: {
+  // Liseré 1,5 px bleu + halo 5 px au focus (calque animé en opacité).
+  focusRing: {
+    position: 'absolute',
+    top: -1.5,
+    left: -1.5,
+    right: -1.5,
+    bottom: -1.5,
+    borderRadius: radius.lg,
+    borderWidth: 1.5,
     borderColor: colors.accent,
-    boxShadow: `0px 0px 0px 5px ${colors.accentSoft}`,
+    boxShadow: `0px 0px 0px 5px ${colors.focusHalo}`,
   },
+  focusRingProminent: { borderRadius: radius.card },
   icon: { flexShrink: 0 },
   input: {
     flex: 1,
