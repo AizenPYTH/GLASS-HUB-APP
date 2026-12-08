@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { latinName, latinRegion } from '@/features/catalog/latin-name';
-import { displayCode, slotLabel } from '@/features/stock/physical-layout';
+import { displayCode, referenceLabel, slotLabel } from '@/features/stock/physical-layout';
 import { supabase } from '@/lib/supabase/client';
 
 export type CatalogHit = {
@@ -169,5 +169,75 @@ export function useShopPrices(shopId: string | null | undefined) {
       if (error) throw error;
       return new Map((data ?? []).map((row) => [row.product_id, row.price_cents]));
     },
+  });
+}
+
+/** Vitre du catalogue telle qu'affichée dans la liste des prix. */
+export type PriceListItem = {
+  productId: string;
+  /** Désignation imprimée sur le présentoir : AI-16, IP12PM, 17AIR… */
+  label: string;
+  /** Modèle principal, en caractères latins. */
+  model: string | null;
+  slotNumber: number | null;
+};
+
+/** Toutes les vitres du catalogue (références annulées exclues), dans l'ordre du présentoir. */
+export function usePriceList() {
+  return useQuery({
+    queryKey: ['price-list'],
+    queryFn: async (): Promise<PriceListItem[]> => {
+      const { data, error } = await supabase
+        .from('products')
+        .select('id, code, supplier_main_model, position, display_layout_slots ( slot_number )')
+        .neq('status', 'cancelled')
+        .order('position');
+      if (error) throw error;
+      return (data ?? [])
+        .map((row) => {
+          const slots = (row.display_layout_slots ?? []) as { slot_number: number }[];
+          const slotNumber = slots.length ? Math.min(...slots.map((s) => s.slot_number)) : null;
+          return {
+            productId: row.id,
+            label:
+              referenceLabel({ code: row.code, display_layout_slots: slots }) ??
+              latinName(row.supplier_main_model) ??
+              'Sans numéro',
+            model: latinName(row.supplier_main_model),
+            slotNumber,
+            position: row.position,
+          };
+        })
+        .sort(
+          (a, b) =>
+            (a.slotNumber ?? Number.MAX_SAFE_INTEGER) - (b.slotNumber ?? Number.MAX_SAFE_INTEGER) ||
+            a.position - b.position,
+        )
+        .map(({ position: _position, ...item }) => item);
+    },
+    staleTime: 5 * 60_000,
+  });
+}
+
+export type BulkPriceMode = 'all' | 'missing' | 'adjust';
+
+/**
+ * Plusieurs prix en une fois (propriétaire / administrateur, vérifié par le serveur) :
+ * même prix pour toutes les vitres, pour celles sans prix, ou ajustement de tous les prix.
+ * Renvoie le nombre de prix modifiés.
+ */
+export function useSetShopPricesBulk() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { shopId: string; mode: BulkPriceMode; cents: number }) => {
+      const { data, error } = await supabase.rpc('set_shop_prices_bulk', {
+        p_shop_id: input.shopId,
+        p_mode: input.mode,
+        p_cents: input.cents,
+      });
+      if (error) throw error;
+      return data ?? 0;
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['shop-price'] }),
   });
 }

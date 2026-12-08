@@ -64,3 +64,11 @@ recherche, cache long pour les fichiers à empreinte.
 Les noms du fichier fournisseur écrits en partie en chinois sont affichés en caractères latins
 (« Redmi », « Honor », « Ultra », « Vitality »…), dans l'application comme sur le site. Le nom
 d'origine reste enregistré tel quel ; la recherche trouve le modèle par l'un ou l'autre nom.
+
+## 6. Prix de vente
+
+Compte › **Prix de vente** (application et site) : même prix pour toutes les vitres en un geste
+(5 €, 8 €, 10 €… ou montant libre), seulement pour les vitres sans prix, hausse ou baisse de tous
+les prix (± 0,50 €, ± 1 €), et prix vitre par vitre avec un filtre. Modification réservée au
+propriétaire et aux administrateurs, vérifiée par le serveur (`set_shop_prices_bulk`) ; le reste
+de l'équipe voit les prix. Chaque opération est inscrite au journal d'activité.

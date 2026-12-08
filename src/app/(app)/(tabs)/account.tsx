@@ -11,6 +11,7 @@ import {
   Sun,
   ShieldCheck,
   Store,
+  Tags,
   Trash2,
   Users,
 } from 'lucide-react-native';
@@ -129,6 +130,17 @@ export default function AccountScreen() {
               trailing={d.id === display?.id ? <Badge label="Actif" tone="success" /> : undefined}
             />
           ))}
+          <ListRow
+            icon={Tags}
+            title="Prix de vente"
+            subtitle={
+              can('price.manage')
+                ? 'Même prix pour toutes les vitres, en un geste'
+                : 'Prix de chaque vitre'
+            }
+            onPress={() => router.push('/prices')}
+            testID="account-prices"
+          />
           {can('team.invite') ? (
             <ListRow
               icon={Users}

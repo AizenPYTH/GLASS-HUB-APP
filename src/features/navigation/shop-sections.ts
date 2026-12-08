@@ -34,7 +34,7 @@ const sectionPaths: [RegExp, ShopSectionName][] = [
   [/^\/(orders|order\/)/, 'orders'],
   [/^\/(search|modele-client)/, 'search'],
   [/^\/history\/?$/, 'history'],
-  [/^\/(account|team|change-password|delete-account|inviter-equipe)/, 'account'],
+  [/^\/(account|team|prices|change-password|delete-account|inviter-equipe)/, 'account'],
 ];
 
 /** Section d'une adresse (la fiche référence garde la section d'où l'on vient : null). */

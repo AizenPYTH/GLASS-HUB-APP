@@ -724,6 +724,9 @@ isOneToOne: false
 "set_shop_price":
 { Args: { "p_price_cents": number,"p_product_id": string,"p_shop_id": string }; Returns: undefined
                            },
+"set_shop_prices_bulk":
+{ Args: { "p_cents": number,"p_mode": string,"p_shop_id": string }; Returns: number
+                           },
 "set_stock_settings":
 { Args: { "p_alert_threshold": number,"p_display_id": string,"p_product_id": string,"p_target_quantity"?: number }; Returns: undefined
                            },
