@@ -48,6 +48,9 @@ h1 { margin: 6px 0 2px; font-size: 32px; line-height: 1.15; letter-spacing: -.01
 .hint { margin: 14px 0 10px; color: var(--muted); font-size: 15px; }
 .hint b { color: var(--text); }
 .choices-list { display: grid; gap: 10px; }
+/* Affichage agrandi : longue liste de modèles possibles, sur deux colonnes. */
+.choices-list.many { grid-template-columns: 1fr 1fr; gap: 8px; }
+.choices-list.many .choice { min-height: 48px; padding: 10px 12px; font-size: 15px; }
 button { font: inherit; }
 .choice, .primary {
   width: 100%;

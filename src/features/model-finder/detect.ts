@@ -125,8 +125,69 @@ const IPHONES: [string, string, number][] = [
   ['iPhone SE (1re génération)', '320x568@2', 9],
 ];
 
-/** iPhone possibles d'après l'écran. La version d'iOS n'écarte des modèles que si elle est < 18
- *  (Safari 26 et suivants annoncent une version figée). */
+// ─── Affichage agrandi (Réglages › Luminosité et affichage › Affichage) ─────
+// L'iPhone annonce alors l'écran d'un modèle plus petit : un grand iPhone récent peut se
+// présenter comme un « XS Max » (414 × 896). Ces modèles sont ajoutés aux propositions.
+// Liste volontairement large : un choix en trop coûte moins qu'un modèle absent.
+const ZOOMED: Record<string, string[]> = {
+  '414x896@3': [
+    'iPhone 17 Pro Max',
+    'iPhone 16 Pro Max',
+    'iPhone Air',
+    'iPhone 16 Plus',
+    'iPhone 15 Pro Max',
+    'iPhone 15 Plus',
+    'iPhone 14 Pro Max',
+    'iPhone 14 Plus',
+    'iPhone 13 Pro Max',
+    'iPhone 12 Pro Max',
+  ],
+  '375x812@3': [
+    'iPhone 17 Pro',
+    'iPhone 17',
+    'iPhone Air',
+    'iPhone 16 Pro',
+    'iPhone 16 Plus',
+    'iPhone 15 Pro Max',
+    'iPhone 15 Plus',
+    'iPhone 14 Pro Max',
+    'iPhone 14 Plus',
+    'iPhone 13 Pro Max',
+    'iPhone 12 Pro Max',
+    'iPhone 11 Pro Max',
+    'iPhone XS Max',
+  ],
+  '320x693@3': [
+    'iPhone 16',
+    'iPhone 16e',
+    'iPhone 15 Pro',
+    'iPhone 15',
+    'iPhone 14 Pro',
+    'iPhone 14',
+    'iPhone 13 Pro',
+    'iPhone 13',
+    'iPhone 13 mini',
+    'iPhone 12 Pro',
+    'iPhone 12',
+    'iPhone 12 mini',
+    'iPhone 11 Pro',
+    'iPhone XS',
+    'iPhone X',
+  ],
+  '375x812@2': ['iPhone 11', 'iPhone XR'],
+  '375x667@3': ['iPhone 8 Plus', 'iPhone 7 Plus', 'iPhone 6s Plus'],
+  '320x568@2': [
+    'iPhone SE (3e génération)',
+    'iPhone SE (2e génération)',
+    'iPhone 8',
+    'iPhone 7',
+    'iPhone 6s',
+  ],
+};
+
+/** iPhone possibles d'après l'écran (affichage standard ou agrandi), du plus récent au plus
+ *  ancien. La version d'iOS n'écarte des modèles que si elle est < 18 (Safari 26 et suivants
+ *  annoncent une version figée). */
 export function iphoneCandidates(
   width: number,
   height: number,
@@ -134,12 +195,17 @@ export function iphoneCandidates(
   iosMajor: number | null = null,
 ): string[] {
   const key = `${Math.round(Math.min(width, height))}x${Math.round(Math.max(width, height))}@${Math.round(pixelRatio)}`;
-  const sameScreen = IPHONES.filter(([, screen]) => screen === key);
+  const zoomed = ZOOMED[key] ?? [];
+  const possible = IPHONES.filter(([name, screen]) => screen === key || zoomed.includes(name))
+    // Du plus récent au plus ancien (version d'iOS de sortie), ordre du tableau sinon.
+    .map((entry, index) => ({ entry, index }))
+    .sort((a, b) => b.entry[2] - a.entry[2] || a.index - b.index)
+    .map(({ entry }) => entry);
   const filtered =
     iosMajor !== null && iosMajor < 18
-      ? sameScreen.filter(([, , minimum]) => minimum <= iosMajor)
-      : sameScreen;
-  return (filtered.length > 0 ? filtered : sameScreen).map(([name]) => name);
+      ? possible.filter(([, , minimum]) => minimum <= iosMajor)
+      : possible;
+  return (filtered.length > 0 ? filtered : possible).map(([name]) => name);
 }
 
 /** Nom commercial d'un code fabricant Android (null si inconnu). */
@@ -240,6 +306,7 @@ export function searchQueryFor(name: string): string {
 
 /** Nom affiché : marque + modèle, sans répéter la marque. */
 export function displayName(brand: string | null, name: string): string {
-  if (!brand || brand === 'Apple' || name.toLowerCase().startsWith(brand.toLowerCase())) return name;
+  if (!brand || brand === 'Apple' || name.toLowerCase().startsWith(brand.toLowerCase()))
+    return name;
   return `${brand} ${name}`;
 }

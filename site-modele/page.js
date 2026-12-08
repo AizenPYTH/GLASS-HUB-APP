@@ -119,6 +119,7 @@ function showChoices() {
   $('choices-hint').appendChild(path);
   $('choices-hint').appendChild(document.createTextNode(').'));
   var list = $('choices-list');
+  if (detection.candidates.length > 4) list.className = 'choices-list many';
   detection.candidates.forEach(function (name) {
     var button = document.createElement('button');
     button.type = 'button';

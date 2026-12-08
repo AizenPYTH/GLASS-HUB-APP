@@ -35,7 +35,9 @@ describe('détection du modèle (page web du client)', () => {
 
   it('Samsung Internet sans indice : le code est lu dans l’identifiant du navigateur', () => {
     expect(modelFromUserAgent(SAMSUNG_INTERNET_UA)).toBe('SM-A546B');
-    expect(detectDevice({ ...phone, userAgent: SAMSUNG_INTERNET_UA }).modelName).toBe('Galaxy A54 5G');
+    expect(detectDevice({ ...phone, userAgent: SAMSUNG_INTERNET_UA }).modelName).toBe(
+      'Galaxy A54 5G',
+    );
   });
 
   it('Android sans modèle (identifiant réduit) : rien n’est inventé', () => {
@@ -67,6 +69,20 @@ describe('détection du modèle (page web du client)', () => {
     ]);
     // Paysage ou densité arrondie : même résultat.
     expect(iphoneCandidates(852, 393, 3.0000001)).toHaveLength(4);
+  });
+
+  it('iPhone en affichage agrandi : les grands modèles récents sont proposés en premier', () => {
+    // Un grand iPhone récent en affichage agrandi annonce l'écran d'un « XS Max ».
+    const zoomed = iphoneCandidates(414, 896, 3);
+    expect(zoomed.slice(0, 3)).toEqual(['iPhone 17 Pro Max', 'iPhone Air', 'iPhone 16 Pro Max']);
+    expect(zoomed).toEqual(expect.arrayContaining(['iPhone 16 Plus', 'iPhone XS Max']));
+    expect(zoomed.indexOf('iPhone 16 Plus')).toBeLessThan(zoomed.indexOf('iPhone 11 Pro Max'));
+    expect(new Set(zoomed).size).toBe(zoomed.length);
+    // Petit écran : iPhone 16 agrandi parmi les propositions ; l'iPhone SE agrandi aussi.
+    expect(iphoneCandidates(320, 693, 3)).toContain('iPhone 16');
+    expect(iphoneCandidates(320, 568, 2)).toEqual(
+      expect.arrayContaining(['iPhone SE (3e génération)', 'iPhone SE (1re génération)']),
+    );
   });
 
   it('iPhone dont la taille est unique : modèle certain', () => {
