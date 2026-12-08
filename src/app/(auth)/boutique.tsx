@@ -92,7 +92,13 @@ export default function ShopCodeScreen() {
   }
 
   return (
-    <Screen entrance={false} keyboardAware edges={['top', 'bottom']} backdrop={<Halo />}>
+    <Screen
+      entrance={false}
+      maxWidth={400}
+      desktopCentered
+      keyboardAware
+      edges={['top', 'bottom']}
+      backdrop={<Halo />}>
       <IconButton
         icon={ChevronLeft}
         accessibilityLabel="Retour"

@@ -59,6 +59,8 @@ export type ScreenProps = {
    * lecture ou de réglage). Sans effet sur iPhone.
    */
   maxWidth?: number;
+  /** Site (> 860 px) : contenu centré verticalement (écrans de connexion). */
+  desktopCentered?: boolean;
 };
 
 /** Conteneur d'écran : fond du thème, zones sûres iPhone, défilement et clavier gérés. */
@@ -75,6 +77,7 @@ export function Screen({
   backdrop,
   entrance = true,
   maxWidth = desktopMetrics.contentMaxWidth,
+  desktopCentered = false,
 }: ScreenProps) {
   const { colors } = useTheme();
   const styles = useStyles();
@@ -86,6 +89,7 @@ export function Screen({
         styles.desktopFrame,
         { maxWidth: maxWidth + 2 * desktopMetrics.gutter },
         padded ? styles.desktopPadded : null,
+        desktopCentered ? styles.desktopCentered : null,
       ]
     : null;
   const bottomSpace = { paddingBottom: Math.max(spacing.huge, barInset) };
@@ -154,4 +158,5 @@ const useStyles = makeStyles(({ colors }) => ({
   scrollContent: { gap: spacing.lg },
   desktopFrame: { width: '100%', alignSelf: 'center', paddingTop: spacing.xl },
   desktopPadded: { paddingHorizontal: desktopMetrics.gutter },
+  desktopCentered: { flexGrow: 1, justifyContent: 'center' },
 }));

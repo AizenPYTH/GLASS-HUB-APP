@@ -22,6 +22,7 @@
     "catalog:import": "tsx scripts/catalog/import-supplier-xlsx.ts",
     "catalog:load": "node scripts/dev/load-catalog.mjs",
     "site:modele": "node scripts/build/model-page.mjs",
+    "site:web": "node scripts/build/web-site.mjs",
     "eas-build-pre-install": "node scripts/build/check-build-env.cjs"
   },
   "dependencies": {

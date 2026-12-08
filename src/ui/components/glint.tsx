@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { Platform, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import Animated, {
   cancelAnimation,
   Easing,
@@ -29,6 +29,20 @@ export function GlintLoop({ paused = false, radius = 0 }: { paused?: boolean; ra
   return <GlintBand radius={radius} duration={5000} repeat paused={paused} />;
 }
 
+/** Site : faux quand l'onglet du navigateur est masqué (le reflet en boucle se met en pause). */
+function usePageVisible() {
+  const [visible, setVisible] = useState(
+    () => Platform.OS !== 'web' || typeof document === 'undefined' || !document.hidden,
+  );
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+    const update = () => setVisible(!document.hidden);
+    document.addEventListener('visibilitychange', update);
+    return () => document.removeEventListener('visibilitychange', update);
+  }, []);
+  return visible;
+}
+
 function GlintBand({
   radius,
   duration,
@@ -41,13 +55,14 @@ function GlintBand({
   paused: boolean;
 }) {
   const reduceMotion = useReducedMotion();
+  const pageVisible = usePageVisible();
   const { colors } = useTheme();
   const [box, setBox] = useState({ width: 0, height: 0 });
   const progress = useSharedValue(0);
   const band = Math.max(14, box.width * 0.3);
 
   useEffect(() => {
-    if (reduceMotion || paused || box.width === 0) {
+    if (reduceMotion || paused || (repeat && !pageVisible) || box.width === 0) {
       cancelAnimation(progress);
       return;
     }
@@ -66,7 +81,7 @@ function GlintBand({
         : withTiming(1, { duration, easing: motion.settle }),
     );
     return () => cancelAnimation(progress);
-  }, [reduceMotion, paused, box.width, duration, repeat, progress]);
+  }, [reduceMotion, paused, pageVisible, box.width, duration, repeat, progress]);
 
   const bandStyle = useAnimatedStyle(() => {
     const t = progress.get();

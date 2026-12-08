@@ -10,7 +10,12 @@ import { Button, EmptyState, Halo, IconButton, Screen, spacing } from '@/ui';
  */
 export default function ForgotPasswordScreen() {
   return (
-    <Screen entrance={false} edges={['top', 'bottom']} backdrop={<Halo height={320} />}>
+    <Screen
+      entrance={false}
+      maxWidth={400}
+      desktopCentered
+      edges={['top', 'bottom']}
+      backdrop={<Halo height={320} />}>
       <IconButton
         icon={ChevronLeft}
         accessibilityLabel="Retour"

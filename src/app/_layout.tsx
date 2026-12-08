@@ -16,7 +16,7 @@ import { SessionProvider, useSession } from '@/features/auth/session-provider';
 import { ConfigurationRequired } from '@/features/system/configuration-required';
 import { env } from '@/lib/env';
 import { queryClient } from '@/lib/query-client';
-import { ThemeProvider, ToastProvider, useTheme, type Theme } from '@/ui';
+import { ThemeProvider, ToastProvider, WebDocumentTheme, useTheme, type Theme } from '@/ui';
 import { appFonts } from '@/ui/theme/fonts';
 
 void SplashScreen.preventAutoHideAsync();
@@ -58,6 +58,7 @@ function ThemedRoot() {
   return (
     <NavigationThemeProvider value={navigationTheme(theme)}>
       <StatusBar style={theme.isDark ? 'light' : 'dark'} />
+      <WebDocumentTheme />
       {env.isSupabaseConfigured ? (
         <QueryClientProvider client={queryClient}>
           <SessionProvider>

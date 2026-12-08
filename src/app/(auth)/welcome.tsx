@@ -4,28 +4,44 @@ import { StyleSheet, View } from 'react-native';
 
 import { openLegalPage } from '@/features/legal/links';
 
-import { Button, Enter, Halo, Logo, PressableScale, Screen, Text, spacing } from '@/ui';
+import {
+  Button,
+  Enter,
+  Halo,
+  Logo,
+  PressableScale,
+  Screen,
+  Text,
+  spacing,
+  useWebLayout,
+} from '@/ui';
 
 /**
  * Premier écran : rien à remplir. « Commencer » ouvre la saisie du code boutique (reçu avec la
  * livraison ou dans l'invitation d'un collègue) ; « J'ai déjà un compte » ouvre la connexion.
  */
 export default function WelcomeScreen() {
+  // Site : logo, « Bienvenue » et texte sont sur l'ardoise de gauche (voir (auth)/_layout).
+  const { desktop } = useWebLayout();
   return (
     <Screen
       entrance={false}
       edges={['top', 'bottom']}
-      contentStyle={styles.content}
-      backdrop={<Halo height={520} />}>
-      <Enter index={0} style={styles.hero}>
-        <Logo size={44} />
-        <Text variant="display" style={styles.title}>
-          Bienvenue
-        </Text>
-        <Text variant="callout" color="textSecondary">
-          Munissez-vous du code boutique que vous avez reçu pour commencer.
-        </Text>
-      </Enter>
+      maxWidth={400}
+      desktopCentered
+      contentStyle={desktop ? null : styles.content}
+      backdrop={desktop ? null : <Halo height={520} />}>
+      {desktop ? null : (
+        <Enter index={0} style={styles.hero}>
+          <Logo size={44} />
+          <Text variant="display" style={styles.title}>
+            Bienvenue
+          </Text>
+          <Text variant="callout" color="textSecondary">
+            Munissez-vous du code boutique que vous avez reçu pour commencer.
+          </Text>
+        </Enter>
+      )}
 
       <Enter index={1} style={styles.actions}>
         <Button

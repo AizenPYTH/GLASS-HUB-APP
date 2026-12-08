@@ -52,3 +52,5 @@ export { motion } from './theme/motion';
 export { SideBar, type SideBarProps } from './components/side-bar';
 export { desktopMetrics, useWebLayout, webBreakpoints } from './theme/layout';
 export { DesktopColumns } from './components/desktop-columns';
+export { Dialog, type DialogProps } from './components/dialog';
+export { WebDocumentTheme } from './components/web-document';

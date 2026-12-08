@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { Boxes, FileText, MapPin, PackageCheck, Plus, ShoppingCart, X } from 'lucide-react-native';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   RefreshControl,
   ScrollView,
@@ -112,6 +112,10 @@ export default function DisplayScreen() {
   // Site : panneau fixe à droite (> 1240 px) ou sous le plan (861–1240 px).
   const { desktop, split } = useWebLayout();
   const [planWidth, setPlanWidth] = useState(0);
+  const deselect = useCallback(() => {
+    setSelected(null);
+    setForModel(null);
+  }, []);
 
   // Case demandée par la Recherche : sélectionnée et mise en évidence, panneau « Vendu » ouvert
   // (mise à jour pendant le rendu, une seule fois par demande).
@@ -182,10 +186,7 @@ export default function DisplayScreen() {
       canSell={can('sale.declare')}
       bottomOffset={barInset}
       inline={desktop}
-      onClose={() => {
-        setSelected(null);
-        setForModel(null);
-      }}
+      onClose={deselect}
       onOpen={() => selectedLine && openProduct(selectedLine.productId)}
       selling={quickSale.pending}
       saleStatus={saleStatus}
@@ -265,6 +266,7 @@ export default function DisplayScreen() {
             setForModel(null);
             setSelected(selectionKey(selected) === selectionKey(next) ? null : next);
           }}
+          onDeselect={deselect}
         />
       ) : (
         <View style={styles.mapSkeleton}>

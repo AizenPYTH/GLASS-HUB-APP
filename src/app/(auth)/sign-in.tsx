@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { ChevronLeft, Lock, ShieldCheck, UserRound } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, View, type TextInputInstance } from 'react-native';
+import { Platform, StyleSheet, View, type TextInputInstance } from 'react-native';
 
 import { signInWithLogin } from '@/features/auth/api';
 import { loginEmailFor } from '@/features/auth/login';
@@ -64,7 +64,13 @@ export default function SignInScreen() {
   }
 
   return (
-    <Screen entrance={false} keyboardAware edges={['top', 'bottom']} backdrop={<Halo />}>
+    <Screen
+      entrance={false}
+      maxWidth={400}
+      desktopCentered
+      keyboardAware
+      edges={['top', 'bottom']}
+      backdrop={<Halo />}>
       <IconButton
         icon={ChevronLeft}
         accessibilityLabel="Retour"
@@ -142,7 +148,9 @@ export default function SignInScreen() {
       <Enter index={2} style={styles.trust}>
         <ShieldCheck size={14} color={colors.textTertiary} />
         <Text variant="footnote" color="textTertiary">
-          Connexion chiffrée · session conservée dans le trousseau
+          {Platform.OS === 'web'
+            ? 'Connexion chiffrée · session conservée dans ce navigateur'
+            : 'Connexion chiffrée · session conservée dans le trousseau'}
         </Text>
       </Enter>
     </Screen>

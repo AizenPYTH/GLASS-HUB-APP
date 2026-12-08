@@ -19,6 +19,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { useWebLayout } from '../theme/layout';
 import { makeStyles, useTheme } from '../theme/theme';
 import { radius, spacing, type Tone } from '../theme/tokens';
 import { motion } from '../theme/motion';
@@ -61,6 +62,8 @@ export function Sheet({
   const t = theme.tones[tone];
   const reduceMotion = useReducedMotion();
   const { height: windowHeight } = useWindowDimensions();
+  // Site (> 860 px) : feuille centrée de 520 px, détachée du bord, au lieu de toute la largeur.
+  const { desktop } = useWebLayout();
   // Reste affichée pendant l'animation de fermeture (mise à jour pendant le rendu à l'ouverture).
   const [mounted, setMounted] = useState(visible);
   if (visible && !mounted) setMounted(true);
@@ -101,7 +104,12 @@ export function Sheet({
         />
         <Animated.View
           onLayout={(event) => sheetHeight.set(event.nativeEvent.layout.height)}
-          style={[styles.sheet, { paddingBottom: insets.bottom + spacing.xl }, sheetStyle]}
+          style={[
+            styles.sheet,
+            { paddingBottom: insets.bottom + spacing.xl },
+            desktop ? styles.sheetDesktop : null,
+            sheetStyle,
+          ]}
           accessibilityViewIsModal>
           <View style={styles.handle} />
           <View style={styles.header}>
@@ -148,6 +156,13 @@ const useStyles = makeStyles(({ colors, shadows, isDark }) => ({
     paddingHorizontal: spacing.xl,
     paddingTop: spacing.md,
     ...shadows.floating,
+  },
+  sheetDesktop: {
+    alignSelf: 'center',
+    width: 520,
+    maxWidth: '100%',
+    marginBottom: spacing.xl,
+    borderRadius: radius.xxl,
   },
   handle: {
     alignSelf: 'center',

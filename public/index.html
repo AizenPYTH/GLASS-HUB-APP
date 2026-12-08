@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>GlassHub Pro</title>
+    <meta
+      name="description"
+      content="Le présentoir de protections d’écran de votre boutique : stock, ventes et commandes." />
+    <meta name="robots" content="noindex" />
+    <meta name="color-scheme" content="light dark" />
+    <!-- Couleur de la barre du navigateur : fond du thème actif (mise à jour par l'application). -->
+    <meta name="theme-color" content="#F3F4F7" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#07080A" media="(prefers-color-scheme: dark)" />
+    <style id="expo-reset">
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        overflow: hidden;
+      }
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+    </style>
+    <!--
+      GlassHub Pro (site) : survol, focus clavier, curseur. Couleurs du thème actif via data-theme
+      (posé par l'application : Système / Clair / Sombre).
+    -->
+    <style id="glasshub-web">
+      :root {
+        --gh-bg: #f3f4f7;
+        --gh-hover: rgba(14, 20, 36, 0.04);
+        --gh-focus: #2f6bff;
+        --gh-focus-halo: rgba(47, 107, 255, 0.25);
+      }
+      :root[data-theme='dark'] {
+        --gh-bg: #07080a;
+        --gh-hover: rgba(255, 255, 255, 0.04);
+        --gh-focus: #5a8cff;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme='light']) {
+          --gh-bg: #07080a;
+          --gh-hover: rgba(255, 255, 255, 0.04);
+          --gh-focus: #5a8cff;
+        }
+      }
+      html,
+      body {
+        background-color: var(--gh-bg);
+      }
+      [role='button'],
+      [role='link'],
+      [role='tab'],
+      [role='switch'],
+      [role='checkbox'],
+      [role='radio'] {
+        cursor: pointer;
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+      [aria-disabled='true'] {
+        cursor: default;
+      }
+      /* Focus clavier : liseré 2 px + halo 3 px à 25 % (les champs ont leur propre état). */
+      :focus-visible:not(input):not(textarea) {
+        outline: 2px solid var(--gh-focus) !important;
+        outline-offset: 0 !important;
+        box-shadow: 0 0 0 5px var(--gh-focus-halo) !important;
+      }
+      /* Survol (souris) : fond +4 % en 90 ms ; case du plan plus lumineuse. */
+      @media (hover: hover) {
+        :is([role='button'], [role='link'], [role='tab'])::after {
+          content: '';
+          position: absolute;
+          inset: 0;
+          border-radius: inherit;
+          background-color: var(--gh-hover);
+          opacity: 0;
+          transition: opacity 90ms ease-out;
+          pointer-events: none;
+        }
+        :is([role='button'], [role='link'], [role='tab']):not([aria-disabled='true']):hover::after {
+          opacity: 1;
+        }
+        [data-testid^='slot-0']:hover,
+        [data-testid^='slot-1']:hover,
+        [data-testid^='slot-2']:hover,
+        [data-testid^='slot-3']:hover,
+        [data-testid^='slot-4']:hover,
+        [data-testid^='slot-5']:hover,
+        [data-testid^='slot-6']:hover,
+        [data-testid^='slot-7']:hover,
+        [data-testid^='slot-8']:hover,
+        [data-testid^='slot-9']:hover,
+        [data-testid^='cell-']:hover {
+          filter: brightness(1.12);
+        }
+        /* Cases du plan : pas de voile (la luminosité suffit). */
+        [data-testid^='slot-0']::after,
+        [data-testid^='slot-1']::after,
+        [data-testid^='slot-2']::after,
+        [data-testid^='slot-3']::after,
+        [data-testid^='slot-4']::after,
+        [data-testid^='slot-5']::after,
+        [data-testid^='slot-6']::after,
+        [data-testid^='slot-7']::after,
+        [data-testid^='slot-8']::after,
+        [data-testid^='slot-9']::after,
+        [data-testid^='cell-']::after {
+          content: none !important;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        ::after {
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <noscript>Activez JavaScript pour utiliser GlassHub Pro.</noscript>
+    <div id="root"></div>
+  </body>
+</html>

@@ -10,6 +10,7 @@ import { useRecentSearches } from '@/features/catalog/recent-searches';
 import { CatalogHitCard } from '@/features/catalog/catalog-hit-card';
 import { needsCheck } from '@/features/catalog/flag-reasons';
 import { PriceSheet } from '@/features/catalog/price-sheet';
+import { CustomerModelPanel } from '@/features/model-finder/customer-model-panel';
 import { prettyModelName } from '@/features/stock/cell-identity';
 import { toUserMessage } from '@/lib/errors';
 import { plural } from '@/lib/format';
@@ -18,6 +19,7 @@ import {
   Badge,
   Button,
   Card,
+  Dialog,
   Chip,
   EmptyState,
   IconButton,
@@ -61,9 +63,11 @@ export default function SearchScreen() {
     }, [query]),
   );
   const [brandId, setBrandId] = useState<string | null>(null);
-  const openModelFinder = () => router.push('/modele-client');
-  // Site (> 1240 px) : carte « Le client ne connaît pas son modèle ? » fixe à droite.
+  // Site (> 1240 px) : carte « Le client ne connaît pas son modèle ? » fixe à droite ; sur le site
+  // (> 860 px), le QR s'ouvre dans une boîte de dialogue au lieu d'un écran plein.
   const { desktop, split } = useWebLayout();
+  const [qrOpen, setQrOpen] = useState(false);
+  const openModelFinder = () => (desktop ? setQrOpen(true) : router.push('/modele-client'));
   // Modèle trouvé par le QR du client (écran « Modèle du client ») : recherche pré-remplie.
   const params = useLocalSearchParams<{ q?: string; t?: string }>();
   const paramKey = params.q ? `${params.q}|${params.t ?? ''}` : null;
@@ -283,6 +287,24 @@ export default function SearchScreen() {
   if (desktop) {
     return (
       <Screen scroll={false} padded={false}>
+        <Dialog
+          visible={qrOpen}
+          onClose={() => setQrOpen(false)}
+          title="Modèle du client"
+          testID="model-dialog">
+          {shop ? (
+            <CustomerModelPanel
+              shopId={shop.shop_id}
+              onShowResults={(found) => {
+                setQrOpen(false);
+                router.navigate({
+                  pathname: '/search',
+                  params: { q: found, t: String(Date.now()) },
+                });
+              }}
+            />
+          ) : null}
+        </Dialog>
         <View style={[styles.desktopRow, split ? styles.desktopRowSplit : null]}>
           <View style={styles.flex}>{list}</View>
           {split ? (

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   Easing,
@@ -10,7 +10,13 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
-import { ScrollView, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
+import {
+  Platform,
+  ScrollView,
+  useWindowDimensions,
+  View,
+  type ScrollViewInstance,
+} from 'react-native';
 
 import {
   GlintPass,
@@ -73,6 +79,8 @@ type DisplayMapProps = {
   availableWidth?: number;
   /** Site : largeur minimale d'une case en « Tout » (30 px ; 24 px en une colonne). */
   minCell?: number;
+  /** Site : Échap désélectionne la case choisie. */
+  onDeselect?: () => void;
 };
 
 /** Écart entre les cases : 2 en vue « Tout » (tout le présentoir dans la largeur), 3 sinon. */
@@ -137,6 +145,74 @@ function takePulse(duration: number) {
  * tout le présentoir est visible ; « Zoom » et « Détail » agrandissent les cases et centrent la vue
  * sur la case choisie. Couleurs : vert disponible, orange faible, rouge vide.
  */
+const ARROWS: Record<string, [number, number]> = {
+  ArrowUp: [-1, 0],
+  ArrowDown: [1, 0],
+  ArrowLeft: [0, -1],
+  ArrowRight: [0, 1],
+};
+
+/**
+ * Site : clavier sur le plan. Les flèches passent d'une case à l'autre (les emplacements vides
+ * sont sautés), Entrée / Espace choisissent la case (bouton), Échap la désélectionne et rend le
+ * focus à la case. Rien sur iPhone ; inactif quand une boîte de dialogue est ouverte.
+ */
+function usePlanKeyboard(
+  grid: (string | null)[][],
+  selectedTestId: string | null,
+  onDeselect?: () => void,
+) {
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+    const positions = new Map<string, [number, number]>();
+    grid.forEach((cells, row) =>
+      cells.forEach((id, column) => {
+        if (id) positions.set(id, [row, column]);
+      }),
+    );
+    const focusCell = (id: string) =>
+      (document.querySelector(`[data-testid="${CSS.escape(id)}"]`) as HTMLElement | null)?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      const active = document.activeElement as HTMLElement | null;
+      if (active?.closest('[aria-modal="true"]')) return;
+      if (active && /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName)) return;
+      const current = active?.getAttribute('data-testid') ?? null;
+      const at = current ? positions.get(current) : undefined;
+      if (event.key === 'Escape') {
+        if (!selectedTestId || !onDeselect) return;
+        if (!at) focusCell(selectedTestId);
+        onDeselect();
+        return;
+      }
+      const move = ARROWS[event.key];
+      if (!move || !at) return;
+      event.preventDefault();
+      let [row, column] = at;
+      for (;;) {
+        row += move[0];
+        column += move[1];
+        const line = grid[row];
+        if (!line || column < 0 || column >= line.length) return;
+        // Rangée voisine : la case la plus proche dans la même colonne si celle-ci est vide.
+        const target =
+          line[column] ??
+          (move[0] !== 0
+            ? line
+                .map((id, index) => ({ id, distance: Math.abs(index - column) }))
+                .filter((item) => item.id)
+                .sort((a, b) => a.distance - b.distance)[0]?.id
+            : null);
+        if (target) {
+          focusCell(target);
+          return;
+        }
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [grid, selectedTestId, onDeselect]);
+}
+
 export function DisplayMap(props: DisplayMapProps) {
   const physical = physicalLayoutFor(props.layoutCode);
   return physical ? <PhysicalMap {...props} rows={physical.rows} /> : <SimpleGrid {...props} />;
@@ -153,8 +229,29 @@ function PhysicalMap({
   locateToken,
   availableWidth,
   minCell = 30,
+  onDeselect,
 }: DisplayMapProps & { rows: PhysicalCell[][] }) {
   const styles = useStyles();
+  // Identifiants des cases (ceux des tests), rangée par rangée, pour la navigation au clavier.
+  const grid = useMemo(
+    () =>
+      rows.map((cells) =>
+        cells.map((cell) =>
+          cell.kind === 'slot'
+            ? `slot-${cell.slotNumber}`
+            : cell.kind === 'empty'
+              ? null
+              : `cell-${cell.label}`,
+        ),
+      ),
+    [rows],
+  );
+  const selectedTestId = selectedKey
+    ? selectedKey.startsWith('slot-')
+      ? selectedKey
+      : `cell-${selectedKey.replace(/^(unnumbered|unlisted)-/, '')}`
+    : null;
+  usePlanKeyboard(grid, selectedTestId, onDeselect);
   const gap = gapFor(zoom);
   const desktop = availableWidth !== undefined;
   const framePadding = desktop ? FRAME_PADDING : framePaddingFor(zoom);
