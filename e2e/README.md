@@ -53,6 +53,10 @@ node e2e/search-to-sale.cjs /tmp/captures .data/demo-password.txt
 node e2e/modele-client.cjs /tmp/captures .data/demo-password.txt
 ```
 
+```bash
+node e2e/site-clavier.cjs /tmp/captures .data/demo-password.txt
+```
+
 Chaque script affiche `OK` / `ÉCHEC` par étape et se termine en erreur si une étape échoue.
 
 | Script | Ce qui est vérifié |
@@ -65,6 +69,7 @@ Chaque script affiche `OK` / `ÉCHEC` par étape et se termine en erreur si une 
 | `search-to-sale.cjs` | Parcours essentiel : recherche d'un modèle → la case est mise en évidence sur le présentoir avec son emplacement exact (rangée, rang) → « Vendu » en un geste puis « Annuler » (remise en stock tracée) ; cartes de résultat de hauteur identique ; rangée iPhone sans numéro AI ; vue « Tout » (73 cases à l'écran) et « Détail » centrée sur la case ; prix ajouté depuis la Recherche par le propriétaire, visible mais non modifiable par l'employé |
 | `modele-client.cjs` | « Le client ne connaît pas son modèle » : QR à usage unique (salarié) ; page web construite et servie localement, ouverte par un Samsung, un iPhone, un Android au code inconnu et un ordinateur émulés ; modèle affiché sur les deux écrans ; recherche pré-remplie ; QR déjà utilisé, inventé ou imprimé ; CSP stricte et aucune lecture sans compte |
 | `navigation.cjs` | Chaque écran atteint **uniquement par des clics** pour les trois profils ; « Se déconnecter » ne ferme que l'appareil courant ; « Déconnecter tous mes appareils » fait refuser immédiatement les autres sessions par le serveur |
+| `site-clavier.cjs` | Site web 1440 px **au clavier seul** : connexion (Entrée soumet), recherche « A12 » → case localisée, flèches / Entrée / Espace / Échap sur le plan, vente, panier, envoi, historique, dialogue QR (focus piégé, Échap, retour du focus), thème sombre (`theme-color`), déconnexion ; focus visible |
 
 Les modèles recherchés par ces scripts sont lus dans la base locale : aucun nom du catalogue
 fournisseur n'est écrit dans le dépôt.

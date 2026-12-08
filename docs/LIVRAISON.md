@@ -84,6 +84,12 @@ SNOWOLF est utilisé, réactivé avec votre accord (coût accepté) ; aucun autr
   horizontal ; un modèle compatible avec plusieurs cases n’est plus présenté comme une erreur
   (ADR 0013). Données de production inchangées.
 
+- **Site web** (ADR 0022, [site-web.md](site-web.md)) : la même application dans un navigateur
+  d'ordinateur. Au-delà de 860 px : barre latérale fixe (6 sections, badge du panier), contenu en
+  colonnes (Accueil, Commandes ; Présentoir et Recherche avec panneau à droite dès 1241 px),
+  connexion en 50/50, « Modèle du client » en boîte de dialogue, clavier (flèches sur le plan,
+  Échap, focus visible), survol. iPhone inchangé. Mise en ligne sur Vercel par vos soins.
+
 ## Fonctionnalités encore incomplètes
 
 | Élément | Ce qui manque |
@@ -93,6 +99,7 @@ SNOWOLF est utilisé, réactivé avec votre accord (coût accepté) ; aucun autr
 | Transfert de propriété d’une boutique | Fonction à écrire (nécessaire avant de supprimer un propriétaire) |
 | Essai sur iPhone réel | Procédure prête ([installation-iphone-windows.md](installation-iphone-windows.md)), jamais exécutée |
 | Serveur en ligne SNOWOLF | Installé (migrations, catalogue, comptes, boutique et présentoir d’essai) ; premier essai réel sur iPhone à faire ([serveur-snowolf.md](serveur-snowolf.md)) |
+| Site web en ligne | Déploiement Vercel à faire par le propriétaire du compte ; session du navigateur gardée en stockage local (à revoir avant ouverture large, ADR 0022) ; navigateurs réels (Safari, Firefox, mobiles) non testés ici |
 
 ## Tests (base reconstruite depuis zéro)
 

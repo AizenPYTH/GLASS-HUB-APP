@@ -11,7 +11,8 @@ les ventes et se réapprovisionner auprès de SNOWOLF. L’administration SNOWOL
 > **État de livraison** : [docs/LIVRAISON.md](docs/LIVRAISON.md) ·
 > **Première version TestFlight** : [docs/testflight.md](docs/testflight.md) ·
 > **Serveur en ligne SNOWOLF** : [docs/serveur-snowolf.md](docs/serveur-snowolf.md) ·
-> **Publication App Store** : [docs/app-store.md](docs/app-store.md)
+> **Publication App Store** : [docs/app-store.md](docs/app-store.md) ·
+> **Site web (Vercel)** : [docs/site-web.md](docs/site-web.md)
 
 ## État d’avancement (réel)
 
@@ -35,6 +36,7 @@ au format iPhone. **Rien n’a encore été exécuté sur un iPhone** (aucune co
 | Recherche (marque / modèle → référence AI, case, stock) | ✅ | Données fournisseur réelles, compatibilités douteuses et validées distinguées |
 | Modèle du client par QR code : le client scanne, son modèle s’affiche sur son téléphone et sur celui du vendeur (sans application) | ✅ | pgTAP + Jest + parcours navigateur (Samsung, iPhone, Android inconnu) ; page web à mettre en ligne une fois ([docs/page-modele.md](docs/page-modele.md), ADR 0020) |
 | Interface « Atelier » : plan pleine largeur avec règle et rangée repérée, case localisée, ventes et panier animés, stock en direct visible ; animations réduites respectées | ✅ | Contrastes (Jest) + parcours navigateur + captures clair/sombre iPhone SE et 15 Pro (ADR 0021) |
+| Site web : même application sur ordinateur (barre latérale, colonnes, connexion 50/50, QR en dialogue, clavier, survol) ; iPhone inchangé | ✅ | Parcours au clavier seul + captures 360 → 1920 px clair/sombre + build de production avec en-têtes Vercel ; mise en ligne par vos soins ([docs/site-web.md](docs/site-web.md), ADR 0022) |
 | Fiche référence (liste virtualisée des modèles compatibles, filtre, vente, mouvement, seuils, historique) | ✅ | Parcours navigateur |
 | Ventes (bloquées à 0, anti-doublon, ventes simultanées, quantité) | ✅ | Serveur + écran (plan et fiche) |
 | Présentoir : plan réel 17 × 5 (marque, nom, quantité ; rangée iPhone sans AI), historique | ✅ | Parcours navigateur |
@@ -90,6 +92,7 @@ Importer le catalogue fournisseur (le fichier Excel n’est jamais versionné) :
 | `npm run catalog:import -- <fichier.xlsx>` | Analyse le catalogue fournisseur et prépare l’import |
 | `npm run catalog:load` | Charge le catalogue préparé dans la base locale (sans `psql`, compatible Windows) |
 | `npm run site:modele` | Construit la page web « Votre modèle » dans `dist-modele/` (voir [docs/page-modele.md](docs/page-modele.md)) |
+| `npm run site:web` | Construit le site GlassHub Pro dans `dist/` pour Vercel (voir [docs/site-web.md](docs/site-web.md)) |
 
 ## Organisation
 
