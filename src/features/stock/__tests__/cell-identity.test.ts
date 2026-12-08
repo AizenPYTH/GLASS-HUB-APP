@@ -3,7 +3,10 @@ import { displayCode } from '../physical-layout';
 
 describe('marque et nom d’une case', () => {
   it('rangée iPhone : Apple, sans nom ni numéro AI', () => {
-    expect(cellIdentity('n’importe quoi', { iphoneRow: true })).toEqual({ brand: 'Apple', name: null });
+    expect(cellIdentity('n’importe quoi', { iphoneRow: true })).toEqual({
+      brand: 'Apple',
+      name: null,
+    });
     expect(displayCode('AI-07')).toBe('IP12PM');
     expect(displayCode('AI-01')).toBe('IP6/7/8');
     expect(displayCode('AI-16')).toBe('AI-16');
@@ -33,5 +36,13 @@ describe('nom de modèle lisible (affichage seulement)', () => {
     expect(prettyModelName('SAM Z99', 'Samsung')).toBe('Galaxy Z99');
     expect(prettyModelName('RM NOTE 99', 'Redmi')).toBe('Redmi Note 99');
     expect(prettyModelName('IP 15', null)).toBe('IP 15');
+  });
+});
+
+describe('noms en chinois du fichier fournisseur (exemples fictifs)', () => {
+  it('affiche la case et le modèle en caractères latins', () => {
+    expect(cellIdentity('荣耀00青春')).toEqual({ brand: 'Honor', name: '00 Youth' });
+    expect(prettyModelName('红米K00至尊版', 'Redmi')).toBe('Redmi K00 Ultra');
+    expect(prettyModelName('传音HOT 00')).toBe('Infinix Hot 00');
   });
 });

@@ -13,7 +13,7 @@ import {
   type OrderStatus,
 } from '@/features/orders/api';
 import { orderStatusTone } from '@/features/orders/status-tone';
-import { displayCode } from '@/features/stock/physical-layout';
+import { referenceLabel } from '@/features/stock/physical-layout';
 import { toUserMessage } from '@/lib/errors';
 import { formatDateTime, formatPrice } from '@/lib/format';
 import {
@@ -205,7 +205,7 @@ export default function OrderScreen() {
           return (
             <DataRow
               key={item.id}
-              label={`${displayCode(item.products?.code) ?? 'Réf.'} × ${item.quantity}`}
+              label={`${referenceLabel(item.products) ?? 'Réf.'} × ${item.quantity}`}
               hint={
                 item.quantity_received !== null
                   ? `${item.quantity_received} reçue(s)${short ? ' · manquant' : ''}`
@@ -365,13 +365,13 @@ export default function OrderScreen() {
         {data.order_items.map((item) => (
           <View key={item.id} style={styles.receiveRow}>
             <View style={styles.flex}>
-              <Text variant="code">{displayCode(item.products?.code) ?? 'Réf.'}</Text>
+              <Text variant="code">{referenceLabel(item.products) ?? 'Réf.'}</Text>
               <Text variant="footnote" color="textSecondary">
                 Commandé : {item.quantity}
               </Text>
             </View>
             <Stepper
-              label={`Reçu ${displayCode(item.products?.code) ?? ''}`}
+              label={`Reçu ${referenceLabel(item.products) ?? ''}`}
               value={received[item.product_id] ?? item.quantity}
               min={0}
               max={item.quantity}

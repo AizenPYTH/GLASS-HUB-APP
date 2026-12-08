@@ -1,4 +1,10 @@
-import { physicalLayoutFor, slotLabel, slotPosition, slotTitle } from '../physical-layout';
+import {
+  physicalLayoutFor,
+  referenceLabel,
+  slotLabel,
+  slotPosition,
+  slotTitle,
+} from '../physical-layout';
 
 const layout = physicalLayoutFor('GH76-V1')!;
 const cells = layout.rows.flat();
@@ -11,10 +17,12 @@ describe('disposition physique du présentoir GlassHub 76', () => {
     for (const row of layout.rows) expect(row).toHaveLength(17);
   });
 
-  it('place chaque référence numérotée AI-01 à AI-76 une seule fois, sauf 41, 47 et 48', () => {
-    const expected = Array.from({ length: 76 }, (_, i) => i + 1).filter(
-      (n) => ![41, 47, 48].includes(n),
-    );
+  it('place AI-01 à AI-76 une seule fois (sauf 41, 47 et 48), puis les cases 17AIR et 18DUO', () => {
+    const expected = [
+      ...Array.from({ length: 76 }, (_, i) => i + 1).filter((n) => ![41, 47, 48].includes(n)),
+      83,
+      84,
+    ];
     expect([...slots].sort((a, b) => a - b)).toEqual(expected);
     expect(new Set(slots).size).toBe(slots.length);
   });
@@ -34,8 +42,16 @@ describe('disposition physique du présentoir GlassHub 76', () => {
       Array.from({ length: 15 }, (_, i) => i + 1),
     );
     expect(top[0]).toMatchObject({ label: 'IP6/7/8' });
-    expect(top[15]).toEqual({ kind: 'unnumbered', label: '17AIR' });
-    expect(top[16]).toEqual({ kind: 'unlisted', label: '18DUO' });
+    expect(top[15]).toEqual({ kind: 'slot', slotNumber: 83, label: '17AIR' });
+    expect(top[16]).toEqual({ kind: 'slot', slotNumber: 84, label: '18DUO' });
+    expect(slotLabel(83)).toBe('17AIR');
+    expect(slotLabel(84)).toBe('18DUO');
+    expect(referenceLabel({ code: null, display_layout_slots: [{ slot_number: 84 }] })).toBe(
+      '18DUO',
+    );
+    expect(referenceLabel({ code: 'AI-16', display_layout_slots: [{ slot_number: 16 }] })).toBe(
+      'AI-16',
+    );
     expect(top.some((cell) => /^Ai\d/.test(cell.label ?? ''))).toBe(false);
   });
 

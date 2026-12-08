@@ -4,8 +4,8 @@
  *
  * - Rangée 1 : les iPhone. Les étiquettes du présentoir ne portent pas de numéro AI ; les
  *   15 premières correspondent aux références AI-01 à AI-15 (vérifié avec les modèles compatibles
- *   du catalogue), puis « 17AIR » (référence sans numéro du catalogue) et « 18DUO » (aucune
- *   référence dans le catalogue actuel).
+ *   du catalogue), puis « 17AIR » (référence sans numéro AI du catalogue) et « 18DUO » (référence
+ *   ajoutée par SNOWOLF), reliées en base aux cases 83 et 84 du plan pour suivre leur stock.
  * - Rangées 2 à 5 : étiquettes Ai16 à Ai76. Les numéros 41, 47 et 48 n'existent pas sur le
  *   présentoir : on passe de Ai40 à Ai42, puis de Ai46 à Ai49. Aucun emplacement ne leur est donné.
  * - Rangée 5 : après Ai76, emplacements vides étiquetés Ai77 à Ai82, puis 4 emplacements vides
@@ -50,6 +50,10 @@ const IPHONE_ROW_LABELS = [
   '15PM',
 ] as const;
 
+/** Numéros internes (plan GH76-V1 en base) des cases « 17AIR » et « 18DUO » de la rangée iPhone. */
+export const AIR_SLOT = 83;
+export const DUO_SLOT = 84;
+
 const slot = (n: number): PhysicalCell => ({ kind: 'slot', slotNumber: n, label: `Ai${n}` });
 const range = (from: number, to: number) =>
   Array.from({ length: to - from + 1 }, (_, index) => from + index);
@@ -64,8 +68,10 @@ const GH76_V1: PhysicalLayout = {
         slotNumber: index + 1,
         label,
       })),
-      { kind: 'unnumbered', label: '17AIR' },
-      { kind: 'unlisted', label: '18DUO' },
+      // Cases 16 et 17 de la rangée : reliées en base aux cases 83 et 84 du plan (hors
+      // numérotation AI), jamais affichées sous ce numéro.
+      { kind: 'slot', slotNumber: AIR_SLOT, label: '17AIR' },
+      { kind: 'slot', slotNumber: DUO_SLOT, label: '18DUO' },
     ],
     range(16, 32).map(slot),
     [...range(33, 40), ...range(42, 46), ...range(49, 52)].map(slot),
@@ -126,4 +132,21 @@ export function displayCode(code: string | null | undefined): string | null {
   const match = code?.match(/^AI-(\d{2})$/);
   const n = match ? Number(match[1]) : 0;
   return n >= 1 && n <= 15 ? slotLabel(n) : (code ?? null);
+}
+
+/**
+ * Nom affiché d'une référence d'après sa fiche : code AI, sinon l'étiquette de sa case (« 17AIR »,
+ * « 18DUO » pour les références sans numéro AI).
+ */
+export function referenceLabel(
+  product:
+    | {
+        code?: string | null;
+        display_layout_slots?: readonly { slot_number: number }[] | null;
+      }
+    | null
+    | undefined,
+): string | null {
+  const slotNumber = product?.display_layout_slots?.[0]?.slot_number;
+  return displayCode(product?.code) ?? (slotNumber ? slotLabel(slotNumber) : null);
 }

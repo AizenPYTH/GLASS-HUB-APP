@@ -23,7 +23,7 @@ import {
   type MapSelection,
   type MapZoom,
 } from '@/features/stock/display-map';
-import { slotPosition } from '@/features/stock/physical-layout';
+import { AIR_SLOT, slotPosition } from '@/features/stock/physical-layout';
 import { useQuickSale } from '@/features/stock/quick-sale';
 import { SaleSheet, type SaleTarget } from '@/features/stock/sale-sheet';
 import { getStockStatus, stockStatusLabel, stockStatusTone } from '@/features/stock/stock-status';
@@ -122,12 +122,10 @@ export default function DisplayScreen() {
   const planSlots = plan.data?.slots;
   if (params.t && params.focus && planSlots && appliedFocus !== params.t) {
     setAppliedFocus(params.t);
-    if (params.focus === '17AIR') {
-      setSelected({ kind: 'unnumbered', label: '17AIR' });
-    } else {
-      const slot = planSlots.find((item) => item.slot_number === Number(params.focus));
-      setSelected(slot ? { kind: 'slot', slot } : null);
-    }
+    // « 17AIR » : ancien lien, la case est désormais la case AIR_SLOT du plan.
+    const focusSlot = params.focus === '17AIR' ? AIR_SLOT : Number(params.focus);
+    const slot = planSlots.find((item) => item.slot_number === focusSlot);
+    setSelected(slot ? { kind: 'slot', slot } : null);
     setForModel(params.model ?? null);
     setForModelId(params.mid && /^[0-9a-f-]{36}$/i.test(params.mid) ? params.mid : null);
   }

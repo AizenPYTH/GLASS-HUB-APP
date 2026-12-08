@@ -1,4 +1,5 @@
 import { compactSearchKey } from '../../../src/features/catalog/search-key';
+import { latinName } from '../../../src/features/catalog/latin-name';
 import { buildSearchText, extractRegionVariant } from './aliases';
 import { resolveBrand } from './brands';
 import type {
@@ -126,7 +127,7 @@ export function analyzeCatalog(workbook: ParsedWorkbook): CatalogAnalysis {
         brandName,
         supplierName,
         modelKey,
-        displayName: supplierName,
+        displayName: latinName(supplierName),
         regionVariant: extractRegionVariant(supplierName),
         searchText: '',
         needsReview: !brand || brand.needsReview,

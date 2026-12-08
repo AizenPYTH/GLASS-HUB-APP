@@ -15,7 +15,7 @@ const REGION_PATTERNS: { pattern: RegExp; label: string }[] = [
   { pattern: /国外版|国外/u, label: 'Hors Chine' },
   { pattern: /香港/u, label: 'Hong Kong' },
   { pattern: /俄罗斯/u, label: 'Russie' },
-  { pattern: /解锁版/u, label: 'Version « 解锁版 » (à confirmer)' },
+  { pattern: /解锁版/u, label: 'Débloquée (à confirmer)' },
 ];
 
 const REGION_STRIP = /国际版|国际|国内版|国内|印度版|印度|INDIA版|欧版|国外版|国外|香港|俄罗斯|解锁版/giu;

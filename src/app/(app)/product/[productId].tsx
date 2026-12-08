@@ -11,7 +11,7 @@ import {
 import { useState } from 'react';
 import { SectionList, StyleSheet, View } from 'react-native';
 
-import { displayCode, slotTitle } from '@/features/stock/physical-layout';
+import { referenceLabel, slotTitle } from '@/features/stock/physical-layout';
 import { useSession } from '@/features/auth/session-provider';
 import { PriceSheet } from '@/features/catalog/price-sheet';
 import { useQuickSale } from '@/features/stock/quick-sale';
@@ -22,6 +22,7 @@ import {
   type CompatibilityRow,
 } from '@/features/catalog/compatibility-list';
 import { describeCheckReasons, needsCheck } from '@/features/catalog/flag-reasons';
+import { latinName, latinRegion } from '@/features/catalog/latin-name';
 import { useStockLevels, useStockMovements } from '@/features/stock/api';
 import { MovementRow } from '@/features/stock/movement-row';
 import { MovementSheet, type MovementTarget } from '@/features/stock/movement-sheet';
@@ -78,7 +79,7 @@ export default function ProductScreen() {
   const data = product.data;
   const line = levels.data?.find((l) => l.productId === productId);
   const status = getStockStatus(line?.quantity, line?.alertThreshold);
-  const code = displayCode(data?.code) ?? 'Sans numéro';
+  const code = referenceLabel(data) ?? 'Sans numéro';
   const slot = data?.display_layout_slots?.[0]?.slot_number ?? null;
   const rows = (data?.compatibilities ?? []) as CompatibilityRow[];
   const counts = countVisible(rows);
@@ -448,8 +449,11 @@ function CompatibilityItem({
   const styles = useStyles();
   const model = row.device_models;
   const flagged = needsCheck(row.status, row.flag_reasons);
-  const supplierName =
-    model?.supplier_name && model.supplier_name !== model.display_name ? model.supplier_name : null;
+  const modelName = latinName(model?.display_name) ?? 'Modèle';
+  // Nom d'origine du fournisseur, montré seulement s'il apporte une information (en caractères latins).
+  const supplierLatin = latinName(model?.supplier_name);
+  const supplierName = supplierLatin && supplierLatin !== modelName ? supplierLatin : null;
+  const region = latinRegion(model?.region_variant);
   return (
     <Enter
       index={index}
@@ -459,7 +463,7 @@ function CompatibilityItem({
         last ? styles.itemLast : null,
       ]}
       accessible
-      accessibilityLabel={model?.display_name ?? 'Modèle'}>
+      accessibilityLabel={modelName}>
       <View style={[styles.itemIcon, flagged ? { backgroundColor: colors.warningSoft } : null]}>
         {flagged ? (
           <TriangleAlert size={16} color={colors.warning} />
@@ -469,11 +473,11 @@ function CompatibilityItem({
       </View>
       <View style={styles.flex}>
         <Text variant="bodyStrong" numberOfLines={2}>
-          {model?.display_name ?? 'Modèle'}
+          {modelName}
         </Text>
-        {supplierName || model?.region_variant ? (
+        {supplierName || region ? (
           <Text variant="footnote" color="textSecondary" numberOfLines={2}>
-            {[model?.region_variant, supplierName ? `Fournisseur : ${supplierName}` : null]
+            {[region, supplierName ? `Fournisseur : ${supplierName}` : null]
               .filter(Boolean)
               .join(' · ')}
           </Text>

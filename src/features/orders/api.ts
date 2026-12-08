@@ -24,7 +24,7 @@ export function useOrders(displayId: string | null | undefined) {
         .from('orders')
         .select(
           `id, reference, status, total_cents, has_unpriced_items, has_shortage, currency, submitted_at, created_at,
-           order_items ( id, product_id, quantity, unit_price_cents, products ( code, unit_price_cents ) )`,
+           order_items ( id, product_id, quantity, unit_price_cents, products ( code, unit_price_cents, display_layout_slots ( slot_number ) ) )`,
         )
         .eq('display_id', displayId!)
         .order('created_at', { ascending: false })
@@ -144,7 +144,7 @@ export function useOrder(orderId: string | undefined) {
           `id, shop_id, reference, status, notes, total_cents, has_unpriced_items, has_shortage, currency,
            created_at, submitted_at, confirmed_at, shipped_at, received_at, cancelled_at,
            shops ( name ), displays ( code ),
-           order_items ( id, product_id, quantity, quantity_received, unit_price_cents, products ( code ) ),
+           order_items ( id, product_id, quantity, quantity_received, unit_price_cents, products ( code, display_layout_slots ( slot_number ) ) ),
            order_events ( id, from_status, to_status, note, created_at )`,
         )
         .eq('id', orderId!)

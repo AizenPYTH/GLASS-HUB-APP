@@ -1,3 +1,5 @@
+import { latinName } from '@/features/catalog/latin-name';
+
 /**
  * Marque et nom d'une case, lus dans le « modèle principal » de la référence (donnée fournisseur,
  * affichée seulement : rien n'est modifié ni validé). Rangée iPhone : marque Apple, sans nom AI.
@@ -20,14 +22,17 @@ const PREFIXES: readonly { pattern: RegExp; brand: string; replaceWith?: string 
   { pattern: /^(?=HOT\s)/i, brand: 'Infinix' },
 ];
 
+/** Nom en caractères latins : chiffres et sigles en majuscules, le reste en casse titre. */
 function tidy(name: string): string {
-  return name
+  return latinName(name)
     .split(/\s+/)
     .filter(Boolean)
     .map((word) =>
-      /\d/.test(word) || /[^\x00-\x7F]/.test(word) || word.length <= 2
-        ? word.toUpperCase()
-        : word.charAt(0).toUpperCase() + word.slice(1).toLowerCase(),
+      word.startsWith('(') || /[^\x00-\x7F]/.test(word)
+        ? word
+        : /\d/.test(word) || word.length <= 2
+          ? word.toUpperCase()
+          : word.charAt(0).toUpperCase() + word.slice(1).toLowerCase(),
     )
     .join(' ');
 }

@@ -5,7 +5,7 @@ import { newRequestId } from '@/lib/request-id';
 import { supabase } from '@/lib/supabase/client';
 
 import { prettyModelName } from './cell-identity';
-import { displayCode } from './physical-layout';
+import { referenceLabel } from './physical-layout';
 
 const overviewSchema = z.object({
   references_total: z.number(),
@@ -61,7 +61,7 @@ export function useStockLevels(displayId: string | null | undefined) {
       return (data ?? [])
         .map((row) => ({
           productId: row.product_id,
-          code: displayCode(row.products?.code),
+          code: referenceLabel(row.products),
           mainModel: row.products?.supplier_main_model ?? null,
           status: row.products?.status ?? 'active',
           quantity: row.quantity,
@@ -125,7 +125,10 @@ export type StockMovement = {
   reason: string | null;
   performed_at: string;
   product_id: string;
-  products: { code: string | null } | null;
+  products: {
+    code: string | null;
+    display_layout_slots?: { slot_number: number }[] | null;
+  } | null;
   /** Modèle cherché puis vendu (ventes faites depuis la Recherche). */
   model: string | null;
 };
@@ -153,7 +156,7 @@ export function useStockMovements(
       let query = supabase
         .from('stock_movements')
         .select(
-          'id, movement_type, quantity_delta, quantity_after, reason, performed_at, product_id, products ( code ), sale_models ( device_models ( display_name, brands ( name ) ) )',
+          'id, movement_type, quantity_delta, quantity_after, reason, performed_at, product_id, products ( code, display_layout_slots ( slot_number ) ), sale_models ( device_models ( display_name, brands ( name ) ) )',
         )
         .eq('display_id', displayId!)
         .order('performed_at', { ascending: false })

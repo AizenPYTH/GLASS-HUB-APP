@@ -3,7 +3,7 @@ import { PackageCheck, Plus, Send, ShoppingCart, Truck } from 'lucide-react-nati
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { displayCode, slotTitle } from '@/features/stock/physical-layout';
+import { referenceLabel, slotTitle } from '@/features/stock/physical-layout';
 import { useSession } from '@/features/auth/session-provider';
 import { compactSearchKey } from '@/features/catalog/search-key';
 import { DisplaySwitcher } from '@/features/displays/display-switcher';
@@ -181,7 +181,7 @@ export default function OrdersScreen() {
       {cartItems.map((item) => (
         <View key={item.id} style={styles.cartItem}>
           <View style={styles.flex}>
-            <Text variant="code">{displayCode(item.products?.code) ?? 'Réf.'}</Text>
+            <Text variant="code">{referenceLabel(item.products) ?? 'Réf.'}</Text>
             <Text
               variant="footnote"
               color={item.products?.unit_price_cents == null ? 'warning' : 'textSecondary'}>
@@ -192,12 +192,12 @@ export default function OrdersScreen() {
           </View>
           <Stepper
             compact
-            label={`Quantité ${displayCode(item.products?.code) ?? ''}`}
+            label={`Quantité ${referenceLabel(item.products) ?? ''}`}
             value={item.quantity}
             min={0}
             disabled={setItem.isPending}
             onChange={(quantity) =>
-              void setQuantity(item.product_id, quantity, displayCode(item.products?.code) ?? null)
+              void setQuantity(item.product_id, quantity, referenceLabel(item.products) ?? null)
             }
           />
         </View>
@@ -388,7 +388,7 @@ export default function OrdersScreen() {
           {cartItems.map((item, index) => (
             <DataRow
               key={item.id}
-              label={`${displayCode(item.products?.code) ?? 'Réf.'} × ${item.quantity}`}
+              label={`${referenceLabel(item.products) ?? 'Réf.'} × ${item.quantity}`}
               value={
                 item.products?.unit_price_cents == null ? (
                   'Prix SNOWOLF'

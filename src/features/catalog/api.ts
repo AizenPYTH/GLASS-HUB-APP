@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { displayCode } from '@/features/stock/physical-layout';
+import { latinName, latinRegion } from '@/features/catalog/latin-name';
+import { displayCode, slotLabel } from '@/features/stock/physical-layout';
 import { supabase } from '@/lib/supabase/client';
 
 export type CatalogHit = {
@@ -35,13 +36,14 @@ export async function searchCatalog(params: {
   // Les colonnes issues de jointures externes peuvent être nulles : on normalise explicitement.
   return (data ?? []).map((row) => ({
     deviceModelId: row.device_model_id,
-    modelName: row.model_name,
+    modelName: latinName(row.model_name),
     supplierName: row.supplier_name,
-    regionVariant: row.region_variant ?? null,
+    regionVariant: latinRegion(row.region_variant),
     brandId: row.brand_id ?? null,
     brandName: row.brand_name ?? null,
     productId: row.product_id,
-    productCode: displayCode(row.product_code),
+    productCode:
+      displayCode(row.product_code) ?? (row.slot_number ? slotLabel(row.slot_number) : null),
     productStatus: row.product_status,
     slotNumber: row.slot_number ?? null,
     compatibilityStatus: row.compatibility_status,
