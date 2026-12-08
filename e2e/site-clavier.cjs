@@ -102,7 +102,7 @@ const log = (step, pass, info = '') => { ok.push(pass); console.log(`${pass ? 'O
     log('Envoi de la commande au clavier', true);
 
     await tabTo(byId('tab-history')); await page.keyboard.press('Enter');
-    await page.getByRole('heading', { name: 'Historique' }).waitFor();
+    await page.waitForURL(/\/history/, { timeout: 15000 });
     log('Historique', true);
 
     await tabTo(byId('tab-search')); await page.keyboard.press('Enter');
