@@ -31,6 +31,16 @@ describe('checkBuildEnv', () => {
     expect(result).toMatchObject({ ok: true, errors: [], warnings: [] });
   });
 
+  it('signale une adresse avec chemin (/rest/v1) sans bloquer la compilation', () => {
+    const result = checkBuildEnv({
+      EAS_BUILD_PROFILE: 'production',
+      EXPO_PUBLIC_SUPABASE_URL: 'https://exemple-fictif.supabase.co/rest/v1/',
+      EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: publicKey,
+    });
+    expect(result.ok).toBe(true);
+    expect(result.warnings.join(' ')).toMatch(/rest\/v1/);
+  });
+
   it('refuse en production un serveur absent, en http ou sur le réseau local', () => {
     expect(checkBuildEnv({ EAS_BUILD_PROFILE: 'production' }).ok).toBe(false);
     for (const url of [

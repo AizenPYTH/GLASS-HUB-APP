@@ -20,7 +20,7 @@ large, la barre latérale remplace la barre d'onglets.
 2. **Framework Preset** : « Other ». Ne changez rien d'autre : `vercel.json` fournit la commande
    de construction (`npm run site:web`) et le dossier publié (`dist`).
 3. **Environment Variables** (Production et Preview) — les mêmes valeurs que pour l'application :
-   - `EXPO_PUBLIC_SUPABASE_URL` : `https://<votre-projet>.supabase.co`
+   - `EXPO_PUBLIC_SUPABASE_URL` : `https://<votre-projet>.supabase.co`, sans `/rest/v1` à la fin (l’adresse « REST » du tableau de bord est corrigée automatiquement, mais un avertissement s’affiche au build)
    - `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` : la clé **publique** (« publishable key » du tableau de bord Supabase)
 
    Jamais la clé secrète : la construction s'arrête si une clé secrète, une adresse en `http` ou

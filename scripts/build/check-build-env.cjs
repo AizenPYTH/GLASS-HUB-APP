@@ -69,6 +69,11 @@ function checkBuildEnv(env) {
           'EXPO_PUBLIC_SUPABASE_URL doit utiliser https pour un build TestFlight / App Store.',
         );
       }
+      if (parsed && parsed.pathname.replace(/\/+$/, '') !== '') {
+        warnings.push(
+          'EXPO_PUBLIC_SUPABASE_URL contient un chemin (ex. /rest/v1) : l’application le retire, mais indiquez l’adresse du projet seule (https://<projet>.supabase.co).',
+        );
+      }
       if (parsed && PRIVATE_HOST.test(parsed.hostname)) {
         problems.push(
           'EXPO_PUBLIC_SUPABASE_URL désigne une machine du réseau local : inaccessible aux testeurs.',
