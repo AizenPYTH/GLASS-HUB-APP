@@ -54,3 +54,4 @@ export { desktopMetrics, useWebLayout, webBreakpoints } from './theme/layout';
 export { DesktopColumns } from './components/desktop-columns';
 export { Dialog, type DialogProps } from './components/dialog';
 export { WebDocumentTheme } from './components/web-document';
+export { WebForm, type WebFormProps } from './components/web-form';

@@ -42,3 +42,13 @@ Ouvrir `https://glasshub-pro.expo.app` sur un téléphone : le modèle doit s’
 avec un autre téléphone → le modèle apparaît sur les deux écrans.
 
 À refaire seulement si la page change ou si le serveur Supabase change d’adresse.
+
+## Si la page reste sur « Recherche du modèle… »
+
+Une page construite avec une version antérieure au 8 décembre 2026 sous Windows ne fonctionne
+pas : git y extrait les fichiers avec des fins de ligne Windows (CRLF), le navigateur les
+convertit avant de vérifier l’empreinte du script inscrite dans la politique de sécurité, et
+l’empreinte ne correspond plus. Script et style sont alors bloqués : la page reste sur
+« Recherche du modèle… », sans mise en forme, et rien n’est envoyé au vendeur. La construction
+convertit désormais les fins de ligne. Récupérer la dernière version du projet, puis refaire les
+étapes 1 et 2 (`npm run site:modele`, puis le déploiement).

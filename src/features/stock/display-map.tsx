@@ -73,12 +73,10 @@ type DisplayMapProps = {
    */
   locateToken?: string | null;
   /**
-   * Site (> 860 px) : largeur disponible pour le plan. Cases proportionnelles en « Tout » (jamais
-   * sous `minCell`), cadre arrondi, case choisie ×1,18. Absent sur iPhone.
+   * Site (> 860 px) : largeur disponible pour le plan. Cases proportionnelles en « Tout » (tout
+   * le présentoir tient dans la largeur), cadre arrondi, case choisie ×1,18. Absent sur iPhone.
    */
   availableWidth?: number;
-  /** Site : largeur minimale d'une case en « Tout » (30 px ; 24 px en une colonne). */
-  minCell?: number;
   /** Site : Échap désélectionne la case choisie. */
   onDeselect?: () => void;
 };
@@ -118,11 +116,14 @@ export function tileSize(zoom: MapZoom, windowWidth: number, columns: number) {
   return { width, height: Math.round((width * 25) / 18) };
 }
 
-/** Site : cases proportionnelles à la largeur disponible (`1fr`), jamais sous `minCell`. */
-export function desktopTileSize(availableWidth: number, columns: number, minCell: number) {
+/**
+ * Site, vue « Tout » : cases proportionnelles à la largeur disponible (`1fr`), toujours
+ * entièrement visibles (jamais de défilement horizontal) ; 72 px au plus.
+ */
+export function desktopTileSize(availableWidth: number, columns: number) {
   const gap = gapFor('fit');
   const inner = availableWidth - FRAME_PADDING * 2 - 2 - ROW_LABEL - gap * (columns - 1);
-  const width = Math.min(72, Math.max(minCell, Math.floor(inner / columns)));
+  const width = Math.max(14, Math.min(72, Math.floor(inner / columns)));
   return { width, height: Math.round((width * 25) / 18) };
 }
 
@@ -228,7 +229,6 @@ function PhysicalMap({
   onZoomStep,
   locateToken,
   availableWidth,
-  minCell = 30,
   onDeselect,
 }: DisplayMapProps & { rows: PhysicalCell[][] }) {
   const styles = useStyles();
@@ -263,7 +263,7 @@ function PhysicalMap({
   const columns = rows[0]?.length ?? 17;
   const size =
     desktop && zoom === 'fit'
-      ? desktopTileSize(windowWidth, columns, minCell)
+      ? desktopTileSize(windowWidth, columns)
       : tileSize(zoom, windowWidth, columns);
 
   // Colonne et rangée de la case choisie : la vue zoomée se centre dessus, la règle et la bande de

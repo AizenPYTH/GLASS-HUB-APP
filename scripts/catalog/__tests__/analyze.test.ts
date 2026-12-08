@@ -104,6 +104,11 @@ describe('alias de recherche', () => {
     expect(keys).toEqual(expect.arrayContaining(['红米NOTE0', 'REDMINOTE0', 'NOTE0']));
   });
 
+  it('trouve le nom affiché en caractères latins (édition traduite)', () => {
+    const keys = buildSearchText('荣耀00活力版', 'Honor').split(' ');
+    expect(keys).toEqual(expect.arrayContaining(['HONOR00VITALITY', '00VITALITY']));
+  });
+
   it('retire le préfixe de marque pour les saisies courtes', () => {
     expect(buildSearchText('VIVO Q9', 'vivo').split(' ')).toContain('Q9');
   });

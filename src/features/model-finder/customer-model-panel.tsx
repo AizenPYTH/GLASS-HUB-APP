@@ -45,10 +45,16 @@ function timeOf(iso: string) {
 export function CustomerModelPanel({
   shopId,
   onShowResults,
+  wide = false,
 }: {
   shopId: string;
   /** Recherche pré-remplie avec le modèle trouvé. */
   onShowResults: (query: string) => void;
+  /**
+   * Site (boîte de dialogue) : QR à gauche, explications à droite, pour que tout tienne à l'écran
+   * sans faire défiler. Sur iPhone : contenu en colonne.
+   */
+  wide?: boolean;
 }) {
   const { colors } = useTheme();
   const create = useCreateModelLookup();
@@ -83,6 +89,134 @@ export function CustomerModelPanel({
 
   const showResults = onShowResults;
 
+  const title = confirmed ? 'Modèle trouvé' : 'Le client ne connaît pas son modèle ?';
+  const steps = (
+    <View style={styles.steps}>
+      {STEPS.map((step, index) => (
+        <View key={index} style={styles.step}>
+          <View style={[styles.stepNumber, { backgroundColor: colors.accentSoft }]}>
+            <Text variant="footnote" color="accentText">
+              {index + 1}
+            </Text>
+          </View>
+          <Text variant="callout" style={styles.stepText}>
+            {step}
+          </Text>
+        </View>
+      ))}
+    </View>
+  );
+
+  const qrCard = ticket ? (
+    <Card>
+      <View style={styles.qrBlock}>
+        <QrHalo
+          waiting={!expired && !data?.detectedAt}
+          detectedKey={data?.detectedAt ?? null}
+          size={240}>
+          <View style={expired ? styles.qrExpired : undefined}>
+            <QrCode
+              value={modelPageLink(ticket.token)}
+              size={240}
+              accessibilityLabel="QR code à scanner par le client pour trouver son modèle"
+            />
+          </View>
+        </QrHalo>
+        {expired ? (
+          <Notice tone="warning" message="Ce QR code a expiré." />
+        ) : data?.detectedAt ? (
+          <DetectedState
+            platform={data.platform}
+            modelCode={data.modelCode}
+            candidates={data.candidates}
+            onPick={showResults}
+          />
+        ) : (
+          <View style={styles.waiting} testID="model-waiting">
+            <WaitingDot />
+            <Clock3 size={16} color={colors.textSecondary} />
+            <Text variant="footnote" color="textSecondary">
+              En attente du scan · valable jusqu’à {timeOf(ticket.expiresAt)}
+            </Text>
+          </View>
+        )}
+        {expired || finished ? (
+          <Button
+            label="Nouveau QR code"
+            icon={RefreshCw}
+            onPress={newCode}
+            loading={create.isPending}
+            testID="model-new"
+          />
+        ) : null}
+      </View>
+    </Card>
+  ) : null;
+
+  const resultCard =
+    confirmed && data ? (
+      <ResultPop>
+        <Card testID="model-result">
+          <View style={styles.result}>
+            <Text variant="caption" color="accentText">
+              Modèle du client
+            </Text>
+            <Text variant="display" testID="model-result-name">
+              {displayName(data.brand, data.modelName!)}
+            </Text>
+            {data.modelCode ? (
+              <Text variant="footnote" color="textSecondary">
+                Référence fabricant : {data.modelCode}
+              </Text>
+            ) : null}
+            <Button
+              label="Voir les vitres pour ce modèle"
+              icon={Search}
+              onPress={() => showResults(data.searchQuery ?? data.modelName!)}
+              testID="model-see-results"
+            />
+            <Button
+              label="Nouveau client"
+              variant="secondary"
+              icon={RefreshCw}
+              onPress={newCode}
+              loading={create.isPending}
+              testID="model-new"
+            />
+          </View>
+        </Card>
+      </ResultPop>
+    ) : null;
+
+  const main = createError ? (
+    <ErrorState message={createError} onRetry={newCode} retrying={create.isPending} />
+  ) : !ticket ? (
+    <LoadingState label="Préparation du QR code…" />
+  ) : (
+    (resultCard ?? qrCard)
+  );
+
+  if (wide) {
+    return (
+      <View style={styles.wide}>
+        <Enter index={0} style={styles.wideMain}>
+          {main}
+        </Enter>
+        <Enter index={1} style={styles.wideSide}>
+          <Text variant="title2" accessibilityRole="header" testID="model-title">
+            {title}
+          </Text>
+          {!confirmed ? (
+            <Text variant="callout" color="textSecondary">
+              Il scanne ce QR code avec son téléphone : aucune application à installer.
+            </Text>
+          ) : null}
+          {!confirmed ? steps : null}
+        </Enter>
+      </View>
+    );
+  }
+
   return (
     <>
       <Enter index={0} style={styles.header}>
@@ -90,7 +224,7 @@ export function CustomerModelPanel({
           <Smartphone size={26} color={colors.accentText} />
         </View>
         <Text variant="title1" accessibilityRole="header" testID="model-title">
-          {confirmed ? 'Modèle trouvé' : 'Le client ne connaît pas son modèle ?'}
+          {title}
         </Text>
         {!confirmed ? (
           <Text variant="callout" color="textSecondary">
@@ -99,107 +233,13 @@ export function CustomerModelPanel({
         ) : null}
       </Enter>
 
-      {createError ? (
-        <ErrorState message={createError} onRetry={newCode} retrying={create.isPending} />
-      ) : !ticket ? (
-        <LoadingState label="Préparation du QR code…" />
-      ) : confirmed && data ? (
-        <ResultPop>
-          <Card testID="model-result">
-            <View style={styles.result}>
-              <Text variant="caption" color="accentText">
-                Modèle du client
-              </Text>
-              <Text variant="display" testID="model-result-name">
-                {displayName(data.brand, data.modelName!)}
-              </Text>
-              {data.modelCode ? (
-                <Text variant="footnote" color="textSecondary">
-                  Référence fabricant : {data.modelCode}
-                </Text>
-              ) : null}
-              <Button
-                label="Voir les vitres pour ce modèle"
-                icon={Search}
-                onPress={() => showResults(data.searchQuery ?? data.modelName!)}
-                testID="model-see-results"
-              />
-              <Button
-                label="Nouveau client"
-                variant="secondary"
-                icon={RefreshCw}
-                onPress={newCode}
-                loading={create.isPending}
-                testID="model-new"
-              />
-            </View>
-          </Card>
-        </ResultPop>
+      {resultCard || createError || !ticket ? (
+        main
       ) : (
         <>
-          <Enter index={1}>
-            <Card>
-              <View style={styles.qrBlock}>
-                <QrHalo
-                  waiting={!expired && !data?.detectedAt}
-                  detectedKey={data?.detectedAt ?? null}
-                  size={240}>
-                  <View style={expired ? styles.qrExpired : undefined}>
-                    <QrCode
-                      value={modelPageLink(ticket.token)}
-                      size={240}
-                      accessibilityLabel="QR code à scanner par le client pour trouver son modèle"
-                    />
-                  </View>
-                </QrHalo>
-                {expired ? (
-                  <Notice tone="warning" message="Ce QR code a expiré." />
-                ) : data?.detectedAt ? (
-                  <DetectedState
-                    platform={data.platform}
-                    modelCode={data.modelCode}
-                    candidates={data.candidates}
-                    onPick={showResults}
-                  />
-                ) : (
-                  <View style={styles.waiting} testID="model-waiting">
-                    <WaitingDot />
-                    <Clock3 size={16} color={colors.textSecondary} />
-                    <Text variant="footnote" color="textSecondary">
-                      En attente du scan · valable jusqu’à {timeOf(ticket.expiresAt)}
-                    </Text>
-                  </View>
-                )}
-                {expired || finished ? (
-                  <Button
-                    label="Nouveau QR code"
-                    icon={RefreshCw}
-                    onPress={newCode}
-                    loading={create.isPending}
-                    testID="model-new"
-                  />
-                ) : null}
-              </View>
-            </Card>
-          </Enter>
-
+          <Enter index={1}>{qrCard}</Enter>
           <Enter index={2}>
-            <Card>
-              <View style={styles.steps}>
-                {STEPS.map((step, index) => (
-                  <View key={index} style={styles.step}>
-                    <View style={[styles.stepNumber, { backgroundColor: colors.accentSoft }]}>
-                      <Text variant="footnote" color="accentText">
-                        {index + 1}
-                      </Text>
-                    </View>
-                    <Text variant="callout" style={styles.stepText}>
-                      {step}
-                    </Text>
-                  </View>
-                ))}
-              </View>
-            </Card>
+            <Card>{steps}</Card>
           </Enter>
         </>
       )}
@@ -264,6 +304,9 @@ const styles = StyleSheet.create({
   detected: { alignSelf: 'stretch', gap: spacing.sm },
   candidates: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   result: { gap: spacing.md },
+  wide: { flexDirection: 'row', gap: spacing.xl, alignItems: 'flex-start' },
+  wideMain: { width: 340 },
+  wideSide: { flex: 1, gap: spacing.md, paddingTop: spacing.sm },
   steps: { gap: spacing.md },
   step: { flexDirection: 'row', gap: spacing.md, alignItems: 'flex-start' },
   stepNumber: {

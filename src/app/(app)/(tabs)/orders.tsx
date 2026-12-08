@@ -299,6 +299,7 @@ export default function OrdersScreen() {
               onPress={() =>
                 router.push({ pathname: '/order/[orderId]', params: { orderId: order.id } })
               }
+              testID="order-row"
             />
           ))}
         </ListGroup>
@@ -332,6 +333,7 @@ export default function OrdersScreen() {
               onPress={() =>
                 router.push({ pathname: '/order/[orderId]', params: { orderId: order.id } })
               }
+              testID="order-row"
             />
           ))}
         </ListGroup>

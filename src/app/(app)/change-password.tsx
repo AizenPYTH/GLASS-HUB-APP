@@ -1,13 +1,23 @@
 import { router } from 'expo-router';
 import { KeyRound, Lock } from 'lucide-react-native';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { changePassword } from '@/features/account/api';
 import { passwordSchema } from '@/features/auth/api';
 import { useSession } from '@/features/auth/session-provider';
 import { toUserMessage } from '@/lib/errors';
-import { Button, NavBar, Notice, Screen, ScreenHeader, TextField, spacing, useToast } from '@/ui';
+import {
+  Button,
+  NavBar,
+  Notice,
+  Screen,
+  ScreenHeader,
+  TextField,
+  WebForm,
+  spacing,
+  useToast,
+} from '@/ui';
 
 /** Modification du mot de passe : l'actuel est exigé (protection d'un iPhone laissé déverrouillé). */
 export default function ChangePasswordScreen() {
@@ -62,7 +72,7 @@ export default function ChangePasswordScreen() {
         title="Mot de passe"
         subtitle="Votre nouveau mot de passe remplacera l’actuel sur tous vos appareils."
       />
-      <View style={styles.form}>
+      <WebForm style={styles.form} username={context?.account?.login_id ?? email}>
         <TextField
           label="Mot de passe actuel"
           icon={Lock}
@@ -101,7 +111,7 @@ export default function ChangePasswordScreen() {
           loading={loading}
           testID="change-password-submit"
         />
-      </View>
+      </WebForm>
     </Screen>
   );
 }

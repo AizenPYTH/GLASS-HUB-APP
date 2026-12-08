@@ -138,7 +138,7 @@ async function searchAndOpen(page, query, caseLabel) {
     await page.waitForTimeout(1200);
     const box = await vis(page, 'slot-7').boundingBox();
     await shot(page, 'presentoir-detail-centre');
-    log('Vue « Tout » : les 73 cases à l’écran ; « Détail » centré sur la case', all === 73 && box && box.x >= 0 && box.x + box.width <= 393, `${all} cases visibles · case à x=${Math.round(box?.x ?? -1)}`);
+    log('Vue « Tout » : les 75 cases à l’écran (dont 17AIR et 18DUO) ; « Détail » centré sur la case', all === 75 && box && box.x >= 0 && box.x + box.width <= 393, `${all} cases visibles · case à x=${Math.round(box?.x ?? -1)}`);
     await page.getByText('Tout', { exact: true }).first().click();
   } catch (e) {
     log('Zoom du plan', false, String(e).split('\n')[0]);

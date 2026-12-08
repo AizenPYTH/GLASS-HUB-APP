@@ -113,8 +113,42 @@ from public.display_layouts l where l.code = 'GH76-V1' and s.layout_id = l.id an
     );
   }
 
+  out.push(IPHONE_ROW_EXTRA_SLOTS);
   out.push(`select private.ensure_stock_rows(d.id) from public.displays d where d.shop_id is not null;`);
   out.push(`update public.catalog_imports set status = 'normalized' where id = ${id};`);
   out.push('commit;');
   return out.join('\n\n') + '\n';
 }
+
+/**
+ * Cases « 17AIR » et « 18DUO » de la rangée iPhone (cases 83 et 84 du plan) : même bloc que la
+ * migration 20261208120644_cases_17air_18duo.sql, rejoué après l'import (base locale remise à zéro).
+ */
+const IPHONE_ROW_EXTRA_SLOTS = `do $$
+declare
+  v_layout uuid;
+  v_air public.products;
+  v_duo uuid;
+  v_duo_ref constant text := 'PRESENTOIR-18DUO';
+begin
+  select id into v_layout from public.display_layouts where code = 'GH76-V1';
+  select * into v_air from public.products where import_key = 'SANS-NUMERO-1';
+  if v_layout is null or v_air.id is null then
+    return;
+  end if;
+  insert into public.products (
+    product_line_id, code, import_key, supplier_ref_label, supplier_main_model, status, position, notes
+  ) values (
+    v_air.product_line_id, null, v_duo_ref, '18DUO', 'IP 18 DUO', 'unnumbered',
+    (select max(position) + 1 from public.products),
+    'Case « 18DUO » de la rangée iPhone du présentoir GH76 : absente du fichier fournisseur, ajoutée par SNOWOLF. Modèles compatibles à renseigner.'
+  )
+  on conflict (import_key) do nothing;
+  select id into v_duo from public.products where import_key = v_duo_ref;
+  insert into public.display_layout_slots (layout_id, slot_number, product_id, label, note)
+  values
+    (v_layout, 83, v_air.id, '17AIR', 'Rangée iPhone, 16e case : référence du catalogue sans numéro AI.'),
+    (v_layout, 84, v_duo, '18DUO', 'Rangée iPhone, 17e case : référence ajoutée par SNOWOLF.')
+  on conflict (layout_id, slot_number) do nothing;
+end;
+$$;`;

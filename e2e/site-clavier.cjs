@@ -109,6 +109,18 @@ const log = (step, pass, info = '') => { ok.push(pass); console.log(`${pass ? 'O
     await tabTo(byId('search-model-finder')); await page.keyboard.press('Enter');
     await page.getByTestId('model-dialog').waitFor();
     await page.getByTestId('model-waiting').waitFor({ timeout: 15000 });
+    // Écran de portable : le QR et les étapes tiennent dans la fenêtre, sans faire défiler.
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.waitForTimeout(500);
+    const qrBox = await page.evaluate(() => {
+      const qr = document.querySelector('[aria-modal="true"] [aria-label^="QR code à scanner"]');
+      const r = qr && qr.getBoundingClientRect();
+      return r ? { top: Math.round(r.top), bottom: Math.round(r.bottom), height: innerHeight } : null;
+    });
+    await page.screenshot({ path: `${OUT}/site-qr-1280x720.png` });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.waitForTimeout(300);
+    log('QR : entièrement visible sans défiler (1280 × 720)', !!qrBox && qrBox.top >= 0 && qrBox.bottom <= qrBox.height, JSON.stringify(qrBox));
     const inside = await tabTo((a) => a.inDialog, 5);
     await page.keyboard.press('Escape');
     await page.waitForTimeout(500);

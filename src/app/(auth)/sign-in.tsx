@@ -17,12 +17,15 @@ import {
   Text,
   TextField,
   Enter,
+  WebForm,
   spacing,
   useTheme,
+  useWebLayout,
 } from '@/ui';
 
 export default function SignInScreen() {
   const { colors } = useTheme();
+  const { desktop } = useWebLayout();
   const params = useLocalSearchParams<{ notice?: string; login?: string; shop?: string }>();
   const [login, setLogin] = useState(params.login ?? '');
   const [shopName, setShopName] = useState(params.shop ?? '');
@@ -79,13 +82,17 @@ export default function SignInScreen() {
       />
 
       <Enter index={0} style={styles.header}>
-        <View style={styles.logo}>
-          <LogoMark size={72} />
-        </View>
+        {desktop ? null : (
+          <View style={styles.logo}>
+            <LogoMark size={72} />
+          </View>
+        )}
         <View style={styles.titles}>
-          <Text variant="caption" color="accentText">
-            GlassHub Pro
-          </Text>
+          {desktop ? null : (
+            <Text variant="caption" color="accentText">
+              GlassHub Pro
+            </Text>
+          )}
           <Text variant="hero" accessibilityRole="header">
             Connexion
           </Text>
@@ -99,50 +106,57 @@ export default function SignInScreen() {
 
       {params.notice ? <Notice tone="info" message={params.notice} /> : null}
 
-      <Enter index={1} style={styles.form}>
-        <TextField
-          label="Identifiant"
-          icon={UserRound}
-          value={login}
-          onChangeText={setLogin}
-          error={loginError}
-          autoCapitalize="none"
-          autoCorrect={false}
-          autoComplete="username"
-          textContentType="username"
-          returnKeyType="next"
-          onSubmitEditing={() => passwordRef.current?.focus()}
-          placeholder="julien-4821"
-          testID="sign-in-email"
-        />
-        <TextField
-          ref={passwordRef}
-          label="Mot de passe"
-          icon={Lock}
-          secure
-          value={password}
-          onChangeText={setPassword}
-          autoComplete="current-password"
-          textContentType="password"
-          returnKeyType="go"
-          onSubmitEditing={submit}
-          testID="sign-in-password"
-        />
-        {formError ? <Notice tone="danger" message={formError} /> : null}
-        <View style={styles.actions}>
-          <Button label="Se connecter" onPress={submit} loading={loading} testID="sign-in-submit" />
-          <Button
-            label="Mot de passe oublié ?"
-            variant="ghost"
-            onPress={() => router.push('/forgot-password')}
+      <Enter index={1}>
+        <WebForm style={styles.form} testID="sign-in-form">
+          <TextField
+            label="Identifiant"
+            icon={UserRound}
+            value={login}
+            onChangeText={setLogin}
+            error={loginError}
+            autoCapitalize="none"
+            autoCorrect={false}
+            autoComplete="username"
+            textContentType="username"
+            returnKeyType="next"
+            onSubmitEditing={() => passwordRef.current?.focus()}
+            placeholder="julien-4821"
+            testID="sign-in-email"
           />
-          <Button
-            label="Première connexion"
-            variant="ghost"
-            onPress={() => router.push('/boutique')}
-            testID="sign-in-first"
+          <TextField
+            ref={passwordRef}
+            label="Mot de passe"
+            icon={Lock}
+            secure
+            value={password}
+            onChangeText={setPassword}
+            autoComplete="current-password"
+            textContentType="password"
+            returnKeyType="go"
+            onSubmitEditing={submit}
+            testID="sign-in-password"
           />
-        </View>
+          {formError ? <Notice tone="danger" message={formError} /> : null}
+          <View style={styles.actions}>
+            <Button
+              label="Se connecter"
+              onPress={submit}
+              loading={loading}
+              testID="sign-in-submit"
+            />
+            <Button
+              label="Mot de passe oublié ?"
+              variant="ghost"
+              onPress={() => router.push('/forgot-password')}
+            />
+            <Button
+              label="Première connexion"
+              variant="ghost"
+              onPress={() => router.push('/boutique')}
+              testID="sign-in-first"
+            />
+          </View>
+        </WebForm>
       </Enter>
 
       <Enter index={2} style={styles.trust}>

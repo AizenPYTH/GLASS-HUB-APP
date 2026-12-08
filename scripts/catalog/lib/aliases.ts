@@ -1,3 +1,4 @@
+import { latinName } from '../../../src/features/catalog/latin-name';
 import { compactSearchKey } from '../../../src/features/catalog/search-key';
 
 /**
@@ -91,7 +92,9 @@ export function buildSearchText(supplierName: string, brandName: string | null):
   let latin = base;
   for (const [pattern, replacement] of CHINESE_TERMS) latin = latin.replace(pattern, replacement);
   const withoutRegion = latin.replace(REGION_STRIP, '');
-  const cores = new Set([latin, withoutRegion]);
+  // Nom affiché (caractères latins, « Vitality », « Ultra »…) : la saisie de ce nom doit le trouver.
+  const displayed = compactSearchKey(latinName(supplierName));
+  const cores = new Set([latin, withoutRegion, displayed]);
 
   for (const core of [...cores]) {
     for (const [pattern, expansions] of PREFIXES) {

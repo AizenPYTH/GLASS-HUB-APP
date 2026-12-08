@@ -19,6 +19,16 @@ const args = process.argv.slice(2);
 const outIndex = args.indexOf('--out');
 const outDir = resolve(root, outIndex >= 0 && args[outIndex + 1] ? args[outIndex + 1] : 'dist-modele');
 
+/**
+ * Fichier du projet en texte, fins de ligne Unix. Sous Windows, git extrait souvent les fichiers en
+ * CRLF ; le navigateur, lui, convertit CRLF en LF avant de vérifier l'empreinte (sha256) du script
+ * et du style inscrite dans la politique de sécurité. Sans cette conversion, l'empreinte ne
+ * correspond plus : script et style sont bloqués et la page reste sur « Recherche du modèle… ».
+ */
+function readText(relativePath) {
+  return readFileSync(join(root, relativePath), 'utf8').replace(/\r\n?/g, '\n');
+}
+
 function readEnvFile(name) {
   const path = join(root, name);
   if (!existsSync(path)) return {};
@@ -72,7 +82,7 @@ if (publishableKey.startsWith('sb_secret_') || isServiceRole) {
 }
 
 // Détection : même code que l'application, sans les types ni les « export ».
-const detectSource = readFileSync(join(root, 'src/features/model-finder/detect.ts'), 'utf8');
+const detectSource = readText('src/features/model-finder/detect.ts');
 const detectJs = ts
   .transpileModule(detectSource, {
     compilerOptions: { target: ts.ScriptTarget.ES2017, module: ts.ModuleKind.ESNext, removeComments: true },
@@ -80,8 +90,8 @@ const detectJs = ts
   .outputText.replace(/^export \{\};?\s*$/gm, '')
   .replace(/^export /gm, '');
 
-const pageJs = readFileSync(join(root, 'site-modele/page.js'), 'utf8');
-const style = readFileSync(join(root, 'site-modele/style.css'), 'utf8');
+const pageJs = readText('site-modele/page.js');
+const style = readText('site-modele/style.css');
 const config = JSON.stringify({ supabaseUrl: origin, publishableKey });
 const script = `(function () {\n'use strict';\nvar GH_CONFIG = ${config};\n${detectJs}\n${pageJs}\n})();`;
 if (/<\/(script|style)/i.test(script + style)) fail('Balise fermante inattendue dans le script ou le style.');
@@ -97,11 +107,12 @@ const csp = [
   "form-action 'none'",
 ].join('; ');
 
-const html = readFileSync(join(root, 'site-modele/index.html'), 'utf8')
+const html = readText('site-modele/index.html')
   .replace('__CSP__', () => csp)
   .replace('__STYLE__', () => style)
   .replace('__SCRIPT__', () => script);
 
+if (html.includes('\r')) fail('Retour chariot (CR) dans la page : l’empreinte du script serait refusée.');
 mkdirSync(outDir, { recursive: true });
 writeFileSync(join(outDir, 'index.html'), html);
 writeFileSync(join(outDir, 'robots.txt'), 'User-agent: *\nDisallow: /\n');
@@ -135,7 +146,7 @@ if (missing.length) {
   }
   const escape = (text) =>
     text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-  const legalCss = readFileSync(join(root, 'site-modele/legal/legal.css'), 'utf8');
+  const legalCss = readText('site-modele/legal/legal.css');
   const legalCsp = [
     "default-src 'none'",
     `style-src ${hash(legalCss)}`,
@@ -154,7 +165,7 @@ if (missing.length) {
     MENTIONS: `${mentions} · `,
   };
   for (const name of ['confidentialite', 'support']) {
-    const page = readFileSync(join(root, `site-modele/legal/${name}.html`), 'utf8')
+    const page = readText(`site-modele/legal/${name}.html`)
       .replace('__CSP__', () => legalCsp)
       .replace('__STYLE__', () => legalCss)
       .replace(/\{\{([A-Z]+)\}\}/g, (match, key) => {

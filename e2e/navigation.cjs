@@ -126,7 +126,8 @@ async function main() {
     await page.getByRole('tab', { name: /Commandes/ }).click();
     // « Panier » exact et visible : le présentoir (onglet caché) affiche « Ajouter au panier ».
     await page.getByText('Panier', { exact: true }).filter({ visible: true }).first().waitFor({ timeout: 20000 });
-    const order = page.getByRole('button', { name: /CMD-/ }).filter({ visible: true }).first();
+    // Lignes de l'écran Commandes (l'Accueil, resté monté derrière, liste aussi des « CMD- »).
+    const order = page.locator('[data-testid="order-row"]').filter({ visible: true }).first();
     await order.waitFor({ timeout: 5000 }).catch(() => {});
     if ((await order.count()) === 0) return; // aucune commande encore : rien de plus à parcourir
     await order.click();

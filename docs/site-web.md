@@ -51,3 +51,16 @@ recherche, cache long pour les fichiers à empreinte.
 - Chrome, Safari et Firefox récents ; Safari iPhone et Chrome Android (la barre d'onglets du bas
   revient sous 860 px).
 - Deux navigateurs ouverts sur la même boutique : une vente sur l'un apparaît sur l'autre.
+- **Gestionnaire de mots de passe** : la connexion, la première connexion et le changement de mot
+  de passe sont de vrais formulaires HTML (`WebForm`) : le navigateur propose d'enregistrer le mot
+  de passe et le remplit à la connexion suivante.
+- **Présentoir** : sur ordinateur, la taille des cases s'adapte à la largeur disponible : les 17
+  colonnes tiennent dans la page, sans barre de défilement horizontale.
+- **QR « Modèle du client »** : la boîte de dialogue place le QR à gauche et les étapes à droite :
+  tout est visible sans faire défiler, dès 1280 × 720.
+
+## 5. Noms affichés
+
+Les noms du fichier fournisseur écrits en partie en chinois sont affichés en caractères latins
+(« Redmi », « Honor », « Ultra », « Vitality »…), dans l'application comme sur le site. Le nom
+d'origine reste enregistré tel quel ; la recherche trouve le modèle par l'un ou l'autre nom.

@@ -253,7 +253,6 @@ export default function DisplayScreen() {
           selectedKey={selectionKey(selected)}
           locateToken={appliedFocus}
           availableWidth={desktop ? planWidth : undefined}
-          minCell={split ? 30 : 24}
           zoom={zoom}
           onZoomStep={(direction) => {
             const levels: MapZoom[] = ['fit', 'medium', 'large'];
@@ -274,7 +273,9 @@ export default function DisplayScreen() {
         </View>
       )}
       <Text variant="footnote" color="textTertiary">
-        Touchez une case pour vendre. Écartez deux doigts pour zoomer.
+        {desktop
+          ? 'Cliquez sur une case pour vendre. Au clavier : flèches pour changer de case, Échap pour fermer.'
+          : 'Touchez une case pour vendre. Écartez deux doigts pour zoomer.'}
       </Text>
     </>
   );

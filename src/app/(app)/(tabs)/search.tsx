@@ -54,18 +54,19 @@ export default function SearchScreen() {
   const [query, setQuery] = useState('');
   const inputRef = useRef<TextInputInstance>(null);
   const recentSearches = useRecentSearches();
-  // En arrivant sur Recherche, le clavier s'ouvre (sauf si des résultats sont déjà affichés).
-  useFocusEffect(
-    useCallback(() => {
-      if (query.trim()) return undefined;
-      const timer = setTimeout(() => inputRef.current?.focus(), 300);
-      return () => clearTimeout(timer);
-    }, [query]),
-  );
-  const [brandId, setBrandId] = useState<string | null>(null);
   // Site (> 1240 px) : carte « Le client ne connaît pas son modèle ? » fixe à droite ; sur le site
   // (> 860 px), le QR s'ouvre dans une boîte de dialogue au lieu d'un écran plein.
   const { desktop, split } = useWebLayout();
+  // Site sur ordinateur : le champ est prêt à la saisie en arrivant (aucun clavier à l'écran).
+  // Sur iPhone, le clavier ne s'ouvre pas tout seul : le vendeur touche le champ quand il veut.
+  useFocusEffect(
+    useCallback(() => {
+      if (!desktop || query.trim()) return undefined;
+      const timer = setTimeout(() => inputRef.current?.focus(), 300);
+      return () => clearTimeout(timer);
+    }, [desktop, query]),
+  );
+  const [brandId, setBrandId] = useState<string | null>(null);
   const [qrOpen, setQrOpen] = useState(false);
   const openModelFinder = () => (desktop ? setQrOpen(true) : router.push('/modele-client'));
   // Modèle trouvé par le QR du client (écran « Modèle du client ») : recherche pré-remplie.
@@ -291,9 +292,11 @@ export default function SearchScreen() {
           visible={qrOpen}
           onClose={() => setQrOpen(false)}
           title="Modèle du client"
+          width={780}
           testID="model-dialog">
           {shop ? (
             <CustomerModelPanel
+              wide
               shopId={shop.shop_id}
               onShowResults={(found) => {
                 setQrOpen(false);
