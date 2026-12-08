@@ -97,6 +97,7 @@ export default function AdminAccountsScreen() {
 
   return (
     <Screen
+      maxWidth={900}
       refreshing={requests.isRefetching}
       onRefresh={() => void requests.refetch()}
       keyboardAware>

@@ -56,7 +56,7 @@ export default function ChangePasswordScreen() {
   }
 
   return (
-    <Screen keyboardAware>
+    <Screen maxWidth={640} keyboardAware>
       <NavBar fallbackHref="/account" />
       <ScreenHeader
         title="Mot de passe"

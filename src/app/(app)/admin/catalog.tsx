@@ -104,6 +104,7 @@ export default function AdminCatalogScreen() {
 
   return (
     <Screen
+      maxWidth={900}
       refreshing={flagged.isRefetching || issues.isRefetching}
       onRefresh={() => {
         void flagged.refetch();

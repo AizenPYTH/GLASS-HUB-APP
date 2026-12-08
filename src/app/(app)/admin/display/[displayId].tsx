@@ -56,7 +56,7 @@ export default function AdminDisplayScreen() {
 
   if (display.error) {
     return (
-      <Screen>
+      <Screen maxWidth={900}>
         <AdminHeader title="Présentoir" />
         <ErrorState message={toUserMessage(display.error)} onRetry={() => void display.refetch()} />
       </Screen>
@@ -64,7 +64,7 @@ export default function AdminDisplayScreen() {
   }
   if (!display.data) {
     return (
-      <Screen>
+      <Screen maxWidth={900}>
         <AdminHeader title="Présentoir" />
         <Skeleton height={260} radius={radius.lg} />
       </Screen>
@@ -96,7 +96,10 @@ export default function AdminDisplayScreen() {
   }
 
   return (
-    <Screen refreshing={display.isRefetching} onRefresh={() => void display.refetch()}>
+    <Screen
+      maxWidth={900}
+      refreshing={display.isRefetching}
+      onRefresh={() => void display.refetch()}>
       <AdminHeader title={d.code} subtitle={d.shops?.name ?? 'Non attribué'} />
       <View style={styles.badges}>
         <Badge

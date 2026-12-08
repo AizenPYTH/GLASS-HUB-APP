@@ -31,6 +31,8 @@ import {
   screenPadding,
   spacing,
   useFloatingBarInset,
+  useWebLayout,
+  desktopMetrics,
 } from '@/ui';
 
 /** Exemples de saisie : modèles grand public courants (aucune donnée propre au fournisseur). */
@@ -60,6 +62,8 @@ export default function SearchScreen() {
   );
   const [brandId, setBrandId] = useState<string | null>(null);
   const openModelFinder = () => router.push('/modele-client');
+  // Site (> 1240 px) : carte « Le client ne connaît pas son modèle ? » fixe à droite.
+  const { desktop, split } = useWebLayout();
   // Modèle trouvé par le QR du client (écran « Modèle du client ») : recherche pré-remplie.
   const params = useLocalSearchParams<{ q?: string; t?: string }>();
   const paramKey = params.q ? `${params.q}|${params.t ?? ''}` : null;
@@ -87,6 +91,20 @@ export default function SearchScreen() {
     ]);
   }
 
+  const brandChips = (
+    <>
+      <Chip label="Toutes les marques" selected={!brandId} onPress={() => setBrandId(null)} />
+      {(brands.data ?? []).map((brand) => (
+        <Chip
+          key={brand.id}
+          label={brand.name}
+          dotColor={brandColor(brand.name)}
+          selected={brandId === brand.id}
+          onPress={() => setBrandId(brandId === brand.id ? null : brand.id)}
+        />
+      ))}
+    </>
+  );
   const header = (
     <View style={styles.header}>
       <ScreenHeader
@@ -113,22 +131,17 @@ export default function SearchScreen() {
         accessibilityLabel="Rechercher un modèle de téléphone"
         testID="search-input"
       />
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.chips}
-        keyboardShouldPersistTaps="handled">
-        <Chip label="Toutes les marques" selected={!brandId} onPress={() => setBrandId(null)} />
-        {(brands.data ?? []).map((brand) => (
-          <Chip
-            key={brand.id}
-            label={brand.name}
-            dotColor={brandColor(brand.name)}
-            selected={brandId === brand.id}
-            onPress={() => setBrandId(brandId === brand.id ? null : brand.id)}
-          />
-        ))}
-      </ScrollView>
+      {desktop ? (
+        <View style={[styles.chips, styles.chipsWrap]}>{brandChips}</View>
+      ) : (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.chips}
+          keyboardShouldPersistTaps="handled">
+          {brandChips}
+        </ScrollView>
+      )}
       {active && search.data && !search.error ? (
         <View style={styles.summary} accessibilityLiveRegion="polite">
           <Text variant="subhead" color="textSecondary" style={styles.flex}>
@@ -143,122 +156,150 @@ export default function SearchScreen() {
     </View>
   );
 
+  const list = (
+    <FlatList
+      data={results}
+      keyExtractor={(hit) => `${hit.deviceModelId}:${hit.productId}`}
+      ListHeaderComponent={header}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
+      contentContainerStyle={
+        desktop
+          ? styles.listDesktop
+          : [styles.list, { paddingBottom: Math.max(spacing.huge, barInset) }]
+      }
+      scrollIndicatorInsets={{ bottom: barInset }}
+      initialNumToRender={8}
+      windowSize={7}
+      ItemSeparatorComponent={() => <View style={styles.separator} />}
+      renderItem={({ item, index }) => (
+        <Enter index={index} duration={280} maxStagger={8}>
+          <CatalogHitCard
+            hit={item}
+            alsoFor={(codesByModel.get(item.deviceModelId) ?? []).filter(
+              (code) => code !== item.productCode,
+            )}
+            showStock={!!display}
+            highlight={debouncedQuery}
+            priceCents={prices.data?.get(item.productId) ?? null}
+            onEditPrice={
+              canEditPrice
+                ? () =>
+                    setPriceTarget({
+                      productId: item.productId,
+                      label: item.productCode ?? 'Référence',
+                      priceCents: prices.data?.get(item.productId) ?? null,
+                    })
+                : undefined
+            }
+            onPress={() => {
+              recentSearches.remember(debouncedQuery);
+              // Parcours principal : la case est montrée sur le présentoir, prête pour « Vendu ».
+              const focus = item.slotNumber
+                ? String(item.slotNumber)
+                : item.productStatus === 'unnumbered'
+                  ? '17AIR'
+                  : null;
+              if (display && focus) {
+                router.navigate({
+                  pathname: '/stock',
+                  params: {
+                    focus,
+                    model: prettyModelName(item.modelName, item.brandName),
+                    mid: item.deviceModelId,
+                    t: String(Date.now()),
+                  },
+                });
+              } else {
+                router.push({
+                  pathname: '/product/[productId]',
+                  params: { productId: item.productId },
+                });
+              }
+            }}
+          />
+        </Enter>
+      )}
+      ListFooterComponent={
+        results.length >= RESULT_LIMIT ? (
+          <Text variant="footnote" color="textTertiary" align="center" style={styles.footer}>
+            Seuls les {RESULT_LIMIT} premiers résultats sont affichés : précisez le modèle ou
+            choisissez une marque.
+          </Text>
+        ) : undefined
+      }
+      ListEmptyComponent={
+        !active ? (
+          <View style={styles.idle}>
+            <EmptyState
+              icon={Smartphone}
+              title="Quel téléphone ?"
+              message="Saisissez au moins 2 caractères du modèle ou choisissez une marque. Les noms d’origine du fichier fournisseur (y compris chinois) sont reconnus."
+            />
+            {split ? null : <ModelFinderCard onPress={openModelFinder} />}
+            <Text variant="caption" color="textTertiary" style={styles.examplesTitle}>
+              {recentSearches.recent.length > 0 ? 'Recherches récentes' : 'Exemples'}
+            </Text>
+            <View style={styles.examples}>
+              {(recentSearches.recent.length > 0 ? recentSearches.recent : EXAMPLES).map(
+                (example) => (
+                  <Chip key={example} label={example} onPress={() => setQuery(example)} />
+                ),
+              )}
+            </View>
+            {recentSearches.recent.length > 0 ? (
+              <Chip label="Effacer l’historique" onPress={recentSearches.clear} />
+            ) : null}
+          </View>
+        ) : search.error ? (
+          <ErrorState
+            message={toUserMessage(search.error)}
+            onRetry={() => void search.refetch()}
+            retrying={search.isRefetching}
+          />
+        ) : search.isLoading || query !== debouncedQuery ? (
+          <SkeletonList rows={4} label="Recherche…" />
+        ) : (
+          <View style={styles.idle}>
+            <EmptyState
+              icon={SearchX}
+              title="Aucun modèle trouvé"
+              message="Vérifiez l’orthographe ou essayez une partie du nom (ex. « A12 »). Seules les compatibilités du fichier fournisseur sont proposées."
+            />
+            {split ? null : <ModelFinderCard onPress={openModelFinder} />}
+          </View>
+        )
+      }
+    />
+  );
+
+  const priceSheet = (
+    <PriceSheet
+      target={priceTarget && shop ? { ...priceTarget, shopId: shop.shop_id } : null}
+      onClose={() => setPriceTarget(null)}
+    />
+  );
+
+  if (desktop) {
+    return (
+      <Screen scroll={false} padded={false}>
+        <View style={[styles.desktopRow, split ? styles.desktopRowSplit : null]}>
+          <View style={styles.flex}>{list}</View>
+          {split ? (
+            <View style={styles.sidePanel}>
+              <ModelFinderCard onPress={openModelFinder} />
+            </View>
+          ) : null}
+        </View>
+        {priceSheet}
+      </Screen>
+    );
+  }
+
   return (
     <Screen scroll={false} padded={false}>
-      <FlatList
-        data={results}
-        keyExtractor={(hit) => `${hit.deviceModelId}:${hit.productId}`}
-        ListHeaderComponent={header}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
-        contentContainerStyle={[styles.list, { paddingBottom: Math.max(spacing.huge, barInset) }]}
-        scrollIndicatorInsets={{ bottom: barInset }}
-        initialNumToRender={8}
-        windowSize={7}
-        ItemSeparatorComponent={() => <View style={styles.separator} />}
-        renderItem={({ item, index }) => (
-          <Enter index={index} duration={280} maxStagger={8}>
-            <CatalogHitCard
-              hit={item}
-              alsoFor={(codesByModel.get(item.deviceModelId) ?? []).filter(
-                (code) => code !== item.productCode,
-              )}
-              showStock={!!display}
-              highlight={debouncedQuery}
-              priceCents={prices.data?.get(item.productId) ?? null}
-              onEditPrice={
-                canEditPrice
-                  ? () =>
-                      setPriceTarget({
-                        productId: item.productId,
-                        label: item.productCode ?? 'Référence',
-                        priceCents: prices.data?.get(item.productId) ?? null,
-                      })
-                  : undefined
-              }
-              onPress={() => {
-                recentSearches.remember(debouncedQuery);
-                // Parcours principal : la case est montrée sur le présentoir, prête pour « Vendu ».
-                const focus = item.slotNumber
-                  ? String(item.slotNumber)
-                  : item.productStatus === 'unnumbered'
-                    ? '17AIR'
-                    : null;
-                if (display && focus) {
-                  router.navigate({
-                    pathname: '/stock',
-                    params: {
-                      focus,
-                      model: prettyModelName(item.modelName, item.brandName),
-                      mid: item.deviceModelId,
-                      t: String(Date.now()),
-                    },
-                  });
-                } else {
-                  router.push({
-                    pathname: '/product/[productId]',
-                    params: { productId: item.productId },
-                  });
-                }
-              }}
-            />
-          </Enter>
-        )}
-        ListFooterComponent={
-          results.length >= RESULT_LIMIT ? (
-            <Text variant="footnote" color="textTertiary" align="center" style={styles.footer}>
-              Seuls les {RESULT_LIMIT} premiers résultats sont affichés : précisez le modèle ou
-              choisissez une marque.
-            </Text>
-          ) : undefined
-        }
-        ListEmptyComponent={
-          !active ? (
-            <View style={styles.idle}>
-              <EmptyState
-                icon={Smartphone}
-                title="Quel téléphone ?"
-                message="Saisissez au moins 2 caractères du modèle ou choisissez une marque. Les noms d’origine du fichier fournisseur (y compris chinois) sont reconnus."
-              />
-              <ModelFinderCard onPress={openModelFinder} />
-              <Text variant="caption" color="textTertiary" style={styles.examplesTitle}>
-                {recentSearches.recent.length > 0 ? 'Recherches récentes' : 'Exemples'}
-              </Text>
-              <View style={styles.examples}>
-                {(recentSearches.recent.length > 0 ? recentSearches.recent : EXAMPLES).map(
-                  (example) => (
-                    <Chip key={example} label={example} onPress={() => setQuery(example)} />
-                  ),
-                )}
-              </View>
-              {recentSearches.recent.length > 0 ? (
-                <Chip label="Effacer l’historique" onPress={recentSearches.clear} />
-              ) : null}
-            </View>
-          ) : search.error ? (
-            <ErrorState
-              message={toUserMessage(search.error)}
-              onRetry={() => void search.refetch()}
-              retrying={search.isRefetching}
-            />
-          ) : search.isLoading || query !== debouncedQuery ? (
-            <SkeletonList rows={4} label="Recherche…" />
-          ) : (
-            <View style={styles.idle}>
-              <EmptyState
-                icon={SearchX}
-                title="Aucun modèle trouvé"
-                message="Vérifiez l’orthographe ou essayez une partie du nom (ex. « A12 »). Seules les compatibilités du fichier fournisseur sont proposées."
-              />
-              <ModelFinderCard onPress={openModelFinder} />
-            </View>
-          )
-        }
-      />
-      <PriceSheet
-        target={priceTarget && shop ? { ...priceTarget, shopId: shop.shop_id } : null}
-        onClose={() => setPriceTarget(null)}
-      />
+      {list}
+      {priceSheet}
     </Screen>
   );
 }
@@ -288,8 +329,20 @@ const styles = StyleSheet.create({
   finder: { gap: spacing.sm },
   header: { gap: spacing.lg, marginBottom: spacing.lg },
   list: { paddingHorizontal: screenPadding },
+  listDesktop: { paddingTop: spacing.xl, paddingBottom: spacing.huge },
+  desktopRow: {
+    flex: 1,
+    width: '100%',
+    maxWidth: desktopMetrics.contentMaxWidth + 2 * desktopMetrics.gutter,
+    alignSelf: 'center',
+    flexDirection: 'row',
+    paddingHorizontal: desktopMetrics.gutter,
+  },
+  desktopRowSplit: { gap: spacing.xxl },
+  sidePanel: { width: desktopMetrics.panelWidth, paddingTop: spacing.xl + 64 },
   separator: { height: spacing.md },
   chips: { gap: spacing.sm, paddingRight: spacing.lg },
+  chipsWrap: { flexDirection: 'row', flexWrap: 'wrap' },
   flex: { flex: 1 },
   summary: {
     flexDirection: 'row',

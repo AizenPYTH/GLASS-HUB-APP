@@ -13,15 +13,19 @@ export default function HistoryScreen() {
 
   if (!display) {
     return (
-      <Screen>
+      <Screen maxWidth={900}>
         <ScreenHeader title="Historique" />
-        <EmptyState icon={History} title="Aucun présentoir" message="Rien à afficher pour l’instant." />
+        <EmptyState
+          icon={History}
+          title="Aucun présentoir"
+          message="Rien à afficher pour l’instant."
+        />
       </Screen>
     );
   }
 
   return (
-    <Screen scroll={false} padded={false}>
+    <Screen maxWidth={900} scroll={false} padded={false}>
       <MovementHistory
         displayId={display.id}
         productId={productId}

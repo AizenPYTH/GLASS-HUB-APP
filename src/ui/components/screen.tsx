@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
+import { desktopMetrics, useWebLayout } from '../theme/layout';
 import { makeStyles, useTheme } from '../theme/theme';
 import { screenPadding, spacing } from '../theme/tokens';
 import { Enter } from './enter';
@@ -53,6 +54,11 @@ export type ScreenProps = {
    * ses blocs un par un en cascade.
    */
   entrance?: boolean;
+  /**
+   * Site (> 860 px) : largeur maximale du contenu (1500 par défaut ; 640–900 pour les écrans de
+   * lecture ou de réglage). Sans effet sur iPhone.
+   */
+  maxWidth?: number;
 };
 
 /** Conteneur d'écran : fond du thème, zones sûres iPhone, défilement et clavier gérés. */
@@ -68,10 +74,20 @@ export function Screen({
   footer,
   backdrop,
   entrance = true,
+  maxWidth = desktopMetrics.contentMaxWidth,
 }: ScreenProps) {
   const { colors } = useTheme();
   const styles = useStyles();
   const barInset = useFloatingBarInset();
+  const { desktop } = useWebLayout();
+  // Site : contenu centré, marges de 44 px, largeur bornée.
+  const desktopFrame = desktop
+    ? [
+        styles.desktopFrame,
+        { maxWidth: maxWidth + 2 * desktopMetrics.gutter },
+        padded ? styles.desktopPadded : null,
+      ]
+    : null;
   const bottomSpace = { paddingBottom: Math.max(spacing.huge, barInset) };
   const content = scroll ? (
     <ScrollView
@@ -79,6 +95,7 @@ export function Screen({
         padded ? styles.padded : null,
         styles.scrollContent,
         bottomSpace,
+        desktopFrame,
         contentStyle,
       ]}
       keyboardShouldPersistTaps="handled"
@@ -102,6 +119,7 @@ export function Screen({
         styles.flex,
         padded ? styles.padded : null,
         barInset ? { paddingBottom: barInset - spacing.lg } : null,
+        desktopFrame,
         contentStyle,
       ]}>
       {children}
@@ -134,4 +152,6 @@ const useStyles = makeStyles(({ colors }) => ({
   flex: { flex: 1 },
   padded: { paddingHorizontal: screenPadding },
   scrollContent: { gap: spacing.lg },
+  desktopFrame: { width: '100%', alignSelf: 'center', paddingTop: spacing.xl },
+  desktopPadded: { paddingHorizontal: desktopMetrics.gutter },
 }));

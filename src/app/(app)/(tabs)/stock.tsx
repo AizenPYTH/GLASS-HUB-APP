@@ -51,6 +51,8 @@ import {
   spacing,
   useFloatingBarInset,
   useTheme,
+  useWebLayout,
+  desktopMetrics,
 } from '@/ui';
 
 function countByStatus(lines: readonly StockLine[]) {
@@ -107,6 +109,9 @@ export default function DisplayScreen() {
   const { colors } = useTheme();
   const styles = useStyles();
   const barInset = useFloatingBarInset();
+  // Site : panneau fixe à droite (> 1240 px) ou sous le plan (861–1240 px).
+  const { desktop, split } = useWebLayout();
+  const [planWidth, setPlanWidth] = useState(0);
 
   // Case demandée par la Recherche : sélectionnée et mise en évidence, panneau « Vendu » ouvert
   // (mise à jour pendant le rendu, une seule fois par demande).
@@ -169,69 +174,143 @@ export default function DisplayScreen() {
     );
   }
 
+  const panel = selected ? (
+    <SlotPanel
+      selection={selected}
+      forModel={forModel}
+      line={selectedLine}
+      canSell={can('sale.declare')}
+      bottomOffset={barInset}
+      inline={desktop}
+      onClose={() => {
+        setSelected(null);
+        setForModel(null);
+      }}
+      onOpen={() => selectedLine && openProduct(selectedLine.productId)}
+      selling={quickSale.pending}
+      saleStatus={saleStatus}
+      onSell={() => {
+        if (!selectedLine) return;
+        void quickSale
+          .sell({
+            displayId: display.id,
+            productId: selectedLine.productId,
+            label: slotPosition(selectedSlot?.slot_number)?.label ?? selectedLine.code ?? 'Case',
+            deviceModelId: forModel ? forModelId : null,
+          })
+          .then((ok) => {
+            // Cristal : le bouton confirme lui-même la vente (vert + coche), puis revient.
+            setSaleStatus(ok ? 'success' : 'error');
+            setTimeout(() => setSaleStatus('idle'), ok ? 900 : 1600);
+          });
+      }}
+      canOrder={canOrder}
+      inCart={inCart}
+      onAddToCart={() =>
+        selectedLine &&
+        setCartTarget({
+          displayId: display.id,
+          productId: selectedLine.productId,
+          label: slotPosition(selectedSlot?.slot_number)?.label ?? selectedLine.code ?? 'Case',
+          stock: selectedLine.quantity,
+          inCart,
+        })
+      }
+      onSellMany={() =>
+        selectedLine &&
+        setSaleTarget({
+          displayId: display.id,
+          displayCode: display.code,
+          productId: selectedLine.productId,
+          productCode: selectedLine.code ?? 'Référence',
+          slotNumber: selectedSlot?.slot_number ?? null,
+          available: selectedLine.quantity,
+          deviceModelId: forModel ? forModelId : null,
+        })
+      }
+    />
+  ) : null;
+
+  const body = (
+    <>
+      {header}
+      <View style={styles.legend}>
+        <Badge label={`En stock · ${counts.ok}`} tone="success" />
+        <Badge label={`Faible · ${counts.low}`} tone="warning" />
+        <Badge label={`Vide · ${counts.out}`} tone="danger" />
+      </View>
+      <SegmentedControl
+        options={zoomOptions}
+        value={zoom}
+        onChange={setZoom}
+        accessibilityLabel="Taille du plan"
+      />
+      {plan.data && levels.data && (!desktop || planWidth > 0) ? (
+        <DisplayMap
+          layoutCode={plan.data.layoutCode}
+          slots={plan.data.slots}
+          lines={levels.data}
+          columns={plan.data.columns}
+          selectedKey={selectionKey(selected)}
+          locateToken={appliedFocus}
+          availableWidth={desktop ? planWidth : undefined}
+          minCell={split ? 30 : 24}
+          zoom={zoom}
+          onZoomStep={(direction) => {
+            const levels: MapZoom[] = ['fit', 'medium', 'large'];
+            const next = levels[levels.indexOf(zoom) + direction];
+            if (next) setZoom(next);
+          }}
+          onSelect={(next) => {
+            setForModel(null);
+            setSelected(selectionKey(selected) === selectionKey(next) ? null : next);
+          }}
+        />
+      ) : (
+        <View style={styles.mapSkeleton}>
+          {Array.from({ length: 12 }, (_, index) => (
+            <Skeleton key={index} width="22%" height={80} radius={radius.md} />
+          ))}
+        </View>
+      )}
+      <Text variant="footnote" color="textTertiary">
+        Touchez une case pour vendre. Écartez deux doigts pour zoomer.
+      </Text>
+    </>
+  );
+
+  if (desktop) {
+    return (
+      <Screen scroll={false} padded={false}>
+        <View style={[styles.desktopRow, split ? styles.desktopRowSplit : null]}>
+          <ScrollView
+            style={styles.flex}
+            contentContainerStyle={styles.desktopList}
+            onLayout={(event) => setPlanWidth(Math.floor(event.nativeEvent.layout.width))}>
+            {body}
+            {split ? null : panel}
+          </ScrollView>
+          {split ? (
+            <View style={styles.sidePanel}>
+              {panel ?? (
+                <View style={styles.emptyPanel} testID="slot-panel-empty">
+                  <Text variant="bodyStrong">Aucune case choisie</Text>
+                  <Text variant="footnote" color="textSecondary">
+                    Touchez une case pour vendre.
+                  </Text>
+                </View>
+              )}
+            </View>
+          ) : null}
+        </View>
+        <SaleSheet target={saleTarget} onClose={() => setSaleTarget(null)} />
+        <CartSheet target={cartTarget} onClose={() => setCartTarget(null)} />
+      </Screen>
+    );
+  }
+
   return (
-    <Screen
-      scroll={false}
-      padded={false}
-      footer={
-        selected ? (
-          <SlotPanel
-            selection={selected}
-            forModel={forModel}
-            line={selectedLine}
-            canSell={can('sale.declare')}
-            bottomOffset={barInset}
-            onClose={() => {
-              setSelected(null);
-              setForModel(null);
-            }}
-            onOpen={() => selectedLine && openProduct(selectedLine.productId)}
-            selling={quickSale.pending}
-            saleStatus={saleStatus}
-            onSell={() => {
-              if (!selectedLine) return;
-              void quickSale
-                .sell({
-                  displayId: display.id,
-                  productId: selectedLine.productId,
-                  label:
-                    slotPosition(selectedSlot?.slot_number)?.label ?? selectedLine.code ?? 'Case',
-                  deviceModelId: forModel ? forModelId : null,
-                })
-                .then((ok) => {
-                  // Cristal : le bouton confirme lui-même la vente (vert + coche), puis revient.
-                  setSaleStatus(ok ? 'success' : 'error');
-                  setTimeout(() => setSaleStatus('idle'), ok ? 900 : 1600);
-                });
-            }}
-            canOrder={canOrder}
-            inCart={inCart}
-            onAddToCart={() =>
-              selectedLine &&
-              setCartTarget({
-                displayId: display.id,
-                productId: selectedLine.productId,
-                label:
-                  slotPosition(selectedSlot?.slot_number)?.label ?? selectedLine.code ?? 'Case',
-                stock: selectedLine.quantity,
-                inCart,
-              })
-            }
-            onSellMany={() =>
-              selectedLine &&
-              setSaleTarget({
-                displayId: display.id,
-                displayCode: display.code,
-                productId: selectedLine.productId,
-                productCode: selectedLine.code ?? 'Référence',
-                slotNumber: selectedSlot?.slot_number ?? null,
-                available: selectedLine.quantity,
-                deviceModelId: forModel ? forModelId : null,
-              })
-            }
-          />
-        ) : null
-      }>
+    <Screen scroll={false} padded={false} footer={panel}>
       <ScrollView
         contentContainerStyle={[
           styles.list,
@@ -245,47 +324,7 @@ export default function DisplayScreen() {
             tintColor={colors.textSecondary}
           />
         }>
-        {header}
-        <View style={styles.legend}>
-          <Badge label={`En stock · ${counts.ok}`} tone="success" />
-          <Badge label={`Faible · ${counts.low}`} tone="warning" />
-          <Badge label={`Vide · ${counts.out}`} tone="danger" />
-        </View>
-        <SegmentedControl
-          options={zoomOptions}
-          value={zoom}
-          onChange={setZoom}
-          accessibilityLabel="Taille du plan"
-        />
-        {plan.data && levels.data ? (
-          <DisplayMap
-            layoutCode={plan.data.layoutCode}
-            slots={plan.data.slots}
-            lines={levels.data}
-            columns={plan.data.columns}
-            selectedKey={selectionKey(selected)}
-            locateToken={appliedFocus}
-            zoom={zoom}
-            onZoomStep={(direction) => {
-              const levels: MapZoom[] = ['fit', 'medium', 'large'];
-              const next = levels[levels.indexOf(zoom) + direction];
-              if (next) setZoom(next);
-            }}
-            onSelect={(next) => {
-              setForModel(null);
-              setSelected(selectionKey(selected) === selectionKey(next) ? null : next);
-            }}
-          />
-        ) : (
-          <View style={styles.mapSkeleton}>
-            {Array.from({ length: 12 }, (_, index) => (
-              <Skeleton key={index} width="22%" height={80} radius={radius.md} />
-            ))}
-          </View>
-        )}
-        <Text variant="footnote" color="textTertiary">
-          Touchez une case pour vendre. Écartez deux doigts pour zoomer.
-        </Text>
+        {body}
       </ScrollView>
       <SaleSheet target={saleTarget} onClose={() => setSaleTarget(null)} />
       <CartSheet target={cartTarget} onClose={() => setCartTarget(null)} />
@@ -309,6 +348,7 @@ function SlotPanel({
   canOrder,
   inCart,
   onAddToCart,
+  inline = false,
 }: {
   selection: MapSelection;
   /** Modèle recherché, si l'on arrive depuis la Recherche (confirmation pour le réparateur). */
@@ -329,6 +369,8 @@ function SlotPanel({
   /** Quantité déjà au panier pour cette case. */
   inCart: number;
   onAddToCart: () => void;
+  /** Site : panneau posé dans la page (colonne de droite ou sous le plan), sans vol de mini-case. */
+  inline?: boolean;
 }) {
   const { colors } = useTheme();
   const styles = useStyles();
@@ -359,7 +401,7 @@ function SlotPanel({
     const productId = line?.productId ?? null;
     const previous = lastCart.current;
     lastCart.current = { productId, inCart };
-    if (reduceMotion || !productId || previous.productId !== productId) return;
+    if (reduceMotion || inline || !productId || previous.productId !== productId) return;
     if (inCart <= previous.inCart) return;
     tileRef.current?.measureInWindow((x, y, width, height) =>
       flyToTab(
@@ -372,15 +414,19 @@ function SlotPanel({
         },
       ),
     );
-  }, [inCart, line, label, status, reduceMotion]);
+  }, [inCart, line, label, status, reduceMotion, inline]);
   return (
     <Enter
       duration={motion.slow - 40}
-      style={[
-        styles.panel,
-        short ? styles.panelShort : null,
-        { bottom: Math.max(spacing.md, bottomOffset - spacing.sm) },
-      ]}
+      style={
+        inline
+          ? [styles.panel, styles.panelInline]
+          : [
+              styles.panel,
+              short ? styles.panelShort : null,
+              { bottom: Math.max(spacing.md, bottomOffset - spacing.sm) },
+            ]
+      }
       testID="slot-panel">
       <View style={styles.panelTop}>
         <View ref={tileRef} collapsable={false}>
@@ -497,6 +543,25 @@ const useStyles = makeStyles(({ colors, shadows, isDark }) => ({
     ...shadows.floating,
   },
   panelShort: { gap: 10, paddingTop: 10, paddingBottom: 10 },
+  panelInline: { position: 'relative', left: 0, right: 0, ...shadows.card },
+  desktopRow: {
+    flex: 1,
+    width: '100%',
+    maxWidth: desktopMetrics.contentMaxWidth + 2 * desktopMetrics.gutter,
+    alignSelf: 'center',
+    flexDirection: 'row',
+    paddingHorizontal: desktopMetrics.gutter,
+  },
+  desktopRowSplit: { gap: spacing.xxl },
+  desktopList: { gap: spacing.lg, paddingTop: spacing.xl, paddingBottom: spacing.huge },
+  sidePanel: { width: desktopMetrics.panelWidth, paddingTop: spacing.xl + 64 },
+  emptyPanel: {
+    gap: spacing.xs,
+    padding: spacing.lg,
+    borderRadius: radius.panel,
+    backgroundColor: isDark ? colors.surfaceRaised : colors.surface,
+    boxShadow: `inset 0px 0px 0px 1px ${colors.border}`,
+  },
   panelTop: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   panelInfo: { flex: 1, minWidth: 0, gap: 2 },
   panelSide: { alignItems: 'flex-end', gap: spacing.xs },

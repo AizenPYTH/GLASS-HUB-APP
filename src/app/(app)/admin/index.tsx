@@ -46,6 +46,7 @@ export default function AdminHomeScreen() {
 
   return (
     <Screen
+      maxWidth={900}
       entrance={false}
       refreshing={overview.isRefetching}
       onRefresh={() => void overview.refetch()}>

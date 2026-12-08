@@ -5,8 +5,13 @@ import { View } from 'react-native';
 import {
   FloatingBarInsetProvider,
   GlassTabBar,
+  LogoMark,
+  SideBar,
+  Text,
+  spacing,
   useGlassTabBarInset,
   useTheme,
+  useWebLayout,
   type GlassTabItem,
 } from '@/ui';
 
@@ -47,7 +52,7 @@ const tabs: AdminTab[] = [
   },
 ];
 
-function AdminTabBar() {
+function AdminTabBar({ desktop }: { desktop: boolean }) {
   const pathname = usePathname();
   const active = tabs.find((tab) => tab.match.test(pathname))?.key ?? 'dashboard';
   const items: GlassTabItem[] = [
@@ -72,23 +77,52 @@ function AdminTabBar() {
       onPress: () => router.navigate('/account'),
     },
   ];
+  if (desktop) {
+    // Site (> 860 px) : mêmes entrées dans une barre latérale violette.
+    return (
+      <SideBar
+        items={items}
+        tone="admin"
+        accessibilityLabel="Navigation SNOWOLF"
+        header={
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+            <LogoMark size={36} />
+            <View style={{ flex: 1 }}>
+              <Text variant="title3">GlassHub Pro</Text>
+              <Text variant="footnote" color="adminText">
+                Espace SNOWOLF
+              </Text>
+            </View>
+          </View>
+        }
+      />
+    );
+  }
   return <GlassTabBar items={items} tone="admin" accessibilityLabel="Navigation SNOWOLF" />;
 }
 
 export default function AdminLayout() {
   const { colors } = useTheme();
-  const inset = useGlassTabBarInset();
+  const mobileInset = useGlassTabBarInset();
+  const { desktop } = useWebLayout();
   return (
-    <FloatingBarInsetProvider inset={inset}>
-      <View style={{ flex: 1, backgroundColor: colors.background }}>
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            contentStyle: { backgroundColor: colors.background },
-            animation: 'slide_from_right',
-          }}
-        />
-        <AdminTabBar />
+    <FloatingBarInsetProvider inset={desktop ? 0 : mobileInset}>
+      <View
+        style={{
+          flex: 1,
+          flexDirection: desktop ? 'row-reverse' : 'column',
+          backgroundColor: colors.background,
+        }}>
+        <View style={{ flex: 1 }}>
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              contentStyle: { backgroundColor: colors.background },
+              animation: 'slide_from_right',
+            }}
+          />
+        </View>
+        <AdminTabBar desktop={desktop} />
       </View>
     </FloatingBarInsetProvider>
   );

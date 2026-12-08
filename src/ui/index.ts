@@ -49,3 +49,6 @@ export {
 } from './theme/theme';
 export * from './theme/tokens';
 export { motion } from './theme/motion';
+export { SideBar, type SideBarProps } from './components/side-bar';
+export { desktopMetrics, useWebLayout, webBreakpoints } from './theme/layout';
+export { DesktopColumns } from './components/desktop-columns';

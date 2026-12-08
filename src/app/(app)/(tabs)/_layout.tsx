@@ -2,29 +2,20 @@ import { Tabs } from 'expo-router';
 import { Easing } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import type { BottomTabBarProps } from 'expo-router/tabs';
-import {
-  Boxes,
-  History,
-  House,
-  Search,
-  ShoppingCart,
-  User,
-  type LucideIcon,
-} from 'lucide-react-native';
+import { House } from 'lucide-react-native';
 
 import { useSession } from '@/features/auth/session-provider';
-import { useOrders } from '@/features/orders/api';
+import { shopSections, useCartCount } from '@/features/navigation/shop-sections';
 import { useStockRealtime } from '@/features/stock/use-stock-realtime';
-import { FloatingBarInsetProvider, GlassTabBar, useGlassTabBarInset, useTheme } from '@/ui';
+import {
+  FloatingBarInsetProvider,
+  GlassTabBar,
+  useGlassTabBarInset,
+  useTheme,
+  useWebLayout,
+} from '@/ui';
 
-const tabIcons: Record<string, LucideIcon> = {
-  index: House,
-  stock: Boxes,
-  orders: ShoppingCart,
-  search: Search,
-  history: History,
-  account: User,
-};
+const tabIcons = Object.fromEntries(shopSections.map((section) => [section.name, section.icon]));
 
 /**
  * Changement d'onglet « Atelier » : fondu (≈ 140 ms) et montée de 10 pt, 320 ms courbe « posée ».
@@ -78,9 +69,7 @@ function ShopTabBar({ state, descriptors, emitter, navigateToTab }: BottomTabBar
   const { can, display } = useSession();
   const canOrder = !!display && can('order.manage');
   // Pastille « Commandes » : nombre de références au panier (même requête que l'écran).
-  const orders = useOrders(canOrder ? display?.id : null);
-  const cartCount =
-    orders.data?.find((order) => order.status === 'draft')?.order_items?.length ?? 0;
+  const cartCount = useCartCount(canOrder ? display?.id : null);
   const items = state.routes
     .map((route, index) => ({ route, index, options: descriptors[route.key]?.options }))
     .filter(({ options }) => options && !options.hidden)
@@ -110,15 +99,18 @@ export default function TabsLayout() {
   const { can, display } = useSession();
   const { colors } = useTheme();
   const showOrders = !!display && can('order.manage');
-  const inset = useGlassTabBarInset();
+  const mobileInset = useGlassTabBarInset();
   const reduceMotion = useReducedMotion();
+  // Site (> 860 px) : la barre latérale de (app)/_layout remplace la barre d'onglets.
+  const { desktop } = useWebLayout();
+  const inset = desktop ? 0 : mobileInset;
   // Quantités synchronisées en direct entre les téléphones de la boutique.
   useStockRealtime(display?.id);
 
   return (
     <FloatingBarInsetProvider inset={inset}>
       <Tabs
-        tabBar={(props) => <ShopTabBar {...props} />}
+        tabBar={(props) => (desktop ? null : <ShopTabBar {...props} />)}
         screenOptions={{
           headerShown: false,
           sceneStyle: { backgroundColor: colors.background },

@@ -75,7 +75,7 @@ export default function AdminShopsScreen() {
   }
 
   return (
-    <Screen refreshing={shops.isRefetching} onRefresh={() => void shops.refetch()}>
+    <Screen maxWidth={900} refreshing={shops.isRefetching} onRefresh={() => void shops.refetch()}>
       <AdminHeader title="Boutiques" subtitle={`${shops.data?.length ?? 0} boutique(s)`} />
       {isPlatformAdmin ? (
         <Button

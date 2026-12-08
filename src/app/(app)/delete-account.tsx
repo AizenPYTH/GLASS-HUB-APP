@@ -48,7 +48,7 @@ export default function DeleteAccountScreen() {
 
   if (pending.data) {
     return (
-      <Screen>
+      <Screen maxWidth={640}>
         <NavBar fallbackHref="/account" />
         <EmptyState
           icon={CircleCheck}
@@ -63,7 +63,7 @@ export default function DeleteAccountScreen() {
   }
 
   return (
-    <Screen keyboardAware>
+    <Screen maxWidth={640} keyboardAware>
       <NavBar fallbackHref="/account" />
       <ScreenHeader title="Supprimer mon compte" />
       <Card>

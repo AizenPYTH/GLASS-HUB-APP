@@ -46,7 +46,10 @@ export default function AdminDisplaysScreen() {
   }
 
   return (
-    <Screen refreshing={displays.isRefetching} onRefresh={() => void displays.refetch()}>
+    <Screen
+      maxWidth={900}
+      refreshing={displays.isRefetching}
+      onRefresh={() => void displays.refetch()}>
       <AdminHeader title="Présentoirs" subtitle="GlassHub 76 · 76 cases" />
       {isPlatformAdmin ? <ConfirmCreateButton onPress={() => setConfirmCreate(true)} /> : null}
       {displays.error ? (

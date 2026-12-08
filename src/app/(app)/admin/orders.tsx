@@ -31,7 +31,7 @@ export default function AdminOrdersScreen() {
   const orders = useAdminOrders(tabs[tab]);
 
   return (
-    <Screen refreshing={orders.isRefetching} onRefresh={() => void orders.refetch()}>
+    <Screen maxWidth={900} refreshing={orders.isRefetching} onRefresh={() => void orders.refetch()}>
       <AdminHeader title="Commandes" subtitle="Confirmer, expédier, suivre" />
       <SegmentedControl
         options={[

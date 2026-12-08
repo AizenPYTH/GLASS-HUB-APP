@@ -56,7 +56,7 @@ export default function TeamScreen() {
 
   if (!shop) {
     return (
-      <Screen>
+      <Screen maxWidth={900}>
         <NavBar />
         <EmptyState icon={Users} title="Aucune boutique" message="Rien à afficher." />
       </Screen>
@@ -129,7 +129,7 @@ export default function TeamScreen() {
       (canManage && !m.isOwner));
 
   return (
-    <Screen refreshing={team.isRefetching} onRefresh={() => void team.refetch()}>
+    <Screen maxWidth={900} refreshing={team.isRefetching} onRefresh={() => void team.refetch()}>
       <NavBar />
       <ScreenHeader title="Équipe" subtitle={shop.shop_name} />
       {canInvite ? (

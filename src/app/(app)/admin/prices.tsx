@@ -93,6 +93,7 @@ export default function AdminPricesScreen() {
 
   return (
     <Screen
+      maxWidth={900}
       refreshing={products.isRefetching}
       onRefresh={() => void products.refetch()}
       keyboardAware>

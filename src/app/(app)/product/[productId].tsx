@@ -87,7 +87,7 @@ export default function ProductScreen() {
 
   if (product.error) {
     return (
-      <Screen>
+      <Screen maxWidth={900}>
         <NavBar />
         <ErrorState
           message={toUserMessage(product.error)}
@@ -100,7 +100,7 @@ export default function ProductScreen() {
 
   if (!data) {
     return (
-      <Screen>
+      <Screen maxWidth={900}>
         <NavBar />
         <View style={styles.loading}>
           <Skeleton width={120} height={12} />
@@ -374,7 +374,7 @@ export default function ProductScreen() {
   );
 
   return (
-    <Screen scroll={false} padded={false}>
+    <Screen maxWidth={900} scroll={false} padded={false}>
       <SectionList
         sections={sections}
         keyExtractor={(row) => row.id}

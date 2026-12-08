@@ -10,7 +10,7 @@ import { EmptyState, ErrorState, ListGroup, ListRow, Screen, SkeletonList } from
 export default function AdminAuditScreen() {
   const audit = useAuditLog(150);
   return (
-    <Screen refreshing={audit.isRefetching} onRefresh={() => void audit.refetch()}>
+    <Screen maxWidth={900} refreshing={audit.isRefetching} onRefresh={() => void audit.refetch()}>
       <AdminHeader title="Journal d’activité" subtitle="150 dernières actions tracées" />
       {audit.error ? (
         <ErrorState message={toUserMessage(audit.error)} onRetry={() => void audit.refetch()} />

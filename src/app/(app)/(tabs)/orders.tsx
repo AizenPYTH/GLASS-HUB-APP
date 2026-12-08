@@ -36,6 +36,8 @@ import {
   ScreenHeader,
   SearchField,
   SectionHeader,
+  DesktopColumns,
+  useWebLayout,
   Sheet,
   SkeletonList,
   Stepper,
@@ -50,6 +52,7 @@ import {
 
 /** Quantité suggérée : remonter à la quantité cible, sinon au double du seuil d'alerte (minimum 1). */
 export default function OrdersScreen() {
+  const { desktop } = useWebLayout();
   const { colors } = useTheme();
   const styles = useStyles();
   const { display, can } = useSession();
@@ -156,163 +159,153 @@ export default function OrdersScreen() {
     );
   }
 
-  return (
-    <Screen refreshing={orders.isRefetching} onRefresh={() => void orders.refetch()}>
-      <ScreenHeader
-        title="Commandes"
-        subtitle="Réapprovisionnement auprès de SNOWOLF"
-        accessory={<DisplaySwitcher />}
-      />
+  // Site (> 860 px) : panier et suggestions à gauche, commandes envoyées à droite.
+  const cartBlock = orders.isLoading ? (
+    <SkeletonList rows={3} />
+  ) : (
+    <Card style={styles.cart}>
+      <View style={styles.cartHeader}>
+        <View style={styles.cartIcon}>
+          <ShoppingCart size={20} color={colors.textOnAccent} />
+        </View>
+        <View style={styles.flex}>
+          <Text variant="title3">Panier</Text>
+          <Text variant="footnote" color="textSecondary">
+            {cartItems.length === 0
+              ? 'Vide'
+              : `${plural(cartItems.length, 'référence')} · ${plural(totals.units, 'unité')}`}
+          </Text>
+        </View>
+      </View>
 
-      {orders.isLoading ? (
-        <SkeletonList rows={3} />
-      ) : (
-        <Card style={styles.cart}>
-          <View style={styles.cartHeader}>
-            <View style={styles.cartIcon}>
-              <ShoppingCart size={20} color={colors.textOnAccent} />
-            </View>
-            <View style={styles.flex}>
-              <Text variant="title3">Panier</Text>
-              <Text variant="footnote" color="textSecondary">
-                {cartItems.length === 0
-                  ? 'Vide'
-                  : `${plural(cartItems.length, 'référence')} · ${plural(totals.units, 'unité')}`}
-              </Text>
-            </View>
-          </View>
-
-          {cartItems.map((item) => (
-            <View key={item.id} style={styles.cartItem}>
-              <View style={styles.flex}>
-                <Text variant="code">{displayCode(item.products?.code) ?? 'Réf.'}</Text>
-                <Text
-                  variant="footnote"
-                  color={item.products?.unit_price_cents == null ? 'warning' : 'textSecondary'}>
-                  {item.products?.unit_price_cents == null
-                    ? 'Prix communiqué par SNOWOLF'
-                    : `${formatPrice(item.products.unit_price_cents)} HT / unité`}
-                </Text>
-              </View>
-              <Stepper
-                compact
-                label={`Quantité ${displayCode(item.products?.code) ?? ''}`}
-                value={item.quantity}
-                min={0}
-                disabled={setItem.isPending}
-                onChange={(quantity) =>
-                  void setQuantity(
-                    item.product_id,
-                    quantity,
-                    displayCode(item.products?.code) ?? null,
-                  )
-                }
-              />
-            </View>
-          ))}
-
-          <View style={styles.cartActions}>
-            <Button
-              label="Ajouter une référence"
-              icon={Plus}
-              variant="secondary"
-              size="md"
-              onPress={() => setAddOpen(true)}
-              testID="cart-add"
-            />
-          </View>
-
-          {cartItems.length > 0 ? (
-            <>
-              <DataRow
-                label={totals.complete ? 'Total HT' : 'Total HT partiel'}
-                hint={
-                  totals.complete
-                    ? 'Prix figés à l’envoi'
-                    : `${plural(totals.unpriced, 'référence')} sans prix : SNOWOLF confirmera le montant`
-                }
-                value={<PriceText cents={totals.total} variant="priceLarge" />}
-                last
-              />
-              <Button
-                label="Voir et envoyer"
-                icon={Send}
-                onPress={() => {
-                  setSubmitError(null);
-                  setRecapOpen(true);
-                }}
-                testID="cart-review"
-              />
-            </>
-          ) : (
-            <Text variant="footnote" color="textSecondary" style={styles.mt}>
-              Ajoutez des références depuis les suggestions ou le catalogue du présentoir.
+      {cartItems.map((item) => (
+        <View key={item.id} style={styles.cartItem}>
+          <View style={styles.flex}>
+            <Text variant="code">{displayCode(item.products?.code) ?? 'Réf.'}</Text>
+            <Text
+              variant="footnote"
+              color={item.products?.unit_price_cents == null ? 'warning' : 'textSecondary'}>
+              {item.products?.unit_price_cents == null
+                ? 'Prix communiqué par SNOWOLF'
+                : `${formatPrice(item.products.unit_price_cents)} HT / unité`}
             </Text>
-          )}
-        </Card>
-      )}
-
-      {suggestions.length > 0 ? (
-        <>
-          <SectionHeader
-            title="Suggestions de réassort"
-            count={suggestions.length}
-            action={{ label: 'Tout ajouter', onPress: () => void addAllSuggestions() }}
+          </View>
+          <Stepper
+            compact
+            label={`Quantité ${displayCode(item.products?.code) ?? ''}`}
+            value={item.quantity}
+            min={0}
+            disabled={setItem.isPending}
+            onChange={(quantity) =>
+              void setQuantity(item.product_id, quantity, displayCode(item.products?.code) ?? null)
+            }
           />
-          <ListGroup>
-            {suggestions.map((line) => {
-              const quantity = suggestedQuantity(line);
-              const status = getStockStatus(line.quantity, line.alertThreshold);
-              return (
-                <ListRow
-                  key={line.productId}
-                  title={line.code ?? 'Référence'}
-                  subtitle={`${stockStatusLabel(status, line.quantity)} · suggéré : ${quantity}`}
-                  showChevron={false}
-                  trailing={
-                    <IconButton
-                      icon={Plus}
-                      variant="accent"
-                      accessibilityLabel={`Ajouter ${quantity} ${line.code ?? ''} au panier`}
-                      onPress={() => void setQuantity(line.productId, quantity, line.code, true)}
-                      disabled={setItem.isPending}
-                    />
-                  }
-                />
-              );
-            })}
-          </ListGroup>
-        </>
-      ) : null}
+        </View>
+      ))}
 
-      {inProgress.length > 0 ? (
+      <View style={styles.cartActions}>
+        <Button
+          label="Ajouter une référence"
+          icon={Plus}
+          variant="secondary"
+          size="md"
+          onPress={() => setAddOpen(true)}
+          testID="cart-add"
+        />
+      </View>
+
+      {cartItems.length > 0 ? (
         <>
-          <SectionHeader title="En cours" count={inProgress.length} />
-          <ListGroup>
-            {inProgress.map((order) => (
+          <DataRow
+            label={totals.complete ? 'Total HT' : 'Total HT partiel'}
+            hint={
+              totals.complete
+                ? 'Prix figés à l’envoi'
+                : `${plural(totals.unpriced, 'référence')} sans prix : SNOWOLF confirmera le montant`
+            }
+            value={<PriceText cents={totals.total} variant="priceLarge" />}
+            last
+          />
+          <Button
+            label="Voir et envoyer"
+            icon={Send}
+            onPress={() => {
+              setSubmitError(null);
+              setRecapOpen(true);
+            }}
+            testID="cart-review"
+          />
+        </>
+      ) : (
+        <Text variant="footnote" color="textSecondary" style={styles.mt}>
+          Ajoutez des références depuis les suggestions ou le catalogue du présentoir.
+        </Text>
+      )}
+    </Card>
+  );
+  const suggestionsBlock =
+    suggestions.length > 0 ? (
+      <>
+        <SectionHeader
+          title="Suggestions de réassort"
+          count={suggestions.length}
+          action={{ label: 'Tout ajouter', onPress: () => void addAllSuggestions() }}
+        />
+        <ListGroup>
+          {suggestions.map((line) => {
+            const quantity = suggestedQuantity(line);
+            const status = getStockStatus(line.quantity, line.alertThreshold);
+            return (
               <ListRow
-                key={order.id}
-                icon={Truck}
-                title={order.reference ?? 'Commande'}
-                subtitle={`${order.submitted_at ? `Envoyée ${formatRelative(order.submitted_at)} · ` : ''}${plural(
-                  order.order_items.length,
-                  'référence',
-                )}`}
+                key={line.productId}
+                title={line.code ?? 'Référence'}
+                subtitle={`${stockStatusLabel(status, line.quantity)} · suggéré : ${quantity}`}
+                showChevron={false}
                 trailing={
-                  <Badge
-                    label={orderStatusLabels[order.status] ?? order.status}
-                    tone={orderStatusTone(order.status)}
+                  <IconButton
+                    icon={Plus}
+                    variant="accent"
+                    accessibilityLabel={`Ajouter ${quantity} ${line.code ?? ''} au panier`}
+                    onPress={() => void setQuantity(line.productId, quantity, line.code, true)}
+                    disabled={setItem.isPending}
                   />
                 }
-                onPress={() =>
-                  router.push({ pathname: '/order/[orderId]', params: { orderId: order.id } })
-                }
               />
-            ))}
-          </ListGroup>
-        </>
-      ) : null}
-
+            );
+          })}
+        </ListGroup>
+      </>
+    ) : null;
+  const inProgressBlock =
+    inProgress.length > 0 ? (
+      <>
+        <SectionHeader title="En cours" count={inProgress.length} />
+        <ListGroup>
+          {inProgress.map((order) => (
+            <ListRow
+              key={order.id}
+              icon={Truck}
+              title={order.reference ?? 'Commande'}
+              subtitle={`${order.submitted_at ? `Envoyée ${formatRelative(order.submitted_at)} · ` : ''}${plural(
+                order.order_items.length,
+                'référence',
+              )}`}
+              trailing={
+                <Badge
+                  label={orderStatusLabels[order.status] ?? order.status}
+                  tone={orderStatusTone(order.status)}
+                />
+              }
+              onPress={() =>
+                router.push({ pathname: '/order/[orderId]', params: { orderId: order.id } })
+              }
+            />
+          ))}
+        </ListGroup>
+      </>
+    ) : null;
+  const historyBlock = (
+    <>
       <SectionHeader title="Historique" />
       {history.length === 0 ? (
         <Card>
@@ -342,6 +335,36 @@ export default function OrdersScreen() {
             />
           ))}
         </ListGroup>
+      )}
+    </>
+  );
+
+  return (
+    <Screen refreshing={orders.isRefetching} onRefresh={() => void orders.refetch()}>
+      <ScreenHeader
+        title="Commandes"
+        subtitle="Réapprovisionnement auprès de SNOWOLF"
+        accessory={<DisplaySwitcher />}
+      />
+
+      {desktop ? (
+        <DesktopColumns>
+          <>
+            {cartBlock}
+            {suggestionsBlock}
+          </>
+          <>
+            {inProgressBlock}
+            {historyBlock}
+          </>
+        </DesktopColumns>
+      ) : (
+        <>
+          {cartBlock}
+          {suggestionsBlock}
+          {inProgressBlock}
+          {historyBlock}
+        </>
       )}
 
       <Text variant="footnote" color="textTertiary">

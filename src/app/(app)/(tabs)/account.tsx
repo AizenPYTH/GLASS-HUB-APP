@@ -69,7 +69,7 @@ export default function AccountScreen() {
     .join('');
 
   return (
-    <Screen>
+    <Screen maxWidth={640}>
       <ScreenHeader title="Compte" />
 
       {/* Atelier : l'Ardoise de l'écran Compte (identité), textes `onSlate*`. */}

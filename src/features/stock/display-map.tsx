@@ -66,6 +66,13 @@ type DisplayMapProps = {
    * reflet sur la case choisie.
    */
   locateToken?: string | null;
+  /**
+   * Site (> 860 px) : largeur disponible pour le plan. Cases proportionnelles en « Tout » (jamais
+   * sous `minCell`), cadre arrondi, case choisie ×1,18. Absent sur iPhone.
+   */
+  availableWidth?: number;
+  /** Site : largeur minimale d'une case en « Tout » (30 px ; 24 px en une colonne). */
+  minCell?: number;
 };
 
 /** Écart entre les cases : 2 en vue « Tout » (tout le présentoir dans la largeur), 3 sinon. */
@@ -85,6 +92,8 @@ const framePaddingFor = (zoom: MapZoom) => (zoom === 'fit' ? FIT_FRAME_PADDING :
 const ROW_LABEL = 14;
 /** Agrandissement de la case choisie en vue « Tout ». */
 const SELECTED_SCALE = 1.55;
+/** Site : cases plus grandes, agrandissement et impulsion plus discrets. */
+const DESKTOP_SELECTED_SCALE = 1.18;
 /** Plafond de Dynamic Type sur les cases, la règle et les numéros de rangée. */
 const CELL_FONT_SCALE = 1.2;
 
@@ -98,6 +107,14 @@ export function tileSize(zoom: MapZoom, windowWidth: number, columns: number) {
   const available =
     Math.min(windowWidth, 700) - FIT_FRAME_PADDING * 2 - ROW_LABEL - gapFor(zoom) * (columns - 1);
   const width = Math.max(14, Math.floor(available / columns));
+  return { width, height: Math.round((width * 25) / 18) };
+}
+
+/** Site : cases proportionnelles à la largeur disponible (`1fr`), jamais sous `minCell`. */
+export function desktopTileSize(availableWidth: number, columns: number, minCell: number) {
+  const gap = gapFor('fit');
+  const inner = availableWidth - FRAME_PADDING * 2 - 2 - ROW_LABEL - gap * (columns - 1);
+  const width = Math.min(72, Math.max(minCell, Math.floor(inner / columns)));
   return { width, height: Math.round((width * 25) / 18) };
 }
 
@@ -134,16 +151,23 @@ function PhysicalMap({
   zoom = 'fit',
   onZoomStep,
   locateToken,
+  availableWidth,
+  minCell = 30,
 }: DisplayMapProps & { rows: PhysicalCell[][] }) {
   const styles = useStyles();
   const gap = gapFor(zoom);
-  const framePadding = framePaddingFor(zoom);
-  const { width: windowWidth } = useWindowDimensions();
+  const desktop = availableWidth !== undefined;
+  const framePadding = desktop ? FRAME_PADDING : framePaddingFor(zoom);
+  const { width: screenWidth } = useWindowDimensions();
+  const windowWidth = availableWidth ?? screenWidth;
   const scrollRef = useRef<ScrollViewInstance>(null);
   const bySlot = new Map(slots.map((slot) => [slot.slot_number, slot]));
   const byProduct = new Map(lines.map((line) => [line.productId, line]));
   const columns = rows[0]?.length ?? 17;
-  const size = tileSize(zoom, windowWidth, columns);
+  const size =
+    desktop && zoom === 'fit'
+      ? desktopTileSize(windowWidth, columns, minCell)
+      : tileSize(zoom, windowWidth, columns);
 
   // Colonne et rangée de la case choisie : la vue zoomée se centre dessus, la règle et la bande de
   // rangée la repèrent (jamais besoin de la chercher).
@@ -170,13 +194,17 @@ function PhysicalMap({
       ROW_LABEL +
       selectedColumn * (size.width + gapFor(zoom)) -
       (windowWidth - size.width) / 2 +
-      screenPadding;
+      (desktop ? 0 : screenPadding);
     scrollRef.current?.scrollTo({ x: Math.max(0, x), animated: true });
-  }, [zoom, selectedColumn, size.width, windowWidth]);
+  }, [zoom, selectedColumn, size.width, windowWidth, desktop]);
 
   const frame = (
     <View
-      style={[styles.frame, zoom === 'fit' ? styles.frameFit : null, { padding: framePadding }]}
+      style={[
+        styles.frame,
+        zoom === 'fit' && !desktop ? styles.frameFit : null,
+        { padding: framePadding },
+      ]}
       accessibilityLabel="Plan du présentoir">
       {/* Règle des colonnes 1–17 : la colonne de la case choisie est mise en évidence. */}
       <View
@@ -241,6 +269,7 @@ function PhysicalMap({
                 zoom={zoom}
                 size={size}
                 locateToken={locateToken ?? null}
+                desktop={desktop}
                 edge={
                   columnIndex === 0 ? 'left' : columnIndex === cells.length - 1 ? 'right' : 'center'
                 }
@@ -261,15 +290,15 @@ function PhysicalMap({
 
   return (
     <GestureDetector gesture={pinch}>
-      <View style={styles.wrap}>
-        {zoom === 'fit' ? (
+      <View style={desktop ? null : styles.wrap}>
+        {zoom === 'fit' && !desktop ? (
           <View style={styles.fitContainer}>{frame}</View>
         ) : (
           <ScrollView
             ref={scrollRef}
             horizontal
             showsHorizontalScrollIndicator
-            contentContainerStyle={styles.scroll}>
+            contentContainerStyle={desktop ? styles.scrollDesktop : styles.scroll}>
             {frame}
           </ScrollView>
         )}
@@ -289,6 +318,7 @@ function Tile({
   size,
   locateToken,
   edge,
+  desktop = false,
 }: {
   cell: PhysicalCell;
   slot: PlanSlot | undefined;
@@ -301,6 +331,8 @@ function Tile({
   locateToken: string | null;
   /** Bord du présentoir : la case agrandie grandit vers l'intérieur (numéro de rangée visible). */
   edge: 'left' | 'center' | 'right';
+  /** Site : case choisie ×1,18 et impulsion ×1,18. */
+  desktop?: boolean;
 }) {
   const styles = useStyles();
   const { plan } = useTheme();
@@ -349,7 +381,8 @@ function Tile({
         grow={zoom === 'fit'}
         locateToken={locateToken}
         edge={edge}
-        size={size}>
+        size={size}
+        desktop={desktop}>
         <PressableScale
           onPress={() => {
             selectionHaptic();
@@ -414,7 +447,8 @@ function Tile({
       grow={zoom === 'fit'}
       locateToken={locateToken}
       edge={edge}
-      size={size}>
+      size={size}
+      desktop={desktop}>
       <PressableScale
         onPress={() => {
           if (!slot) return;
@@ -489,6 +523,7 @@ function CellMotion({
   locateToken,
   edge,
   size,
+  desktop = false,
   children,
 }: {
   quantity?: number;
@@ -497,11 +532,13 @@ function CellMotion({
   locateToken: string | null;
   edge: 'left' | 'center' | 'right';
   size: { width: number; height: number };
+  desktop?: boolean;
   children: ReactNode;
 }) {
   const styles = useStyles();
   const reduceMotion = useReducedMotion();
-  const target = selected && grow && !reduceMotion ? SELECTED_SCALE : 1;
+  const target =
+    selected && grow && !reduceMotion ? (desktop ? DESKTOP_SELECTED_SCALE : SELECTED_SCALE) : 1;
   const lift = useSharedValue(target);
   const pulse = useSharedValue(1);
   const ring = useSharedValue(0);
@@ -540,13 +577,16 @@ function CellMotion({
     }
     pulse.set(
       withSequence(
-        withTiming(1.22, { duration: 120, easing: motion.settle }),
+        withTiming(desktop ? DESKTOP_SELECTED_SCALE : 1.22, {
+          duration: 120,
+          easing: motion.settle,
+        }),
         withTiming(1, { duration: 180, easing: motion.settle }),
       ),
     );
     deltaProgress.set(0);
     deltaProgress.set(withTiming(1, { duration: 1000, easing: Easing.out(Easing.quad) }));
-  }, [delta, reduceMotion, pulse, deltaProgress]);
+  }, [delta, reduceMotion, pulse, deltaProgress, desktop]);
 
   const played = useRef<string | null>(null);
   useEffect(() => {
@@ -687,6 +727,7 @@ const useStyles = makeStyles(({ colors, plan }) => ({
   // Vue « Tout » : le cadre occupe toute la largeur (pas de marge latérale).
   fitContainer: { paddingHorizontal: 0 },
   scroll: { paddingHorizontal: screenPadding, paddingBottom: spacing.sm },
+  scrollDesktop: { paddingBottom: spacing.sm },
   frame: {
     gap: 5,
     borderRadius: radius.lg,

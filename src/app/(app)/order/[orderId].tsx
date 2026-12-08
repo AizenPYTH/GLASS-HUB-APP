@@ -70,7 +70,7 @@ export default function OrderScreen() {
 
   if (order.error) {
     return (
-      <Screen>
+      <Screen maxWidth={900}>
         <NavBar />
         <ErrorState message={toUserMessage(order.error)} onRetry={() => void order.refetch()} />
       </Screen>
@@ -78,7 +78,7 @@ export default function OrderScreen() {
   }
   if (!order.data) {
     return (
-      <Screen>
+      <Screen maxWidth={900}>
         <NavBar />
         <View style={styles.loading}>
           <Skeleton width={160} height={30} />
@@ -127,7 +127,7 @@ export default function OrderScreen() {
   );
 
   return (
-    <Screen refreshing={order.isRefetching} onRefresh={() => void order.refetch()}>
+    <Screen maxWidth={900} refreshing={order.isRefetching} onRefresh={() => void order.refetch()}>
       <NavBar title={data.reference ?? 'Commande'} fallbackHref="/orders" />
       <View style={styles.hero}>
         <Text variant="caption" color="accentText">

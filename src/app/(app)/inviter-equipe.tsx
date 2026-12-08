@@ -64,7 +64,7 @@ export default function TeamOnboardingScreen() {
   ];
 
   return (
-    <Screen keyboardAware edges={['top', 'bottom']} backdrop={<Halo height={360} />}>
+    <Screen maxWidth={640} keyboardAware edges={['top', 'bottom']} backdrop={<Halo height={360} />}>
       <Enter index={0} style={styles.header}>
         <View style={[styles.badge, { backgroundColor: colors.accentSoft }]}>
           <Users size={26} color={colors.accentText} />
