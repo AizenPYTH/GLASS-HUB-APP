@@ -25,8 +25,14 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const recordPath = join(root, 'scripts', 'build', 'native-fingerprint.json');
 
 // La version est suivie à part ; les scripts npm et le .gitignore ne changent pas le code natif.
+// eas.json (canal, profil d'envoi) ne touche pas au code natif déjà installé : un mauvais canal
+// empêche seulement la mise à jour d'arriver, sans risque de plantage.
 const sourceSkips =
-  SourceSkips.ExpoConfigVersions | SourceSkips.PackageJsonScriptsAll | SourceSkips.GitIgnore;
+  SourceSkips.ExpoConfigVersions |
+  SourceSkips.PackageJsonScriptsAll |
+  SourceSkips.GitIgnore |
+  SourceSkips.EasJson |
+  SourceSkips.Easignore;
 
 function fail(message) {
   console.error(`\n✖ ${message}\n`);

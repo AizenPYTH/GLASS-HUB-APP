@@ -1,13 +1,12 @@
 {
   "version": "1.0.0",
-  "fingerprint": "e05e55dca49c4e2ebe9470553e06c540de46763c",
+  "fingerprint": "8b1a8bd103a67383ae4cabafe1e9a968c26f52c7",
   "sources": {
     "contents:expoAutolinkingConfig:ios": "e286c138b7e5c42cd3eebf7e7320904ba471bf8e",
     "contents:expoConfig": "bd7bba84486d075d61d1a7621ebc2f5ea4a5069c",
     "contents:rncoreAutolinkingConfig:ios": "7137871d653e3c8803914fb3f07c32d09ffbe229",
     "file:assets/images/icon.png": "1768f48f7e6b065c70b9ddc9b01fc30a83a409b6",
     "file:assets/images/splash-icon.png": "153c53dee34cce9db8909abf01a2469c6af9f7bb",
-    "file:eas.json": "16b6b0ca759305e15304a454158c35abcd8213a7",
     "package:node_modules/@expo/dom-webview/package.json": "592df346659d7102a9998e7b5c8508f6dab74bf3",
     "package:node_modules/@expo/log-box/package.json": "7a829699d9363b31a6e475706b30fe66b2076279",
     "package:node_modules/expo-asset/package.json": "87dc8d2a7475d7485c7da4b879ee5420760efa85",
