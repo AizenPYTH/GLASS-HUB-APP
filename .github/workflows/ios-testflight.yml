@@ -34,8 +34,6 @@ jobs:
     env:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
       EAS_CLI: eas-cli@28.2.0
-      IPA: ${{ runner.temp }}/glasshub.ipa
-      BUILD_LOG: ${{ runner.temp }}/build-ios.log
     steps:
       - name: Jeton Expo présent
         run: |
@@ -43,6 +41,8 @@ jobs:
             echo "::error::Secret EXPO_TOKEN manquant (Settings → Secrets and variables → Actions)."
             exit 1
           fi
+          echo "IPA=$RUNNER_TEMP/glasshub.ipa" >> "$GITHUB_ENV"
+          echo "BUILD_LOG=$RUNNER_TEMP/build-ios.log" >> "$GITHUB_ENV"
 
       - uses: actions/checkout@v4
 
