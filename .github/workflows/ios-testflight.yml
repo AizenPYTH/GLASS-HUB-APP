@@ -1,0 +1,79 @@
+# Build iOS sur un Mac de GitHub, sans consommer le quota de builds Expo (EAS Build).
+#
+# - Ne se lance JAMAIS tout seul : uniquement à la main (onglet Actions → « Build iOS (TestFlight) »
+#   → Run workflow). Gratuit tant que le dépôt est public (Mac GitHub standard).
+# - `eas build --local` compile sur ce Mac avec les certificats iOS gérés par EAS (téléchargés
+#   avec le jeton) et les variables de l'environnement EAS « production ».
+# - `eas submit` envoie le .ipa sur App Store Connect (TestFlight). Ce n'est pas un build.
+# - Le dépôt est public, donc les journaux aussi : le journal complet reste sur la machine et
+#   seule sa fin est affichée en cas d'échec. Le .ipa n'est jamais publié comme artefact.
+#
+# Prérequis : un secret de dépôt EXPO_TOKEN (expo.dev → Account settings → Access tokens).
+name: Build iOS (TestFlight)
+
+on:
+  workflow_dispatch:
+    inputs:
+      submit:
+        description: Envoyer sur TestFlight après le build
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-testflight
+  cancel-in-progress: false
+
+jobs:
+  ios:
+    name: Build iOS local (profil production)
+    runs-on: macos-26
+    timeout-minutes: 90
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      EAS_CLI: eas-cli@28.2.0
+      IPA: ${{ runner.temp }}/glasshub.ipa
+      BUILD_LOG: ${{ runner.temp }}/build-ios.log
+    steps:
+      - name: Jeton Expo présent
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::Secret EXPO_TOKEN manquant (Settings → Secrets and variables → Actions)."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Outils
+        run: |
+          xcodebuild -version
+          pod --version
+          fastlane --version | tail -n 1
+
+      - name: Build iOS (eas build --local)
+        run: |
+          if npx --yes "$EAS_CLI" build --platform ios --profile production --local \
+              --non-interactive --output "$IPA" > "$BUILD_LOG" 2>&1; then
+            tail -n 20 "$BUILD_LOG"
+          else
+            echo "::error::Le build a échoué. Fin du journal :"
+            tail -n 150 "$BUILD_LOG"
+            exit 1
+          fi
+
+      - name: Envoyer sur TestFlight (eas submit)
+        if: ${{ inputs.submit }}
+        run: npx --yes "$EAS_CLI" submit --platform ios --profile production --path "$IPA" --non-interactive
+
+      - name: Nettoyage
+        if: ${{ always() }}
+        run: rm -f "$IPA" "$BUILD_LOG"

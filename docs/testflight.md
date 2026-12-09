@@ -107,3 +107,23 @@ npx eas-cli@latest build --platform ios --profile production --auto-submit
 Une fois le projet relié à EAS (étape 3), le dépôt GitHub connecté au projet (expo.dev → projet →
 Settings → GitHub) et les certificats créés (étape 4), les compilations suivantes peuvent être
 lancées depuis l’intégration Expo, avec votre accord pour chacune.
+
+## Quand le quota gratuit d’EAS Build est épuisé
+
+Le plan gratuit d’Expo limite le nombre de builds par mois ; le compteur repart le 1er du mois.
+Sans attendre ni payer, le workflow **« Build iOS (TestFlight) »**
+(`.github/workflows/ios-testflight.yml`) compile l’app sur un Mac de GitHub avec
+`eas build --local`, ce qui ne compte pas dans le quota EAS Build, puis l’envoie sur TestFlight
+avec `eas submit`. Les Mac de GitHub sont gratuits pour un dépôt public.
+
+1. expo.dev → Account settings → **Access tokens** → créer un jeton.
+2. GitHub → dépôt → Settings → Secrets and variables → Actions → **New repository secret** :
+   nom `EXPO_TOKEN`, valeur = le jeton.
+3. GitHub → onglet **Actions** → « Build iOS (TestFlight) » → **Run workflow**. Compter 20 à
+   40 minutes ; le build apparaît ensuite dans TestFlight.
+
+Le workflow ne démarre jamais tout seul. Les variables de l’environnement EAS « production »
+doivent être en visibilité « Plain text » ou « Sensitive » : la visibilité « Secret » n’est pas
+lue par les builds locaux. Le contrôle `eas-build-pre-install` refuse le build si elles
+manquent. Le dépôt étant public, le journal complet n’est pas affiché : seule la fin s’affiche,
+en cas d’échec. Le fichier .ipa n’est jamais publié.
