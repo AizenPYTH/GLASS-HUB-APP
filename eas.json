@@ -7,22 +7,26 @@
     "development": {
       "developmentClient": true,
       "distribution": "internal",
-      "environment": "development"
+      "environment": "development",
+      "channel": "development"
     },
     "preview": {
       "distribution": "internal",
-      "environment": "preview"
+      "environment": "preview",
+      "channel": "preview"
     },
     "production": {
       "distribution": "store",
       "autoIncrement": true,
-      "environment": "production"
+      "environment": "production",
+      "channel": "production"
     },
     "testflight-sans-serveur": {
       "extends": "production",
       "env": {
         "GLASSHUB_ALLOW_UNCONFIGURED_BACKEND": "1"
-      }
+      },
+      "channel": "sans-serveur"
     }
   },
   "submit": {

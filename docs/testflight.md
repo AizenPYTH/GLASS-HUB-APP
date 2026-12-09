@@ -127,3 +127,30 @@ doivent être en visibilité « Plain text » ou « Sensitive » : la visibilit�
 lue par les builds locaux. Le contrôle `eas-build-pre-install` refuse le build si elles
 manquent. Le dépôt étant public, le journal complet n’est pas affiché : seule la fin s’affiche,
 en cas d’échec. Le fichier .ipa n’est jamais publié.
+
+## Mises à jour sans build (EAS Update)
+
+À partir du build qui contient `expo-updates`, les changements de JavaScript (écrans, textes,
+logique, images) partent sur les iPhone sans nouveau build ni passage par TestFlight :
+
+- **Publier :** GitHub → onglet **Actions** → **« Mise à jour iOS (sans build) »** → **Run
+  workflow**, avec une phrase qui dit ce qui change. Le workflow utilise le secret `EXPO_TOKEN`.
+- **Sur les iPhone :** l'app télécharge la mise à jour au lancement et l'installe au lancement
+  suivant. Si l'app est restée ouverte, elle vérifie aussi au retour au premier plan, au plus
+  toutes les 30 minutes, puis affiche « Mise à jour prête » avec un bouton **Redémarrer**. Le bas
+  de l'écran **Compte** affiche la version et, le cas échéant, la date de la mise à jour reçue.
+- **Ce qui demande quand même un build :** un module natif ajouté ou mis à jour, un réglage iOS
+  dans `app.json` (permissions, icône, écran de lancement…), une montée de version d'Expo.
+
+Garde-fous :
+
+- La politique `runtimeVersion` est `appVersion` : une mise à jour publiée pour la version 1.0.0
+  n'atteint que les apps 1.0.0.
+- `scripts/build/native-fingerprint.json` mémorise l'empreinte du code natif iOS de la version.
+  `npm run native:check` vérifie que cette empreinte n'a pas changé ; il tourne avant chaque build
+  et avant chaque mise à jour. S'il échoue, augmentez `expo.version` dans `app.json` (ex. 1.0.1),
+  lancez `npm run native:record`, puis faites un nouveau build.
+- Avant de publier, le workflow refuse aussi un environnement EAS « production » sans URL ou sans
+  clé publique du serveur. Sans ce contrôle, toutes les apps afficheraient « Configuration requise ».
+- Les canaux : `production` pour le profil production, `preview`, `development` et
+  `sans-serveur` pour les autres profils. Seul le canal `production` est publié par le workflow.

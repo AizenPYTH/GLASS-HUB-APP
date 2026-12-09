@@ -8,6 +8,9 @@
 # - Le dépôt est public, donc les journaux aussi : le journal complet reste sur la machine et
 #   seule sa fin est affichée en cas d'échec. Le .ipa n'est jamais publié comme artefact.
 #
+# - Avant le build, l'empreinte du code natif doit correspondre à celle enregistrée pour la version
+#   (scripts/build/native-fingerprint.json) : c'est elle qui protège les mises à jour à distance.
+#
 # Prérequis : un secret de dépôt EXPO_TOKEN (expo.dev → Account settings → Access tokens).
 name: Build iOS (TestFlight)
 
@@ -27,8 +30,24 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  natif:
+    name: Empreinte du code natif enregistrée
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Les mises à jour à distance de cette version s'appuient sur cette empreinte : un build dont
+      # le code natif ne correspond pas à l'empreinte enregistrée est refusé (npm run native:record).
+      - run: npm run native:check
+
   ios:
     name: Build iOS local (profil production)
+    needs: natif
     runs-on: macos-26
     timeout-minutes: 90
     env:

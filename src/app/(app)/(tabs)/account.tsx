@@ -21,6 +21,7 @@ import { View } from 'react-native';
 import { roleLabels } from '@/features/auth/permissions';
 import { signOutEverywhere } from '@/features/account/api';
 import { openLegalPage } from '@/features/legal/links';
+import { appVersionLabel } from '@/features/system/app-version';
 import { useSession } from '@/features/auth/session-provider';
 import { useShopCode } from '@/features/team/api';
 import { toUserMessage } from '@/lib/errors';
@@ -53,6 +54,7 @@ const themeOptions = [
 
 export default function AccountScreen() {
   const { context, shop, display, selectDisplay, can, isPlatformStaff, signOut } = useSession();
+  const versionLabel = appVersionLabel();
   const shopCode = useShopCode(shop?.shop_id);
   const [confirm, setConfirm] = useState<'signout' | 'everywhere' | null>(null);
   const [busy, setBusy] = useState(false);
@@ -234,6 +236,11 @@ export default function AccountScreen() {
       <Text variant="footnote" color="textTertiary" align="center">
         GlassHub Pro · SNOWOLF
       </Text>
+      {versionLabel ? (
+        <Text variant="caption" color="textTertiary" align="center" testID="account-version">
+          {versionLabel}
+        </Text>
+      ) : null}
 
       <ConfirmSheet
         visible={confirm === 'signout'}

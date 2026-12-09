@@ -23,7 +23,9 @@
     "catalog:load": "node scripts/dev/load-catalog.mjs",
     "site:modele": "node scripts/build/model-page.mjs",
     "site:web": "node scripts/build/web-site.mjs",
-    "eas-build-pre-install": "node scripts/build/check-build-env.cjs"
+    "eas-build-pre-install": "node scripts/build/check-build-env.cjs",
+    "native:check": "node scripts/build/native-fingerprint.mjs check",
+    "native:record": "node scripts/build/native-fingerprint.mjs record"
   },
   "dependencies": {
     "@expo-google-fonts/inter": "^0.4.2",
@@ -44,6 +46,7 @@
     "expo-splash-screen": "~58.0.15",
     "expo-status-bar": "~58.0.5",
     "expo-system-ui": "~58.0.7",
+    "expo-updates": "~58.0.23",
     "lucide-react-native": "^1.84.0",
     "qrcode-generator": "2.0.4",
     "react": "19.3.0",

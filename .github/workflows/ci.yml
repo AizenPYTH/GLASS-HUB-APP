@@ -36,6 +36,8 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test -- --ci
+      - name: Code natif identique à l'empreinte enregistrée (mises à jour à distance)
+        run: npm run native:check
 
   database:
     name: Base de données (migrations + tests de sécurité)

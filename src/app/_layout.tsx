@@ -14,6 +14,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SessionRevokedWatcher } from '@/features/auth/session-revoked-watcher';
 import { SessionProvider, useSession } from '@/features/auth/session-provider';
 import { ConfigurationRequired } from '@/features/system/configuration-required';
+import { UpdateWatcher } from '@/features/system/update-watcher';
 import { env } from '@/lib/env';
 import { queryClient } from '@/lib/query-client';
 import { ThemeProvider, ToastProvider, WebDocumentTheme, useTheme, type Theme } from '@/ui';
@@ -63,6 +64,7 @@ function ThemedRoot() {
         <QueryClientProvider client={queryClient}>
           <SessionProvider>
             <ToastProvider>
+              <UpdateWatcher />
               <RootNavigator />
             </ToastProvider>
           </SessionProvider>

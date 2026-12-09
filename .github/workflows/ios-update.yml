@@ -1,0 +1,66 @@
+# Mise à jour à distance de l'app iOS (EAS Update) : envoie le nouveau JavaScript et les images aux
+# iPhone déjà installés, sans build ni TestFlight.
+#
+# - Ne se lance JAMAIS tout seul : onglet Actions → « Mise à jour iOS (sans build) » → Run workflow.
+# - Refuse d'envoyer si le code natif a changé depuis le dernier build (il faut alors un build).
+# - Refuse d'envoyer si l'environnement EAS « production » n'a pas l'URL et la clé publique du
+#   serveur (sinon toutes les apps afficheraient « Configuration requise »).
+# - Les iPhone téléchargent la mise à jour au lancement ; elle s'applique au lancement suivant, ou
+#   tout de suite avec le bouton « Redémarrer » du message « Mise à jour prête ».
+#
+# Prérequis : le secret de dépôt EXPO_TOKEN (le même que pour le build iOS).
+name: Mise à jour iOS (sans build)
+
+on:
+  workflow_dispatch:
+    inputs:
+      message:
+        description: Ce qui change (visible dans le tableau de bord Expo)
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    name: Publier la mise à jour (canal production)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      EAS_CLI: eas-cli@28.2.0
+      MESSAGE: ${{ inputs.message }}
+    steps:
+      - name: Jeton Expo présent
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::Secret EXPO_TOKEN manquant (Settings → Secrets and variables → Actions)."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Code natif identique au dernier build
+        run: npm run native:check
+
+      - name: Serveur configuré dans l'environnement EAS production
+        run: |
+          npx --yes "$EAS_CLI" env:exec production \
+            'EAS_BUILD_PROFILE=production node scripts/build/check-build-env.cjs' --non-interactive
+
+      - name: Publier
+        run: |
+          npx --yes "$EAS_CLI" update --channel production --environment production \
+            --platform ios --message "$MESSAGE" --non-interactive
