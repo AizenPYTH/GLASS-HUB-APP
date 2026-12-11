@@ -26,6 +26,10 @@ node e2e/create-test-owner.cjs "$PUBLISHABLE_KEY" .data/demo-password.txt
 OTHER_OWNER_PASSWORD=<valeur affichée par create-test-owner> node e2e/security-probes.cjs "$PUBLISHABLE_KEY" .data/demo-password.txt <adresse affichée par create-test-owner> <jeton QR de GH-001>
 ```
 
+```bash
+OTHER_OWNER_PASSWORD=<valeur affichée par create-test-owner> node e2e/catalog-protection-probes.cjs "$PUBLISHABLE_KEY" .data/demo-password.txt <adresse affichée par create-test-owner>
+```
+
 Les mots de passe des comptes fictifs créés par les scripts sont générés aléatoirement à chaque
 exécution : aucun identifiant n'est écrit dans le dépôt.
 
@@ -63,6 +67,7 @@ Chaque script affiche `OK` / `ÉCHEC` par étape et se termine en erreur si une 
 |---|---|
 | `create-test-owner.cjs` | Seconde boutique fictive et son propriétaire (première connexion faite) pour les sondes d'isolation |
 | `security-probes.cjs` | 45 tentatives interdites (anonyme, employé, responsable, autre boutique, fonctions SNOWOLF) |
+| `catalog-protection-probes.cjs` | 45 sondes sur la base de compatibilités : lecture directe des tables (REST, schéma privé, GraphQL), recherche plafonnée et sans référence interne, fiche sans aucun modèle compatible, isolation entre boutiques, limite de fréquence (rafale), fonctions SNOWOLF |
 | `shop-flows.cjs` | Accueil, recherche, vente depuis le plan, mouvement, seuils, commande, traitement SNOWOLF, réception partielle, droits employé, cohérence du registre |
 | `team-admin-flows.cjs` | Équipe, mot de passe, prix, revue « à vérifier », présentoir (QR, stock initial), suppression d'un compte temporaire en deux étapes (anonymisation, puis suppression effective : l'appareil du compte est déconnecté immédiatement) |
 | `first-login-team.cjs` | SNOWOLF crée la boutique (identifiant + code) ; premier écran sans formulaire ; lien du QR commun ; première connexion (mot de passe, confirmation, e-mail) ; présentoir 17 × 5 ; invitation d'un collègue qui rejoint la même boutique sans scanner ; vente visible en temps réel sur l'autre téléphone ; dernière vitre vendue simultanément (une seule vente acceptée) ; prix de la boutique |

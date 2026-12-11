@@ -613,6 +613,14 @@ isOneToOne: false
 "admin_assign_display":
 { Args: { "p_display_id": string,"p_name"?: string,"p_shop_id": string }; Returns: undefined
                            },
+"admin_catalog_products":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "code": string,"id": string,"position": number,"prices_updated_at": string,"recommended_retail_price_cents": number,"status": Database["public"]['Enums']["product_status"],"supplier_ref_label": string,"unit_price_cents": number
+            }[]
+                           },
+"admin_catalog_protection":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "admin_complete_account_deletion":
 { Args: { "p_note"?: string,"p_request_id": string }; Returns: undefined
                            },
@@ -628,8 +636,14 @@ isOneToOne: false
 "admin_delete_auth_account":
 { Args: { "p_confirmation": string,"p_request_id": string }; Returns: undefined
                            },
+"admin_flagged_compatibilities":
+{ Args: { "p_limit"?: number }; Returns: Json
+                           },
 "admin_get_overview":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"admin_identify_trace":
+{ Args: { "p_trace": string }; Returns: Json
                            },
 "admin_record_initial_stock":
 { Args: { "p_display_id": string,"p_items": Json }; Returns: number
@@ -637,11 +651,17 @@ isOneToOne: false
 "admin_release_display":
 { Args: { "p_display_id": string }; Returns: undefined
                            },
+"admin_resolve_catalog_alert":
+{ Args: { "p_alert_id": string,"p_note"?: string }; Returns: undefined
+                           },
 "admin_resolve_catalog_issue":
 { Args: { "p_issue_id": string,"p_note": string,"p_status": string }; Returns: undefined
                            },
 "admin_review_compatibility":
 { Args: { "p_compatibility_id": string,"p_decision": Database["public"]['Enums']["compatibility_status"],"p_note": string }; Returns: undefined
+                           },
+"admin_set_catalog_access":
+{ Args: { "p_exempt_hours"?: number,"p_full_compatibility_list": boolean,"p_limit_factor"?: number,"p_note"?: string,"p_search_enabled": boolean,"p_shop_id": string }; Returns: undefined
                            },
 "admin_set_product_prices":
 { Args: { "p_product_id": string,"p_recommended_retail_price_cents": number,"p_unit_price_cents": number }; Returns: undefined
@@ -651,6 +671,12 @@ isOneToOne: false
                            },
 "cancel_order":
 { Args: { "p_note"?: string,"p_order_id": string }; Returns: undefined
+                           },
+"catalog_product":
+{ Args: { "p_device_model_id"?: string,"p_display_id"?: string,"p_product_id": string,"p_shop_id"?: string }; Returns: Json
+                           },
+"catalog_search":
+{ Args: { "p_brand_id"?: string,"p_display_id"?: string,"p_query": string,"p_shop_id"?: string }; Returns: Json
                            },
 "complete_first_login":
 { Args: { "p_email": string }; Returns: undefined

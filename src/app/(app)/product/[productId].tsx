@@ -4,7 +4,6 @@ import {
   PackageCheck,
   SlidersHorizontal,
   Smartphone,
-  TriangleAlert,
   Euro,
   Plus,
 } from 'lucide-react-native';
@@ -15,13 +14,13 @@ import { referenceLabel, slotTitle } from '@/features/stock/physical-layout';
 import { useSession } from '@/features/auth/session-provider';
 import { PriceSheet } from '@/features/catalog/price-sheet';
 import { useQuickSale } from '@/features/stock/quick-sale';
-import { useProduct, useShopPrice } from '@/features/catalog/api';
+import { CatalogAccessError, useProduct, useShopPrice } from '@/features/catalog/api';
 import {
   buildCompatibilitySections,
   countVisible,
   type CompatibilityRow,
 } from '@/features/catalog/compatibility-list';
-import { describeCheckReasons, needsCheck } from '@/features/catalog/flag-reasons';
+import { CatalogWatermark } from '@/features/catalog/watermark';
 import { latinName, latinRegion } from '@/features/catalog/latin-name';
 import { useStockLevels, useStockMovements } from '@/features/stock/api';
 import { MovementRow } from '@/features/stock/movement-row';
@@ -63,7 +62,7 @@ export default function ProductScreen() {
   const styles = useStyles();
   const { productId } = useLocalSearchParams<{ productId: string }>();
   const { display, shop, can } = useSession();
-  const product = useProduct(productId);
+  const product = useProduct(productId, { displayId: display?.id ?? null });
   const levels = useStockLevels(display?.id);
   const movements = useStockMovements(display?.id, { productId, limit: 5 });
   const [filter, setFilter] = useState('');
@@ -81,8 +80,15 @@ export default function ProductScreen() {
   const status = getStockStatus(line?.quantity, line?.alertThreshold);
   const code = referenceLabel(data) ?? 'Sans numéro';
   const slot = data?.display_layout_slots?.[0]?.slot_number ?? null;
-  const rows = (data?.compatibilities ?? []) as CompatibilityRow[];
+  const rows: CompatibilityRow[] = data?.compatibilities ?? [];
   const counts = countVisible(rows);
+  // Modèles compatibles seulement si SNOWOLF a autorisé la liste complète : sinon aucune section.
+  const fullList = data?.compatibility_mode === 'full';
+  const compatibleTotal = data?.compatible_total ?? counts.total;
+  const compatRefused =
+    fullList && data && data.outcome !== 'ok'
+      ? toUserMessage(new CatalogAccessError(data.outcome, data.retry_after))
+      : null;
   const sections = buildCompatibilitySections(rows, { filter, flaggedOnly: scope === 'flagged' });
   const statusTone = theme.tones[stockStatusTone[status]];
 
@@ -315,20 +321,6 @@ export default function ProductScreen() {
         ) : null}
       </Card>
 
-      {counts.flagged > 0 ? (
-        <Notice
-          tone="warning"
-          title="Compatibilités à vérifier"
-          message={`${counts.flagged} modèle${counts.flagged > 1 ? 's' : ''} sur ${counts.total} présente${
-            counts.flagged > 1 ? 'nt' : ''
-          } une ambiguïté dans le fichier fournisseur. Vérifiez avant la pose.`}
-          action={
-            scope === 'all'
-              ? { label: 'Afficher uniquement ces modèles', onPress: () => setScope('flagged') }
-              : undefined
-          }
-        />
-      ) : null}
 
       {display && (movements.data?.length ?? 0) > 0 ? (
         <>
@@ -350,8 +342,9 @@ export default function ProductScreen() {
         </>
       ) : null}
 
-      <SectionHeader title="Modèles compatibles" count={counts.total} />
-      {counts.flagged > 0 ? (
+      {fullList ? <SectionHeader title="Modèles compatibles" count={compatibleTotal} /> : null}
+      {compatRefused ? <Notice tone="warning" message={compatRefused} /> : null}
+      {fullList && counts.flagged > 0 ? (
         <SegmentedControl
           options={[
             { value: 'all', label: 'Tous', count: counts.total },
@@ -362,7 +355,7 @@ export default function ProductScreen() {
           accessibilityLabel="Filtrer les modèles compatibles"
         />
       ) : null}
-      {counts.total > 8 ? (
+      {fullList && counts.total > 8 ? (
         <SearchField
           value={filter}
           onChangeText={setFilter}
@@ -400,18 +393,34 @@ export default function ProductScreen() {
           />
         )}
         ListEmptyComponent={
-          <Text variant="footnote" color="textSecondary" align="center" style={styles.empty}>
-            {filter
-              ? `Aucun modèle ne correspond à « ${filter} ».`
-              : 'Aucun modèle compatible renseigné.'}
-          </Text>
+          fullList ? (
+            <Text variant="footnote" color="textSecondary" align="center" style={styles.empty}>
+              {filter
+                ? `Aucun modèle ne correspond à « ${filter} ».`
+                : compatRefused
+                  ? ''
+                  : 'Aucun modèle compatible renseigné.'}
+            </Text>
+          ) : undefined
         }
         ListFooterComponent={
-          <Text variant="footnote" color="textTertiary" style={styles.footer}>
-            Modèles compatibles avec cette case.
-          </Text>
+          <View style={styles.footer}>
+            {!fullList ? (
+              <Button
+                label="Rechercher un modèle"
+                variant="secondary"
+                onPress={() => router.navigate('/search')}
+                testID="product-search-model"
+              />
+            ) : (
+              <Text variant="footnote" color="textTertiary">
+                Modèles compatibles avec cette case.
+              </Text>
+            )}
+          </View>
         }
       />
+      {rows.length > 0 ? <CatalogWatermark /> : null}
 
       <SaleSheet target={saleTarget} onClose={() => setSaleTarget(null)} />
       <MovementSheet target={movementTarget} onClose={() => setMovementTarget(null)} />
@@ -448,11 +457,7 @@ function CompatibilityItem({
   const { colors } = useTheme();
   const styles = useStyles();
   const model = row.device_models;
-  const flagged = needsCheck(row.status, row.flag_reasons);
   const modelName = latinName(model?.display_name) ?? 'Modèle';
-  // Nom d'origine du fournisseur, montré seulement s'il apporte une information (en caractères latins).
-  const supplierLatin = latinName(model?.supplier_name);
-  const supplierName = supplierLatin && supplierLatin !== modelName ? supplierLatin : null;
   const region = latinRegion(model?.region_variant);
   return (
     <Enter
@@ -464,27 +469,16 @@ function CompatibilityItem({
       ]}
       accessible
       accessibilityLabel={modelName}>
-      <View style={[styles.itemIcon, flagged ? { backgroundColor: colors.warningSoft } : null]}>
-        {flagged ? (
-          <TriangleAlert size={16} color={colors.warning} />
-        ) : (
-          <Smartphone size={16} color={colors.accentText} />
-        )}
+      <View style={styles.itemIcon}>
+        <Smartphone size={16} color={colors.accentText} />
       </View>
       <View style={styles.flex}>
         <Text variant="bodyStrong" numberOfLines={2}>
           {modelName}
         </Text>
-        {supplierName || region ? (
+        {region ? (
           <Text variant="footnote" color="textSecondary" numberOfLines={2}>
-            {[region, supplierName ? `Fournisseur : ${supplierName}` : null]
-              .filter(Boolean)
-              .join(' · ')}
-          </Text>
-        ) : null}
-        {flagged ? (
-          <Text variant="footnote" color="warning">
-            {describeCheckReasons(row.flag_reasons).join(' ')}
+            {region}
           </Text>
         ) : null}
       </View>
@@ -560,5 +554,5 @@ const useStyles = makeStyles(({ colors, shadows, isDark }) => ({
     justifyContent: 'center',
   },
   empty: { paddingVertical: spacing.xl },
-  footer: { marginTop: spacing.xl },
+  footer: { marginTop: spacing.xl, gap: spacing.md },
 }));

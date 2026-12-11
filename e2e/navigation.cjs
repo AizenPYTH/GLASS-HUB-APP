@@ -104,12 +104,12 @@ async function main() {
   await step(page, 'Propriétaire · Recherche → résultat → case sur le présentoir → Fiche → « Tout voir » → historique de la référence', async () => {
     await page.getByRole('tab', { name: /Recherche/ }).click();
     await page.getByTestId('search-input').fill(ai16Model);
-    await page.locator('[data-testid="hit-AI-16"]:visible').first().click();
+    await page.locator('[data-testid="hit-16"]:visible').first().click();
     await page.locator('[data-testid="slot-panel"]:visible').first().waitFor({ timeout: 20000 });
     await page.locator('[data-testid="slot-open"]:visible').first().click();
     await page.locator('[data-testid="product-sale"]:visible').first().waitFor({ timeout: 20000 });
     await page.getByRole('button', { name: 'Tout voir' }).click();
-    await page.getByText(/AI-16 · tout afficher/).waitFor({ timeout: 20000 });
+    await page.getByText(/^16 · tout afficher/).waitFor({ timeout: 20000 });
     await page.getByRole('tab', { name: /Accueil/ }).click();
   });
   await step(page, 'Propriétaire · Présentoir : case iPhone → panneau → fiche ; Historique', async () => {

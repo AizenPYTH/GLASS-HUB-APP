@@ -54,7 +54,7 @@ export function useStockLevels(displayId: string | null | undefined) {
         .from('stock_levels')
         .select(
           `product_id, quantity, alert_threshold, target_quantity,
-           products ( code, status, unit_price_cents, supplier_main_model, display_layout_slots ( slot_number ) )`,
+           products ( status, unit_price_cents, supplier_main_model, display_layout_slots ( slot_number ) )`,
         )
         .eq('display_id', displayId!);
       if (error) throw error;
@@ -126,7 +126,6 @@ export type StockMovement = {
   performed_at: string;
   product_id: string;
   products: {
-    code: string | null;
     display_layout_slots?: { slot_number: number }[] | null;
   } | null;
   /** Modèle cherché puis vendu (ventes faites depuis la Recherche). */
@@ -156,7 +155,7 @@ export function useStockMovements(
       let query = supabase
         .from('stock_movements')
         .select(
-          'id, movement_type, quantity_delta, quantity_after, reason, performed_at, product_id, products ( code, display_layout_slots ( slot_number ) ), sale_models ( device_models ( display_name, brands ( name ) ) )',
+          'id, movement_type, quantity_delta, quantity_after, reason, performed_at, product_id, products ( display_layout_slots ( slot_number ) ), sale_models ( device_models ( display_name, brands ( name ) ) )',
         )
         .eq('display_id', displayId!)
         .order('performed_at', { ascending: false })

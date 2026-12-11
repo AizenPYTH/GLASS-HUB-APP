@@ -1,5 +1,5 @@
 import { cellIdentity, prettyModelName } from '../cell-identity';
-import { displayCode } from '../physical-layout';
+import { slotLabel } from '../physical-layout';
 
 describe('marque et nom d’une case', () => {
   it('rangée iPhone : Apple, sans nom ni numéro AI', () => {
@@ -7,10 +7,9 @@ describe('marque et nom d’une case', () => {
       brand: 'Apple',
       name: null,
     });
-    expect(displayCode('AI-07')).toBe('IP12PM');
-    expect(displayCode('AI-01')).toBe('IP6/7/8');
-    expect(displayCode('AI-16')).toBe('AI-16');
-    expect(displayCode(null)).toBeNull();
+    expect(slotLabel(7)).toBe('IP12PM');
+    expect(slotLabel(1)).toBe('IP6/7/8');
+    expect(slotLabel(16)).toBe('16');
   });
 
   it('lit la marque au début du modèle principal (exemples fictifs)', () => {

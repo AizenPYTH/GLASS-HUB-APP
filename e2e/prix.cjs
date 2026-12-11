@@ -127,8 +127,8 @@ async function step(label, fn) {
       return 'AI-16 à 10,00 €, les autres inchangées à 9,00 €';
     });
 
-    await step('Filtre « AI-16 » puis prix d’une seule vitre (12,90 €)', async () => {
-      await vis(page, 'price-filter').fill('AI-16');
+    await step('Filtre « Case 16 » puis prix d’une seule vitre (12,90 €)', async () => {
+      await vis(page, 'price-filter').fill('Case 16');
       await page.waitForTimeout(400);
       const rows = page.locator('[data-testid="price-row"]:visible');
       if ((await rows.count()) !== 1) throw new Error(`${await rows.count()} lignes`);

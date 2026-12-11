@@ -1,4 +1,4 @@
-import { Pencil, Plus, TriangleAlert } from 'lucide-react-native';
+import { Pencil, Plus } from 'lucide-react-native';
 import { View } from 'react-native';
 
 import { prettyModelName } from '@/features/stock/cell-identity';
@@ -19,7 +19,6 @@ import {
 
 import type { CatalogHit } from './api';
 import { brandColor } from './brand-colors';
-import { needsCheck } from './flag-reasons';
 
 /** Ordinal français abrégé : 1re, 2e, 3e… */
 function ordinal(n: number) {
@@ -67,7 +66,6 @@ export function CatalogHitCard({
   const theme = useTheme();
   const styles = useStyles();
   const status = getStockStatus(hit.stockQuantity, hit.alertThreshold);
-  const flagged = needsCheck(hit.compatibilityStatus, hit.flagReasons);
   const position = slotPosition(hit.slotNumber);
   const caseLabel = hit.productCode ?? (hit.productStatus === 'unnumbered' ? '17AIR' : 'Sans case');
   const model = prettyModelName(hit.modelName, hit.brandName);
@@ -78,9 +76,8 @@ export function CatalogHitCard({
     : hit.productStatus === 'unnumbered'
       ? 'Rangée du haut · stock non suivi'
       : 'Hors présentoir';
-  const info = flagged
-    ? 'À vérifier'
-    : alsoFor.length > 0
+  const info =
+    alsoFor.length > 0
       ? `Aussi : ${alsoFor.join(', ')}`
       : hit.regionVariant
         ? `Version ${hit.regionVariant}`
@@ -89,7 +86,7 @@ export function CatalogHitCard({
   const dot = brandColor(hit.brandName);
 
   return (
-    <View style={[styles.card, flagged ? styles.flagged : null]}>
+    <View style={styles.card}>
       <PressableScale
         onPress={onPress}
         accessibilityLabel={`${hit.brandName ?? ''} ${model}, case ${caseLabel}, ${where}${
@@ -119,10 +116,9 @@ export function CatalogHitCard({
             {where}
           </Text>
           <View style={styles.infoRow}>
-            {flagged ? <TriangleAlert size={13} color={theme.colors.warning} /> : null}
             <Text
               variant="footnote"
-              color={flagged ? 'warning' : 'textTertiary'}
+              color="textTertiary"
               numberOfLines={1}
               style={styles.flex}>
               {info}
@@ -180,7 +176,6 @@ const useStyles = makeStyles(({ colors, shadows }) => ({
     backgroundColor: colors.surface,
     ...shadows.card,
   },
-  flagged: { boxShadow: `0px 0px 0px 1px ${colors.warningBorder}, ${shadows.card.boxShadow}` },
   body: {
     flexDirection: 'row',
     gap: 14,

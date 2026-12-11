@@ -266,7 +266,7 @@ reset role;
 select is(
   (select array_agg(p.proname::text order by p.proname) from pg_proc p
    where p.pronamespace = 'private'::regnamespace and has_function_privilege('authenticated', p.oid, 'execute')),
-  array['colleague_ids', 'compact_search_key', 'has_catalog_access', 'is_platform_admin', 'is_platform_staff', 'shops_with_permission'],
+  array['colleague_ids', 'compact_search_key', 'has_catalog_access', 'is_platform_admin', 'is_platform_staff', 'my_sold_model_ids', 'shops_with_permission'],
   'F5 · Un utilisateur connecté ne peut exécuter que les fonctions internes requises par les règles RLS');
 select is(
   (select count(*)::int from pg_proc p where p.pronamespace = 'private'::regnamespace and has_function_privilege('anon', p.oid, 'execute')),

@@ -151,13 +151,14 @@ const toast = async (page, text) => page.getByTestId('toast').filter({ hasText: 
     const owner = await session(browser, 'proprietaire@glasshub.test');
     try {
       const items = sql(`select p.code || ':' || oi.quantity from order_items oi join products p on p.id=oi.product_id where oi.order_id='${orderId}' order by p.code`).split('\n');
-      // Ligne hors rangée iPhone : son libellé à l'écran est le code AI (les cases iPhone portent leur étiquette).
+      // Ligne hors rangée iPhone : son libellé à l'écran est le numéro de case (jamais le code AI).
       const line = items.find((item) => Number(item.split(':')[0].slice(3)) > 15) ?? items[0];
       const first = line.split(':')[0];
+      const shownLabel = String(Number(first.slice(3)));
       const beforeFirst = qty(first);
       await owner.page.goto(`${BASE}/order/${orderId}`, { waitUntil: 'networkidle' });
       await owner.page.getByTestId('order-receive-partial').click();
-      await owner.page.getByRole('button', { name: `Diminuer Reçu ${first}` }).click();
+      await owner.page.getByRole('button', { name: `Diminuer Reçu ${shownLabel}`, exact: true }).click();
       await shot(owner.page, '14-reception-partielle');
       await owner.page.getByRole('button', { name: 'Enregistrer la réception' }).click();
       await toast(owner.page, 'Réception enregistrée');

@@ -69,6 +69,16 @@ const messages: Record<string, string> = {
   GH_PASSWORD_NOT_CHANGED: 'Choisissez un nouveau mot de passe, différent du code reçu.',
   GH_LOOKUP_EXPIRED: 'Ce QR code a expiré : affichez-en un nouveau.',
   GH_LOOKUP_DONE: 'Le modèle a déjà été envoyé pour ce QR code.',
+  GH_RATE_LIMITED:
+    'Trop de recherches en peu de temps. Patientez un instant avant de relancer une recherche.',
+  GH_CATALOG_BLOCKED:
+    'La recherche de compatibilités est momentanément suspendue pour ce compte. Le présentoir et les ventes restent disponibles. Contactez SNOWOLF si besoin.',
+  GH_CATALOG_DISABLED:
+    'La recherche de compatibilités n’est pas activée pour cette boutique. Contactez SNOWOLF.',
+  GH_PRODUCT_NOT_FOUND: 'Référence introuvable.',
+  GH_ALERT_NOT_FOUND: 'Alerte introuvable ou déjà traitée.',
+  GH_INVALID_LIMIT: 'Valeur de limite invalide.',
+  GH_INVALID_TRACE: 'Saisissez au moins les 4 premiers caractères du filigrane.',
 };
 
 const authMessages: Record<string, string> = {

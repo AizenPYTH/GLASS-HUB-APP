@@ -1,15 +1,14 @@
 import { needsCheck } from './flag-reasons';
 import { compactSearchKey } from './search-key';
 
+/** Modèle compatible tel que transmis par le serveur (jamais de nom ni de code fournisseur). */
 export type CompatibilityRow = {
   id: string;
   status: 'supplier' | 'flagged' | 'validated' | 'rejected';
-  flag_reasons: string[] | null;
-  review_note: string | null;
+  flag_reasons?: string[] | null;
   device_models: {
     id: string;
     display_name: string;
-    supplier_name: string;
     region_variant: string | null;
     brands: { name: string } | null;
   } | null;
@@ -33,10 +32,10 @@ export function buildCompatibilitySections(
   const groups = new Map<string, CompatibilityRow[]>();
   for (const row of rows) {
     if (row.status === 'rejected') continue;
-    if (options.flaggedOnly && !needsCheck(row.status, row.flag_reasons)) continue;
+    if (options.flaggedOnly && !needsCheck(row.status, row.flag_reasons ?? [])) continue;
     if (tokens.length > 0) {
       const haystack = compactSearchKey(
-        `${row.device_models?.brands?.name ?? ''} ${row.device_models?.display_name ?? ''} ${row.device_models?.supplier_name ?? ''}`,
+        `${row.device_models?.brands?.name ?? ''} ${row.device_models?.display_name ?? ''}`,
       );
       if (!tokens.every((token) => haystack.includes(token))) continue;
     }
@@ -63,6 +62,6 @@ export function countVisible(rows: readonly CompatibilityRow[]) {
   const visible = rows.filter((row) => row.status !== 'rejected');
   return {
     total: visible.length,
-    flagged: visible.filter((row) => needsCheck(row.status, row.flag_reasons)).length,
+    flagged: visible.filter((row) => needsCheck(row.status, row.flag_reasons ?? [])).length,
   };
 }

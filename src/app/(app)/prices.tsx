@@ -9,6 +9,7 @@ import {
   type BulkPriceMode,
 } from '@/features/catalog/api';
 import { compactSearchKey } from '@/features/catalog/search-key';
+import { slotTitle } from '@/features/stock/physical-layout';
 import { PriceSheet } from '@/features/catalog/price-sheet';
 import { useSession } from '@/features/auth/session-provider';
 import { toUserMessage } from '@/lib/errors';
@@ -79,8 +80,15 @@ export default function PricesScreen() {
   const visible = useMemo(() => {
     const key = compactSearchKey(filter);
     if (!key) return items;
+    // « Case 16 » trouve la case 16 seule ; « 16 » trouve aussi les modèles qui contiennent 16.
+    const exact = items.filter(
+      (item) => item.slotNumber && compactSearchKey(slotTitle(item.slotNumber)) === key,
+    );
+    if (exact.length) return exact;
     return items.filter((item) =>
-      compactSearchKey(`${item.label} ${item.model ?? ''}`).includes(key),
+      compactSearchKey(
+        `${item.slotNumber ? slotTitle(item.slotNumber) : ''} ${item.label} ${item.model ?? ''}`,
+      ).includes(key),
     );
   }, [items, filter]);
 

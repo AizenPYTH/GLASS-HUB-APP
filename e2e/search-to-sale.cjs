@@ -56,7 +56,7 @@ async function searchAndOpen(page, query, caseLabel) {
   await card.waitFor({ timeout: 20000 });
   await card.click();
   await vis(page, 'slot-panel').waitFor({ timeout: 15000 });
-  const expected = caseLabel.startsWith('AI-') ? `Ai${Number(caseLabel.slice(3))}` : caseLabel;
+  const expected = caseLabel;
   await page.waitForFunction(
     (label) => [...document.querySelectorAll('[data-testid="slot-panel-label"]')].some((el) => el.textContent === label),
     expected,
@@ -93,18 +93,18 @@ async function searchAndOpen(page, query, caseLabel) {
 
   // ─── Recherche → case mise en évidence → Vendu ───
   try {
-    await searchAndOpen(page, model16, 'AI-16');
+    await searchAndOpen(page, model16, '16');
     const label = await vis(page, 'slot-panel-label').textContent();
     const where = await vis(page, 'slot-location').textContent();
     const selected = await vis(page, 'slot-16').getAttribute('aria-selected');
     const others = await page.locator('[data-testid^="slot-"][aria-selected="true"]:visible, [data-testid^="cell-"][aria-selected="true"]:visible').count();
     await shot(page, 'presentoir-case-mise-en-evidence');
-    log('Le résultat ouvre le présentoir : case Ai16 seule mise en évidence, emplacement exact', label === 'Ai16' && where.startsWith('Rangée 2 · 1re case') && selected === 'true' && others === 1, `${label} · ${where} · sélection=${selected} · cases en évidence=${others} · instances=${await page.locator('[data-testid="slot-16"]').count()}`);
+    log('Le résultat ouvre le présentoir : case 16 seule mise en évidence, emplacement exact', label === '16' && where.startsWith('Rangée 2 · 1re case') && selected === 'true' && others === 1, `${label} · ${where} · sélection=${selected} · cases en évidence=${others} · instances=${await page.locator('[data-testid="slot-16"]').count()}`);
     await vis(page, 'slot-sale').click(); // un seul geste, sans fenêtre de confirmation
-    await page.getByTestId('toast').filter({ hasText: 'Vendu · Ai16' }).waitFor({ timeout: 15000 });
+    await page.getByTestId('toast').filter({ hasText: 'Vendu · 16' }).waitFor({ timeout: 15000 });
     await page.waitForTimeout(800);
     const after16 = qty('AI-16');
-    log('« Vendu » en un geste : vente enregistrée, message « Vendu · Ai16 »', after16 === before16 - 1, `AI-16 ${before16} → ${after16}`);
+    log('« Vendu » en un geste : vente enregistrée, message « Vendu · 16 »', after16 === before16 - 1, `AI-16 ${before16} → ${after16}`);
     await vis(page, 'toast-action').click();
     await page.getByTestId('toast').filter({ hasText: 'Vente annulée' }).waitFor({ timeout: 15000 });
     await page.waitForTimeout(800);
@@ -147,12 +147,12 @@ async function searchAndOpen(page, query, caseLabel) {
   // ─── Prix depuis la Recherche (propriétaire) ───
   try {
     await typeSearch(page, model16);
-    await vis(page, 'price-AI-16').click();
+    await vis(page, 'price-16').click();
     await vis(page, 'price-input').fill('12,50');
     await vis(page, 'price-sheet').click();
     await page.getByTestId('toast').filter({ hasText: 'Prix enregistré' }).waitFor({ timeout: 15000 });
     await page.waitForTimeout(1000);
-    const shown = (await vis(page, 'price-value-AI-16').textContent()).replace(/\s/g, ' ');
+    const shown = (await vis(page, 'price-value-16').textContent()).replace(/\s/g, ' ');
     const db = sql(`select sp.price_cents from shop_prices sp join products p on p.id = sp.product_id join shops s on s.id = sp.shop_id where p.code = 'AI-16' and s.name = 'Boutique Démo'`);
     await shot(page, 'recherche-prix');
     log('Prix ajouté depuis la Recherche, affiché sur la carte', db === '1250' && shown.includes('12,50'), shown);
@@ -162,9 +162,9 @@ async function searchAndOpen(page, query, caseLabel) {
   }
   // ─── Modèle vendu (Historique) + « Ajouter au panier » depuis la case ───
   try {
-    await searchAndOpen(page, model16, 'AI-16');
+    await searchAndOpen(page, model16, '16');
     await vis(page, 'slot-sale').click();
-    await page.getByTestId('toast').filter({ hasText: 'Vendu · Ai16' }).waitFor({ timeout: 15000 });
+    await page.getByTestId('toast').filter({ hasText: 'Vendu · 16' }).waitFor({ timeout: 15000 });
     const linked = sql(`select dm.display_name from sale_models s join device_models dm on dm.id = s.device_model_id join stock_movements m on m.id = s.movement_id join products p on p.id = m.product_id where p.code = 'AI-16' order by s.movement_id desc limit 1`);
     log('Vente depuis la Recherche : le modèle cherché est rattaché à la vente', linked.length > 0, linked);
     const cart = () => Number(sql(`select coalesce(sum(oi.quantity), 0) from order_items oi join orders o on o.id = oi.order_id join displays d on d.id = o.display_id join products p on p.id = oi.product_id where o.status = 'draft' and d.code = 'GH-001' and p.code = 'AI-16'`));
@@ -195,10 +195,10 @@ async function searchAndOpen(page, query, caseLabel) {
     const emp = await login(browser, 'employe@glasshub.test');
     await vis(emp.page, 'tab-search').click();
     await vis(emp.page, 'search-input').fill(model16);
-    await vis(emp.page, 'hit-AI-16').waitFor({ timeout: 20000 });
+    await vis(emp.page, 'hit-16').waitFor({ timeout: 20000 });
     await emp.page.waitForTimeout(800);
     const edit = await emp.page.locator('[data-testid="price-AI-16"]').count();
-    const seen = (await vis(emp.page, 'price-value-AI-16').textContent()) ?? '';
+    const seen = (await vis(emp.page, 'price-value-16').textContent()) ?? '';
     log('Employé : prix visible, non modifiable', edit === 0 && seen.includes('12,50'), seen);
     await emp.ctx.close();
   } catch (e) {

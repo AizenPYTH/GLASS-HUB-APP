@@ -9,16 +9,13 @@ const row = (
   name: string,
   brand: string | null,
   status: CompatibilityRow['status'] = 'supplier',
-  supplierName = name,
 ): CompatibilityRow => ({
   id,
   status,
   flag_reasons: status === 'flagged' ? ['ambiguous_brand_label'] : [],
-  review_note: null,
   device_models: {
     id: `m-${id}`,
     display_name: name,
-    supplier_name: supplierName,
     region_variant: null,
     brands: brand ? { name: brand } : null,
   },
@@ -29,7 +26,7 @@ const rows = [
   row('2', 'Galaxy A2', 'Samsung'),
   row('3', 'Redmi Note 13', 'Redmi', 'flagged'),
   row('4', 'Modèle rejeté', 'Samsung', 'rejected'),
-  row('5', '畅玩X00', null, 'supplier', '畅玩X00'),
+  row('5', '畅玩X00', null, 'supplier'),
   row('6', 'Galaxy A10', 'Samsung', 'validated'),
 ];
 

@@ -5,6 +5,7 @@ import {
   Euro,
   History,
   LayoutGrid,
+  ShieldAlert,
   Store,
   Truck,
   UserX,
@@ -181,6 +182,21 @@ export default function AdminHomeScreen() {
           }
           onPress={() => router.push('/admin/prices')}
           testID="admin-prices"
+        />
+        <ListRow
+          icon={ShieldAlert}
+          tone="admin"
+          title="Protection du catalogue"
+          subtitle="Alertes d’extraction, droits par boutique, filigranes"
+          trailing={
+            o?.catalog_blocks_active ? (
+              <Badge label={`${o.catalog_blocks_active} bloqué${o.catalog_blocks_active > 1 ? 's' : ''}`} tone="danger" />
+            ) : o?.catalog_alerts_open ? (
+              <Badge label={`${o.catalog_alerts_open} alerte${o.catalog_alerts_open > 1 ? 's' : ''}`} tone="warning" />
+            ) : undefined
+          }
+          onPress={() => router.push('/admin/protection')}
+          testID="admin-protection"
         />
       </ListGroup>
 

@@ -75,7 +75,12 @@ select throws_ok($q$select public.admin_set_product_prices('93900000-0000-0000-0
   'P0001', 'GH_INVALID_PRICE', 'Prix : valeur négative refusée');
 select lives_ok($q$select public.admin_set_product_prices('93900000-0000-0000-0000-000000000093', 300, 1490)$q$,
   'Prix : saisie par un administrateur SNOWOLF');
-select is((select unit_price_cents || '/' || recommended_retail_price_cents || '/' || (prices_updated_by = '93000000-0000-0000-0000-0000000000e1')
+-- L'auteur (prices_updated_by) n'est plus lisible par l'API (privilèges par colonne, protection
+-- du catalogue) : il est vérifié dans le journal d'audit.
+select is((select unit_price_cents || '/' || recommended_retail_price_cents || '/' || exists (
+             select 1 from public.audit_log
+             where action = 'product.prices_updated' and entity_id = '93900000-0000-0000-0000-000000000093'
+               and actor_id = '93000000-0000-0000-0000-0000000000e1')
            from public.products where id = '93900000-0000-0000-0000-000000000093'),
   '300/1490/true', 'Prix : valeurs enregistrées avec l’auteur de la saisie');
 select is((select count(*)::int from public.audit_log where action = 'product.prices_updated' and entity_id = '93900000-0000-0000-0000-000000000093'),

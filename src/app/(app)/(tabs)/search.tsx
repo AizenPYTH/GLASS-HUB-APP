@@ -8,15 +8,14 @@ import { useBrands, useCatalogSearch, useShopPrices } from '@/features/catalog/a
 import { brandColor } from '@/features/catalog/brand-colors';
 import { useRecentSearches } from '@/features/catalog/recent-searches';
 import { CatalogHitCard } from '@/features/catalog/catalog-hit-card';
-import { needsCheck } from '@/features/catalog/flag-reasons';
 import { PriceSheet } from '@/features/catalog/price-sheet';
+import { CatalogWatermark } from '@/features/catalog/watermark';
 import { CustomerModelPanel } from '@/features/model-finder/customer-model-panel';
 import { prettyModelName } from '@/features/stock/cell-identity';
 import { toUserMessage } from '@/lib/errors';
 import { plural } from '@/lib/format';
 import { useDebouncedValue } from '@/lib/use-debounced-value';
 import {
-  Badge,
   Button,
   Card,
   Dialog,
@@ -39,7 +38,6 @@ import {
 
 /** Exemples de saisie : modèles grand public courants (aucune donnée propre au fournisseur). */
 const EXAMPLES = ['A12', 'Redmi Note 13', 'iPhone 15'];
-const RESULT_LIMIT = 80;
 
 export default function SearchScreen() {
   const { display, shop, can } = useSession();
@@ -81,11 +79,10 @@ export default function SearchScreen() {
   const debouncedQuery = useDebouncedValue(query);
   const brands = useBrands();
   const search = useCatalogSearch(debouncedQuery, brandId, display?.id ?? null);
-  const active = debouncedQuery.trim().length >= 2 || !!brandId;
-  const results = active ? (search.data ?? []) : [];
-  const flagged = results.filter((hit) =>
-    needsCheck(hit.compatibilityStatus, hit.flagReasons),
-  ).length;
+  // La marque affine une recherche ; elle ne permet pas de parcourir toute une marque.
+  const active = debouncedQuery.trim().length >= 2;
+  const results = active ? (search.data?.hits ?? []) : [];
+  const truncated = active && !!search.data?.truncated;
   // Un même modèle peut convenir à plusieurs cases : chaque résultat rappelle les autres références.
   const codesByModel = new Map<string, string[]>();
   for (const hit of results) {
@@ -150,12 +147,11 @@ export default function SearchScreen() {
       {active && search.data && !search.error ? (
         <View style={styles.summary} accessibilityLiveRegion="polite">
           <Text variant="subhead" color="textSecondary" style={styles.flex}>
-            {results.length >= RESULT_LIMIT
-              ? `${RESULT_LIMIT} premiers résultats`
+            {truncated
+              ? `${results.length} premiers résultats`
               : plural(results.length, 'résultat')}
             {display ? ` · stock ${display.code}` : ''}
           </Text>
-          {flagged > 0 ? <Badge label={`${flagged} à vérifier`} tone="warning" /> : null}
         </View>
       ) : null}
     </View>
@@ -226,10 +222,9 @@ export default function SearchScreen() {
         </Enter>
       )}
       ListFooterComponent={
-        results.length >= RESULT_LIMIT ? (
+        truncated ? (
           <Text variant="footnote" color="textTertiary" align="center" style={styles.footer}>
-            Seuls les {RESULT_LIMIT} premiers résultats sont affichés : précisez le modèle ou
-            choisissez une marque.
+            D’autres modèles correspondent : précisez le modèle ou choisissez une marque.
           </Text>
         ) : undefined
       }
@@ -239,7 +234,7 @@ export default function SearchScreen() {
             <EmptyState
               icon={Smartphone}
               title="Quel téléphone ?"
-              message="Saisissez au moins 2 caractères du modèle ou choisissez une marque. Les noms d’origine du fichier fournisseur (y compris chinois) sont reconnus."
+              message="Saisissez au moins 2 caractères du modèle. Choisir une marque affine la recherche."
             />
             {split ? null : <ModelFinderCard onPress={openModelFinder} />}
             <Text variant="caption" color="textTertiary" style={styles.examplesTitle}>
@@ -269,7 +264,7 @@ export default function SearchScreen() {
             <EmptyState
               icon={SearchX}
               title="Aucun modèle trouvé"
-              message="Vérifiez l’orthographe ou essayez une partie du nom (ex. « A12 »). Seules les compatibilités du fichier fournisseur sont proposées."
+              message="Vérifiez l’orthographe ou essayez une partie du nom (ex. « A12 »). Seules les compatibilités connues de SNOWOLF sont proposées."
             />
             {split ? null : <ModelFinderCard onPress={openModelFinder} />}
           </View>
@@ -309,7 +304,10 @@ export default function SearchScreen() {
           ) : null}
         </Dialog>
         <View style={[styles.desktopRow, split ? styles.desktopRowSplit : null]}>
-          <View style={styles.flex}>{list}</View>
+          <View style={styles.flex}>
+            {list}
+            {results.length > 0 ? <CatalogWatermark /> : null}
+          </View>
           {split ? (
             <View style={styles.sidePanel}>
               <ModelFinderCard onPress={openModelFinder} />
@@ -323,7 +321,10 @@ export default function SearchScreen() {
 
   return (
     <Screen scroll={false} padded={false}>
-      {list}
+      <View style={styles.flex}>
+        {list}
+        {results.length > 0 ? <CatalogWatermark /> : null}
+      </View>
       {priceSheet}
     </Screen>
   );

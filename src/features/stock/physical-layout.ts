@@ -11,12 +11,15 @@
  * - Rangée 5 : après Ai76, emplacements vides étiquetés Ai77 à Ai82, puis 4 emplacements vides
  *   dont l'étiquette n'est pas lisible sur la photo.
  *
- * Les cases restent reliées aux références par leur numéro (case n ↔ AI-n), comme en base : seule
- * la représentation change. Aucune donnée de la base n'est modifiée.
+ * Les cases restent reliées aux références par leur numéro, comme en base : seule la représentation
+ * change. Aucune donnée de la base n'est modifiée.
+ *
+ * Protection du catalogue : l'app n'affiche jamais de référence interne fournisseur. Une case est
+ * désignée par son numéro (« 16 », « Case 16 ») ou par l'étiquette imprimée de la rangée iPhone.
  */
 
 export type PhysicalCell =
-  /** Référence numérotée du catalogue (case n ↔ AI-n). */
+  /** Case numérotée du présentoir, reliée à une référence du catalogue. */
   | { kind: 'slot'; slotNumber: number; label: string }
   /** Référence du catalogue sans numéro AI (iPhone 17 Air). */
   | { kind: 'unnumbered'; label: string }
@@ -54,7 +57,7 @@ const IPHONE_ROW_LABELS = [
 export const AIR_SLOT = 83;
 export const DUO_SLOT = 84;
 
-const slot = (n: number): PhysicalCell => ({ kind: 'slot', slotNumber: n, label: `Ai${n}` });
+const slot = (n: number): PhysicalCell => ({ kind: 'slot', slotNumber: n, label: String(n) });
 const range = (from: number, to: number) =>
   Array.from({ length: to - from + 1 }, (_, index) => from + index);
 
@@ -78,7 +81,7 @@ const GH76_V1: PhysicalLayout = {
     range(53, 69).map(slot),
     [
       ...range(70, 76).map(slot),
-      ...range(77, 82).map((n): PhysicalCell => ({ kind: 'empty', label: `Ai${n}` })),
+      ...range(77, 82).map((n): PhysicalCell => ({ kind: 'empty', label: String(n) })),
       ...range(1, 4).map((): PhysicalCell => ({ kind: 'empty', label: null })),
     ],
   ],
@@ -125,28 +128,17 @@ export function slotTitle(slotNumber: number | null | undefined): string {
 }
 
 /**
- * Nom affiché d'une référence : sur la rangée iPhone, l'étiquette du présentoir (ex. « IP12PM »),
- * jamais un numéro AI ; ailleurs, le code AI (ex. « AI-16 »).
- */
-export function displayCode(code: string | null | undefined): string | null {
-  const match = code?.match(/^AI-(\d{2})$/);
-  const n = match ? Number(match[1]) : 0;
-  return n >= 1 && n <= 15 ? slotLabel(n) : (code ?? null);
-}
-
-/**
- * Nom affiché d'une référence d'après sa fiche : code AI, sinon l'étiquette de sa case (« 17AIR »,
- * « 18DUO » pour les références sans numéro AI).
+ * Nom affiché d'une référence d'après sa case : étiquette imprimée de la rangée iPhone (« IP12PM »,
+ * « 17AIR », « 18DUO »), sinon le numéro de case (« 16 »). Jamais de référence interne fournisseur.
  */
 export function referenceLabel(
   product:
     | {
-        code?: string | null;
         display_layout_slots?: readonly { slot_number: number }[] | null;
       }
     | null
     | undefined,
 ): string | null {
   const slotNumber = product?.display_layout_slots?.[0]?.slot_number;
-  return displayCode(product?.code) ?? (slotNumber ? slotLabel(slotNumber) : null);
+  return slotNumber ? slotLabel(slotNumber) : null;
 }

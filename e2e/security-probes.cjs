@@ -48,6 +48,8 @@ r = await anon.from('catalog_import_rows').select('row_number').limit(1);
 record('A3', 'Anonyme lit les lignes brutes fournisseur', denied(r) || (r.data ?? []).length === 0, msg(r));
 r = await anon.rpc('search_catalog', { p_query: 'A12' });
 record('A4', 'Anonyme interroge la recherche', denied(r), msg(r));
+r = await anon.rpc('catalog_search', { p_query: 'A12' });
+record('A4b', 'Anonyme interroge la recherche protégée', denied(r), msg(r));
 r = await anon.rpc('resolve_display_token', { p_token: qrTokenGH001 });
 record('A5', 'Anonyme scanne le QR GH-001 : aucune donnée divulguée', !r.error && JSON.stringify(r.data) === '{"status":"login_required"}', msg(r));
 r = await anon.auth.signUp({ email: `intrus.${Date.now()}@example.test`, password: throwawayPassword() });
@@ -68,7 +70,8 @@ record('E5', 'Employé : anomalies catalogue invisibles', !r.error && r.data.len
 r = await emp.from('stock_levels').update({ quantity: 999 }).eq('quantity', 0).select();
 record('E6', 'Employé : modification directe du stock', denied(r), msg(r));
 const gh1 = (await emp.from('displays').select('id').eq('code', 'GH-001').single()).data;
-const prod0 = (await emp.from('products').select('id').eq('code', 'AI-11').single()).data;
+// Référence de la case 11 (le code fournisseur n'est plus lisible par une boutique).
+const prod0 = { id: (await emp.from('display_layout_slots').select('product_id').eq('slot_number', 11).limit(1).single()).data.product_id };
 r = await emp.from('stock_movements').insert({ shop_id: '0d000000-0000-4000-8000-000000000001', display_id: gh1.id, product_id: prod0.id, movement_type: 'manual_in', quantity_delta: 50, quantity_after: 50 }).select();
 record('E7', 'Employé : insertion directe dans le registre', denied(r), msg(r));
 r = await emp.from('stock_movements').delete().gt('id', 0).select();
@@ -94,7 +97,7 @@ r = await emp.rpc('record_sale', { p_display_id: gh1.id, p_product_id: prod0.id,
 record('E17', 'Employé : vente de quantité négative (fausse entrée)', denied(r) && /GH_INVALID_QUANTITY/.test(r.error.message), msg(r));
 r = await emp.from('compatibilities').update({ status: 'validated' }).eq('status', 'flagged').select();
 record('E18', 'Employé : validation d’une compatibilité', denied(r) || (r.data ?? []).length === 0, msg(r));
-r = await emp.from('products').update({ unit_price_cents: 1 }).eq('code', 'AI-16').select();
+r = await emp.from('products').update({ unit_price_cents: 1 }).eq('id', prod0.id).select();
 record('E19', 'Employé : modification d’un prix', denied(r) || (r.data ?? []).length === 0, msg(r));
 r = await emp.from('platform_admins').insert({ user_id: (await emp.auth.getUser()).data.user.id }).select();
 record('E20', 'Employé : s’ajouter comme administrateur SNOWOLF', denied(r), msg(r));
@@ -127,11 +130,12 @@ record('O4', 'Autre boutique : scan du QR GH-001', !r.error && r.data.status ===
 r = await other.from('profiles').select('email');
 record('O5', 'Autre boutique : profils visibles (soi uniquement)', !r.error && r.data.length === 1, `${r.data?.length} profil(s)`);
 r = await other.rpc('search_catalog', { p_query: 'A12', p_display_id: gh1.id, p_limit: 5 });
-record('O6', 'Autre boutique : recherche avec le présentoir GH-001 → aucun stock divulgué', !r.error && r.data.every((x) => x.stock_quantity === null), `${r.data?.length} résultats, stocks=${JSON.stringify(r.data?.map((x) => x.stock_quantity))}`);
+record('O6', 'Autre boutique : recherche avec le présentoir GH-001 refusée', denied(r) && /GH_FORBIDDEN/.test(r.error.message), msg(r));
 
 // ─── Parcours d'administration et de compte (migration 8) ───
 const owner = await login('proprietaire@glasshub.test', demoPassword);
-const compat = (await owner.from('compatibilities').select('id').eq('status', 'flagged').limit(1).single()).data;
+// Les compatibilités ne sont plus lisibles par une boutique : identifiant fictif.
+const compat = { id: '00000000-0000-0000-0000-000000000000' };
 r = await owner.rpc('admin_set_product_prices', { p_product_id: prod0.id, p_unit_price_cents: 1, p_recommended_retail_price_cents: 2 });
 record('N1', 'Propriétaire de boutique : saisie de prix SNOWOLF', denied(r) && /GH_FORBIDDEN/.test(r.error.message), msg(r));
 r = await owner.rpc('admin_review_compatibility', { p_compatibility_id: compat.id, p_decision: 'validated', p_note: 'Je valide moi-même' });

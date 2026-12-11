@@ -1,56 +1,103 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { latinName, latinRegion } from '@/features/catalog/latin-name';
-import { displayCode, referenceLabel, slotLabel } from '@/features/stock/physical-layout';
+import { referenceLabel, slotLabel } from '@/features/stock/physical-layout';
 import { supabase } from '@/lib/supabase/client';
 
 export type CatalogHit = {
   deviceModelId: string;
   modelName: string;
-  supplierName: string;
   regionVariant: string | null;
   brandId: string | null;
   brandName: string | null;
   productId: string;
+  /** Désignation de la case (« 16 », « IP12PM », « 17AIR ») : jamais de référence fournisseur. */
   productCode: string | null;
   productStatus: 'active' | 'cancelled' | 'unnumbered';
   slotNumber: number | null;
-  compatibilityStatus: 'supplier' | 'flagged' | 'validated' | 'rejected';
-  flagReasons: string[];
   stockQuantity: number | null;
   alertThreshold: number | null;
 };
 
+export type CatalogSearchResult = {
+  hits: CatalogHit[];
+  /** Plus de résultats que la limite du serveur : il faut préciser la recherche. */
+  truncated: boolean;
+};
+
+/** Refus du serveur (limite de fréquence, blocage temporaire, accès suspendu). */
+export class CatalogAccessError extends Error {
+  readonly retryAfter: number | null;
+  constructor(outcome: string, retryAfter: number | null) {
+    super(
+      outcome === 'blocked'
+        ? 'GH_CATALOG_BLOCKED'
+        : outcome === 'disabled'
+          ? 'GH_CATALOG_DISABLED'
+          : 'GH_RATE_LIMITED',
+    );
+    this.name = 'CatalogAccessError';
+    this.retryAfter = retryAfter;
+  }
+}
+
+type SearchRow = {
+  device_model_id: string;
+  model_name: string;
+  region_variant: string | null;
+  brand_id: string | null;
+  brand_name: string | null;
+  product_id: string;
+  product_status: CatalogHit['productStatus'];
+  slot_number: number | null;
+  stock_quantity: number | null;
+  alert_threshold: number | null;
+};
+
+type SearchResponse = {
+  outcome: 'ok' | 'too_short' | 'rate_limited' | 'blocked' | 'disabled';
+  retry_after: number | null;
+  truncated: boolean;
+  results: SearchRow[];
+};
+
+/**
+ * Recherche protégée par le serveur : nombre de résultats limité, fréquence limitée, recherche
+ * journalisée. Le serveur ne renvoie ni code fournisseur ni nom d'origine.
+ */
 export async function searchCatalog(params: {
   query: string;
   brandId: string | null;
   displayId: string | null;
-}): Promise<CatalogHit[]> {
-  const { data, error } = await supabase.rpc('search_catalog', {
+}): Promise<CatalogSearchResult> {
+  const { data, error } = await supabase.rpc('catalog_search', {
     p_query: params.query,
     p_brand_id: params.brandId ?? undefined,
     p_display_id: params.displayId ?? undefined,
-    p_limit: 80,
   });
   if (error) throw error;
-  // Les colonnes issues de jointures externes peuvent être nulles : on normalise explicitement.
-  return (data ?? []).map((row) => ({
-    deviceModelId: row.device_model_id,
-    modelName: latinName(row.model_name),
-    supplierName: row.supplier_name,
-    regionVariant: latinRegion(row.region_variant),
-    brandId: row.brand_id ?? null,
-    brandName: row.brand_name ?? null,
-    productId: row.product_id,
-    productCode:
-      displayCode(row.product_code) ?? (row.slot_number ? slotLabel(row.slot_number) : null),
-    productStatus: row.product_status,
-    slotNumber: row.slot_number ?? null,
-    compatibilityStatus: row.compatibility_status,
-    flagReasons: row.flag_reasons ?? [],
-    stockQuantity: row.stock_quantity ?? null,
-    alertThreshold: row.alert_threshold ?? null,
-  }));
+  const response = data as unknown as SearchResponse;
+  if (response.outcome === 'too_short') return { hits: [], truncated: false };
+  if (response.outcome !== 'ok') {
+    throw new CatalogAccessError(response.outcome, response.retry_after ?? null);
+  }
+  return {
+    truncated: !!response.truncated,
+    // Les colonnes issues de jointures externes peuvent être nulles : on normalise explicitement.
+    hits: (response.results ?? []).map((row) => ({
+      deviceModelId: row.device_model_id,
+      modelName: latinName(row.model_name) ?? row.model_name,
+      regionVariant: latinRegion(row.region_variant),
+      brandId: row.brand_id ?? null,
+      brandName: row.brand_name ?? null,
+      productId: row.product_id,
+      productCode: row.slot_number ? slotLabel(row.slot_number) : null,
+      productStatus: row.product_status,
+      slotNumber: row.slot_number ?? null,
+      stockQuantity: row.stock_quantity ?? null,
+      alertThreshold: row.alert_threshold ?? null,
+    })),
+  };
 }
 
 export function useCatalogSearch(query: string, brandId: string | null, displayId: string | null) {
@@ -58,8 +105,12 @@ export function useCatalogSearch(query: string, brandId: string | null, displayI
   return useQuery({
     queryKey: ['catalog-search', trimmed, brandId, displayId],
     queryFn: () => searchCatalog({ query: trimmed, brandId, displayId }),
-    enabled: trimmed.length >= 2 || !!brandId,
+    // Une recherche exige au moins 2 caractères : pas de parcours d'une marque entière.
+    enabled: trimmed.length >= 2,
     placeholderData: (previous) => previous,
+    // Un refus du serveur (limite, blocage) n'est pas une panne : on ne réessaie pas en boucle.
+    retry: (count, error) => !(error instanceof CatalogAccessError) && count < 2,
+    staleTime: 60_000,
   });
 }
 
@@ -80,31 +131,59 @@ export function useBrands() {
   });
 }
 
-/** Détail d'une référence AI : case, prix et modèles compatibles. */
-export function useProduct(productId: string | undefined) {
+export type ProductCompatibility = {
+  id: string;
+  status: 'supplier' | 'flagged' | 'validated' | 'rejected';
+  device_models: {
+    id: string;
+    display_name: string;
+    region_variant: string | null;
+    brands: { name: string } | null;
+  } | null;
+};
+
+export type ProductSheet = {
+  id: string;
+  status: 'active' | 'cancelled' | 'unnumbered';
+  supplier_main_model: string | null;
+  unit_price_cents: number | null;
+  recommended_retail_price_cents: number | null;
+  currency: string;
+  prices_updated_at: string | null;
+  display_layout_slots: { slot_number: number; label: string | null }[];
+  /** Modèles compatibles : transmis seulement si SNOWOLF a autorisé la liste complète. */
+  compatibilities: ProductCompatibility[];
+  /** Nombre de modèles compatibles : null sans autorisation. */
+  compatible_total: number | null;
+  /** none : aucune compatibilité transmise ; full : liste complète autorisée par SNOWOLF. */
+  compatibility_mode: 'none' | 'full';
+  /** Refus éventuel de la partie compatibilités (limite, blocage) : la fiche reste utilisable. */
+  outcome: 'ok' | 'rate_limited' | 'blocked' | 'disabled';
+  retry_after: number | null;
+};
+
+/**
+ * Fiche d'une case : prix, case et stock. Les modèles compatibles avec la vitre ne sont envoyés
+ * par le serveur que si SNOWOLF a autorisé la liste complète pour la boutique.
+ */
+export function useProduct(productId: string | undefined, context: { displayId?: string | null } = {}) {
+  const displayId = context.displayId ?? null;
   return useQuery({
-    queryKey: ['product', productId],
+    queryKey: ['product', productId, displayId],
     enabled: !!productId,
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('products')
-        .select(
-          `id, code, status, supplier_main_model, supplier_ref_label, unit_price_cents,
-           recommended_retail_price_cents, currency, notes, prices_updated_at,
-           display_layout_slots ( slot_number, label ),
-           compatibilities ( id, status, flag_reasons, review_note,
-             device_models ( id, display_name, supplier_name, region_variant, brands ( name ) ) )`,
-        )
-        .eq('id', productId!)
-        .single();
+    queryFn: async (): Promise<ProductSheet> => {
+      const { data, error } = await supabase.rpc('catalog_product', {
+        p_product_id: productId!,
+        p_display_id: displayId ?? undefined,
+      });
       if (error) throw error;
-      return data;
+      return data as unknown as ProductSheet;
     },
   });
 }
 
 /**
- * Références du catalogue sans numéro AI (ex. iPhone 17 Air, présent sur la rangée iPhone du
+ * Références du catalogue sans numéro de case (ex. iPhone 17 Air, présent sur la rangée iPhone du
  * présentoir) : lecture seule, pour ouvrir leur fiche depuis le plan.
  */
 export function useUnnumberedProducts() {
@@ -175,7 +254,7 @@ export function useShopPrices(shopId: string | null | undefined) {
 /** Vitre du catalogue telle qu'affichée dans la liste des prix. */
 export type PriceListItem = {
   productId: string;
-  /** Désignation imprimée sur le présentoir : AI-16, IP12PM, 17AIR… */
+  /** Désignation de la case sur le présentoir : 16, IP12PM, 17AIR… */
   label: string;
   /** Modèle principal, en caractères latins. */
   model: string | null;
@@ -189,7 +268,7 @@ export function usePriceList() {
     queryFn: async (): Promise<PriceListItem[]> => {
       const { data, error } = await supabase
         .from('products')
-        .select('id, code, supplier_main_model, position, display_layout_slots ( slot_number )')
+        .select('id, supplier_main_model, position, display_layout_slots ( slot_number )')
         .neq('status', 'cancelled')
         .order('position');
       if (error) throw error;
@@ -200,7 +279,7 @@ export function usePriceList() {
           return {
             productId: row.id,
             label:
-              referenceLabel({ code: row.code, display_layout_slots: slots }) ??
+              referenceLabel({ display_layout_slots: slots }) ??
               latinName(row.supplier_main_model) ??
               'Sans numéro',
             model: latinName(row.supplier_main_model),
