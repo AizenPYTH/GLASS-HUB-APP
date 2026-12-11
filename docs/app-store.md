@@ -22,7 +22,7 @@ Connect (bouton « Soumettre pour vérification »).
 | Coordonnées de contact pour la vérification, statut de commerçant UE (DSA)   | ⏳ propriétaire du compte                       |
 | Serveur : offre Pro (pas de mise en pause, sauvegardes quotidiennes)         | ✅                                              |
 | Prix des vitres (prix boutique, prix de vente conseillé) sur le serveur      | ⏳ à saisir (Administration › Prix)             |
-| Build contenant la dernière version (écran Clients, alertes de commande)     | ⏳ à compiler avant la soumission               |
+| Build contenant la dernière version (écran Clients, alertes de commande)     | ✅ build TestFlight du 11 décembre 2026         |
 
 ## 1. Mettre en ligne les pages Confidentialité et Assistance
 
