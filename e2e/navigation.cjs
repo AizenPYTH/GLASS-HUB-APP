@@ -156,8 +156,15 @@ async function main() {
   // ─── SNOWOLF ───
   const admin = await login(browser, 'snowolf.admin@glasshub.test');
   const p = admin.page;
-  await step(p, 'SNOWOLF · Accueil → Administration → Tableau de bord', async () => {
-    await p.getByRole('button', { name: /Ouvrir l’administration/ }).click();
+  // Compte SNOWOLF sans boutique : l'administration s'ouvre d'elle-même après la connexion.
+  await step(p, 'SNOWOLF · Connexion → Administration (directe) → Tableau de bord', async () => {
+    await heading(p, 'Tableau de bord');
+  });
+  await step(p, 'SNOWOLF · Clients et ventes (présentoirs vendus, ventes par boutique)', async () => {
+    await p.locator('[data-testid="admin-clients"]').first().click();
+    await p.getByText('Boutique Démo').first().waitFor({ timeout: 20000 });
+    await p.getByText(/GH-001/).first().waitFor({ timeout: 20000 });
+    await back(p);
     await heading(p, 'Tableau de bord');
   });
   const sections = [

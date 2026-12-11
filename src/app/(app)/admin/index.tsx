@@ -7,6 +7,7 @@ import {
   LayoutGrid,
   ShieldAlert,
   Store,
+  TrendingUp,
   Truck,
   UserX,
 } from 'lucide-react-native';
@@ -121,8 +122,8 @@ export default function AdminHomeScreen() {
             <View style={styles.grid}>
               <StatTile
                 label="Présentoirs"
-                value={formatCount(o.displays_total)}
-                caption={`${o.displays_available} disponible(s)`}
+                value={formatCount(o.displays_total - o.displays_available)}
+                caption={`vendus · ${o.displays_available} en stock`}
               />
               <StatTile
                 label="Stock total"
@@ -190,9 +191,15 @@ export default function AdminHomeScreen() {
           subtitle="Alertes d’extraction, droits par boutique, filigranes"
           trailing={
             o?.catalog_blocks_active ? (
-              <Badge label={`${o.catalog_blocks_active} bloqué${o.catalog_blocks_active > 1 ? 's' : ''}`} tone="danger" />
+              <Badge
+                label={`${o.catalog_blocks_active} bloqué${o.catalog_blocks_active > 1 ? 's' : ''}`}
+                tone="danger"
+              />
             ) : o?.catalog_alerts_open ? (
-              <Badge label={`${o.catalog_alerts_open} alerte${o.catalog_alerts_open > 1 ? 's' : ''}`} tone="warning" />
+              <Badge
+                label={`${o.catalog_alerts_open} alerte${o.catalog_alerts_open > 1 ? 's' : ''}`}
+                tone="warning"
+              />
             ) : undefined
           }
           onPress={() => router.push('/admin/protection')}
@@ -202,6 +209,14 @@ export default function AdminHomeScreen() {
 
       <SectionHeader title="Gestion" />
       <ListGroup>
+        <ListRow
+          icon={TrendingUp}
+          tone="admin"
+          title="Clients et ventes"
+          subtitle="Présentoirs vendus, à qui, ventes de chaque boutique"
+          onPress={() => router.push('/admin/clients')}
+          testID="admin-clients"
+        />
         <ListRow
           icon={Store}
           tone="admin"

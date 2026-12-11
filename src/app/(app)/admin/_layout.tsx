@@ -2,6 +2,9 @@ import { router, Stack, usePathname, type Href } from 'expo-router';
 import { LayoutDashboard, MonitorSmartphone, ShoppingCart, Store, User } from 'lucide-react-native';
 import { View } from 'react-native';
 
+import { useAdminOverview } from '@/features/admin/api';
+import { useAdminRealtime } from '@/features/admin/use-admin-realtime';
+
 import {
   FloatingBarInsetProvider,
   GlassTabBar,
@@ -54,6 +57,7 @@ const tabs: AdminTab[] = [
 
 function AdminTabBar({ desktop }: { desktop: boolean }) {
   const pathname = usePathname();
+  const ordersToProcess = useAdminOverview().data?.orders_submitted ?? 0;
   const active = tabs.find((tab) => tab.match.test(pathname))?.key ?? 'dashboard';
   const items: GlassTabItem[] = [
     ...tabs.map((tab) => ({
@@ -62,6 +66,7 @@ function AdminTabBar({ desktop }: { desktop: boolean }) {
       icon: tab.icon,
       focused: tab.key === active,
       testID: `admin-tab-${tab.key}`,
+      badge: tab.key === 'orders' ? ordersToProcess : undefined,
       onPress: () => {
         if (tab.match.test(pathname) && pathname === String(tab.href)) return;
         if (tab.key === 'dashboard' || pathname !== '/admin') router.dismissTo(tab.href);
@@ -103,6 +108,8 @@ function AdminTabBar({ desktop }: { desktop: boolean }) {
 
 export default function AdminLayout() {
   const { colors } = useTheme();
+  // Commandes et ventes en direct dans tout l'espace SNOWOLF.
+  useAdminRealtime();
   const mobileInset = useGlassTabBarInset();
   const { desktop } = useWebLayout();
   return (

@@ -591,3 +591,47 @@ export async function identifyTrace(trace: string): Promise<TraceMatch[]> {
   if (error) throw error;
   return (data ?? []) as unknown as TraceMatch[];
 }
+
+// ─── Suivi des clients ──────────────────────────────────────────────────
+export type ClientActivity = {
+  shop_id: string;
+  name: string;
+  city: string | null;
+  status: string;
+  created_at: string;
+  activated_at: string | null;
+  owner_name: string | null;
+  members: number;
+  last_seen_at: string | null;
+  displays: { id: string; code: string; assigned_at: string | null }[];
+  /** Vitres vendues (ventes moins ventes annulées). */
+  sold_total: number;
+  sold_30d: number;
+  sold_7d: number;
+  sold_today: number;
+  last_sale_at: string | null;
+  stock_units: number;
+  stock_alerts: number;
+  orders_open: number;
+  orders_total: number;
+};
+
+export type ClientsActivity = {
+  displays_total: number;
+  /** Présentoirs attribués à une boutique. */
+  displays_sold: number;
+  displays_available: number;
+  clients: ClientActivity[];
+};
+
+/** Présentoirs vendus (et à qui) et ventes de chaque boutique : équipe SNOWOLF uniquement. */
+export function useClientsActivity() {
+  return useQuery({
+    queryKey: ['admin', 'clients'],
+    queryFn: async (): Promise<ClientsActivity> => {
+      const { data, error } = await supabase.rpc('admin_clients_activity');
+      if (error) throw error;
+      return data as unknown as ClientsActivity;
+    },
+  });
+}

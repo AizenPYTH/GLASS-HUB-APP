@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, usePathname } from 'expo-router';
 import {
   ArrowRight,
   Boxes,
@@ -8,7 +8,7 @@ import {
   TriangleAlert,
   Truck,
 } from 'lucide-react-native';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { slotTitle } from '@/features/stock/physical-layout';
@@ -85,12 +85,36 @@ const useSlateStyles = makeStyles(({ colors }) => ({
   muted: { color: colors.onSlateMuted },
 }));
 
+/**
+ * Compte SNOWOLF sans boutique : l'administration (commandes en direct, clients) s'ouvre
+ * d'elle-même quand il arrive sur l'accueil, une fois par connexion. Un lien direct (commande,
+ * présentoir…) n'est jamais détourné, et l'accueil reste accessible en revenant en arrière.
+ */
+const adminLanded = new Set<string>();
+function usePureAdminLanding(userId: string | undefined, pureAdmin: boolean) {
+  const onHome = usePathname() === '/';
+  useEffect(() => {
+    if (!userId || !pureAdmin || adminLanded.has(userId)) return;
+    if (!onHome) {
+      adminLanded.add(userId);
+      return;
+    }
+    // Marqué au moment de naviguer (le double montage du mode strict annule le premier minuteur).
+    const timer = setTimeout(() => {
+      adminLanded.add(userId);
+      router.push('/admin');
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [userId, pureAdmin, onHome]);
+}
+
 export default function HomeScreen() {
   const { colors } = useTheme();
   const styles = useStyles();
   const slate = useSlateStyles();
-  const { context, shop, display, can, isPlatformStaff } = useSession();
+  const { context, shop, display, can, isPlatformStaff, session } = useSession();
   const canOrder = can('order.manage');
+  usePureAdminLanding(session?.user.id, isPlatformStaff && (context?.memberships.length ?? 0) === 0);
   const overview = useDisplayOverview(display?.id);
   const levels = useStockLevels(display?.id);
   const activity = useStockMovements(display?.id, { limit: 5 });

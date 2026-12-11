@@ -621,6 +621,9 @@ isOneToOne: false
 "admin_catalog_protection":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"admin_clients_activity":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "admin_complete_account_deletion":
 { Args: { "p_note"?: string,"p_request_id": string }; Returns: undefined
                            },
