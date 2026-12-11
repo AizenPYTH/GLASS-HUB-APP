@@ -166,9 +166,20 @@ function fakeAsc({ build = true } = {}) {
         return json(201, { data: { id: 'APP' } });
       case route === 'GET /v1/apps/APP/appAvailabilityV2':
         return db.available ? json(200, { data: { id: 'AV' } }) : json(404, { errors: [] });
-      case route === 'POST /v2/appAvailabilities':
+      case route === 'GET /v1/territories':
+        return json(200, {
+          data: ['FRA', 'BEL', 'CAN'].map((id) => ({ type: 'territories', id })),
+        });
+      case route === 'POST /v2/appAvailabilities': {
+        // Apple exige chaque pays : disponible ou non.
+        const byTerritory = Object.fromEntries(
+          body.included.map((x) => [x.relationships.territory.data.id, x.attributes.available]),
+        );
+        assert.deepEqual(byTerritory, { FRA: true, BEL: false, CAN: false });
+        assert.equal(body.data.relationships.territoryAvailabilities.data.length, 3);
         db.available = true;
         return json(201, { data: { id: 'AV' } });
+      }
       case route === 'GET /v1/appStoreVersions/VER/appStoreReviewDetail':
         return json(200, { data: db.review });
       case route === 'POST /v1/appStoreReviewDetails':

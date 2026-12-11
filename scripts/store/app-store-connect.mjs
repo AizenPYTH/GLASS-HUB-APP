@@ -135,14 +135,17 @@ export function makeClient({ keyId, issuerId, privateKey, fetchImpl = fetch }) {
     const text = await res.text();
     const json = text ? JSON.parse(text) : {};
     if (!res.ok) {
-      const detail = (json.errors ?? [])
+      const errors = json.errors ?? [];
+      const detail = errors
+        .slice(0, 3)
         .map((e) => [e.code, e.title, e.detail, e.source?.pointer].filter(Boolean).join(' · '))
         .join(' | ');
+      const more = errors.length > 3 ? ` (+${errors.length - 3} autres)` : '';
       const err = new Error(
-        `${method} ${url.split('?')[0]} → ${res.status} ${detail || text.slice(0, 300)}`,
+        `${method} ${url.split('?')[0]} → ${res.status} ${detail || text.slice(0, 300)}${more}`,
       );
       err.status = res.status;
-      err.errors = json.errors ?? [];
+      err.errors = errors;
       throw err;
     }
     return json;
@@ -506,6 +509,10 @@ export async function run({ args, env, fiche, screenshots, client, log = say }) 
     });
     if (avail?.data) return note('Disponibilité', 'ok', 'déjà définie (inchangée)');
     if (!write) return note('Disponibilité', 'todo', 'non définie');
+    // Apple exige la liste complète des pays, chacun marqué disponible ou non.
+    const all = (await api('GET', '/v1/territories?limit=200')).data.map((t) => t.id);
+    const unknown = args.territories.filter((t) => !all.includes(t));
+    if (unknown.length) throw new Error(`pays inconnus d’Apple : ${unknown.join(', ')}`);
     await api('POST', '/v2/appAvailabilities', {
       data: {
         type: 'appAvailabilities',
@@ -513,17 +520,16 @@ export async function run({ args, env, fiche, screenshots, client, log = say }) 
         relationships: {
           app: rel('apps', app.id),
           territoryAvailabilities: {
-            data: args.territories.map((t) => ({
-              type: 'territoryAvailabilities',
-              id: `\${${t}}`,
-            })),
+            data: all.map((t) => ({ type: 'territoryAvailabilities', id: `\${${t}}` })),
           },
         },
       },
-      included: args.territories.map((t) => ({
+      included: all.map((t) => ({
         type: 'territoryAvailabilities',
         id: `\${${t}}`,
-        attributes: { available: true, preOrderEnabled: false, releaseDate: null },
+        attributes: args.territories.includes(t)
+          ? { available: true, preOrderEnabled: false, releaseDate: null }
+          : { available: false },
         relationships: { territory: rel('territories', t) },
       })),
     });
