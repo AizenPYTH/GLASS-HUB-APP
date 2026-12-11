@@ -39,13 +39,25 @@
     "false": [
       "advertising",
       "ageAssurance",
+      "datingAndRelationships",
       "gambling",
       "healthOrWellnessTopics",
       "lootBox",
       "messagingAndChat",
       "parentalControls",
+      "sharedLocation",
+      "socialMedia",
+      "socialMediaAgeRestricted",
       "unrestrictedWebAccess",
       "userGeneratedContent"
+    ],
+    "ignore": [
+      "ageRatingOverride",
+      "ageRatingOverrideV2",
+      "developerAgeRatingInfoUrl",
+      "gracRatingClassificationNumber",
+      "kidsAgeBand",
+      "koreaAgeRatingOverride"
     ]
   }
 }

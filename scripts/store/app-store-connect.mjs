@@ -393,7 +393,11 @@ export async function run({ args, env, fiche, screenshots, client, log = say }) 
     const patch = {};
     for (const k of fiche.ageRating.none) if (k in attrs && attrs[k] !== 'NONE') patch[k] = 'NONE';
     for (const k of fiche.ageRating.false) if (k in attrs && attrs[k] !== false) patch[k] = false;
-    const known = new Set([...fiche.ageRating.none, ...fiche.ageRating.false]);
+    const known = new Set([
+      ...fiche.ageRating.none,
+      ...fiche.ageRating.false,
+      ...(fiche.ageRating.ignore ?? []),
+    ]);
     const unknownNull = Object.keys(attrs).filter((k) => attrs[k] === null && !known.has(k));
     const extra = unknownNull.length
       ? ` ; questions non prévues restées vides : ${unknownNull.join(', ')}`
@@ -410,13 +414,33 @@ export async function run({ args, env, fiche, screenshots, client, log = say }) 
       );
       return;
     }
-    await api('PATCH', `/v1/ageRatingDeclarations/${decl.data.id}`, {
-      data: { type: 'ageRatingDeclarations', id: decl.data.id, attributes: patch },
-    });
+    // Apple ajoute régulièrement des questions : si le type supposé d'une réponse est refusé
+    // (booléen au lieu de « NONE » ou l'inverse), on l'adapte d'après l'erreur et on réessaie.
+    const adjusted = [];
+    for (let i = 0; ; i += 1) {
+      try {
+        await api('PATCH', `/v1/ageRatingDeclarations/${decl.data.id}`, {
+          data: { type: 'ageRatingDeclarations', id: decl.data.id, attributes: patch },
+        });
+        break;
+      } catch (e) {
+        const bad = (e.errors ?? [])
+          .map((x) => x.source?.pointer?.split('/').pop())
+          .filter((k) => k && k in patch);
+        if (e.status !== 409 || !bad.length || i >= 5) throw e;
+        for (const k of bad) {
+          // Refusée sous les deux formes : la question reste à remplir à la main.
+          if (adjusted.includes(k)) delete patch[k];
+          else patch[k] = patch[k] === false ? 'NONE' : false;
+          adjusted.push(k);
+        }
+      }
+    }
+    const fixed = adjusted.length ? ` ; type adapté : ${[...new Set(adjusted)].join(', ')}` : '';
     note(
       'Classification par âge',
       unknownNull.length ? 'warn' : 'ok',
-      `${Object.keys(patch).length} réponses « non »${extra}`,
+      `${Object.keys(patch).length} réponses « non »${fixed}${extra}`,
     );
   });
 

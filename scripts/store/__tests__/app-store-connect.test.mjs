@@ -75,6 +75,7 @@ function fakeAsc({ build = true } = {}) {
         violenceRealistic: null,
         gambling: null,
         messagingAndChat: null,
+        socialMedia: null,
         kidsAgeBand: null,
         nouvelleQuestion: null,
       },
@@ -135,6 +136,17 @@ function fakeAsc({ build = true } = {}) {
       case route === 'GET /v1/appInfos/INFO/ageRatingDeclaration':
         return json(200, { data: db.age });
       case route === 'PATCH /v1/ageRatingDeclarations/AGE':
+        // Apple attend ici une énumération et non un booléen : le script doit s'adapter.
+        if (body.data.attributes.socialMedia === false) {
+          return json(409, {
+            errors: [
+              {
+                code: 'ENTITY_ERROR.ATTRIBUTE.INVALID',
+                source: { pointer: '/data/attributes/socialMedia' },
+              },
+            ],
+          });
+        }
         Object.assign(db.age.attributes, body.data.attributes);
         return json(200, { data: db.age });
       case route === 'GET /v1/apps/APP/appPriceSchedule':
@@ -301,8 +313,10 @@ test('remplir : fiche complète, sans soumission ni fuite des secrets', async ()
   assert.equal(r.db.info.relationships.primaryCategory.data.id, 'BUSINESS');
   assert.equal(r.db.age.attributes.violenceRealistic, 'NONE');
   assert.equal(r.db.age.attributes.gambling, false);
+  assert.equal(r.db.age.attributes.socialMedia, 'NONE');
   assert.equal(r.db.age.attributes.kidsAgeBand, null);
-  assert.match(r.out, /questions non prévues restées vides : kidsAgeBand, nouvelleQuestion/);
+  assert.match(r.out, /type adapté : socialMedia/);
+  assert.match(r.out, /questions non prévues restées vides : nouvelleQuestion$/m);
   assert.equal(r.db.app.attributes.contentRightsDeclaration, fiche.contentRightsDeclaration);
   assert.ok(r.db.priced && r.db.available);
   assert.equal(r.db.review.attributes.demoAccountPassword, REVIEW.demoAccountPassword);
