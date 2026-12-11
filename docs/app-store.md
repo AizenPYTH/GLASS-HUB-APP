@@ -17,8 +17,8 @@ Connect (bouton « Soumettre pour vérification »).
 | Politique de confidentialité + page d’assistance (URL obligatoires)          | ✅ prêtes — ⏳ lancer le workflow « Pages web » |
 | Liens Confidentialité / Aide dans l’app (accueil et Compte)                  | ✅                                              |
 | Textes de la fiche, classification par âge, « Confidentialité de l’app »     | ✅ ci-dessous, à recopier                       |
-| Captures 6,9 pouces (1320 × 2868)                                            | ⏳ à refaire sur l’interface actuelle           |
-| Compte de démonstration pour Apple sur le serveur de production              | ⏳ à créer (accord requis)                      |
+| Captures 6,9 pouces (1320 × 2868)                                            | ✅ refaites le 11 décembre 2026 (boutique démo) |
+| Compte de démonstration pour Apple sur le serveur de production              | ✅ créé (boutique démo exclue des statistiques) |
 | Coordonnées de contact pour la vérification, statut de commerçant UE (DSA)   | ⏳ propriétaire du compte                       |
 | Serveur : offre Pro (pas de mise en pause, sauvegardes quotidiennes)         | ✅                                              |
 | Prix des vitres (prix boutique, prix de vente conseillé) sur le serveur      | ⏳ à saisir (Administration › Prix)             |
@@ -114,7 +114,9 @@ web libre, contenu publié par les utilisateurs visible du public, messagerie, p
 ## 5. Informations pour la vérification (App Review)
 
 - **Connexion requise** : oui → identifiant et mot de passe du compte de démonstration (saisis
-  uniquement dans App Store Connect, jamais dans ce dépôt).
+  uniquement dans App Store Connect, jamais dans ce dépôt). Ce compte appartient à une boutique
+  marquée « démo » (`shops.is_demo`) : ses ventes, son stock et son présentoir n’entrent pas dans
+  le tableau de bord ni dans « Clients et ventes » ; ses commandes restent visibles dans Commandes.
 - **Coordonnées** : prénom, nom, téléphone et e-mail d’un contact joignable.
 - **Notes** (en anglais, lues par l’équipe d’Apple) :
 
@@ -142,3 +144,8 @@ There are no in-app purchases: restocking orders are physical goods invoiced by 
    ajouter les captures, choisir le build, remplir « Informations pour la vérification ».
 3. Recommandé : **publication manuelle** après acceptation (vous choisissez le jour de sortie).
 4. « Ajouter pour vérification » puis « Soumettre » — décision du propriétaire du compte.
+
+> Avertissement ITMS-90725 (reçu pour le build 23) : simple rappel, le build est accepté. À partir
+> d’avril 2027, tout envoi devra être compilé avec le SDK iOS 27 (Xcode 27). `eas.json` ne fige
+> aucune image de compilation : un nouveau build lancé après la sortie de Xcode 27 sur EAS
+> l’utilisera ; rien à faire avant.
