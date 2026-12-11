@@ -17,10 +17,12 @@ Connect (bouton « Soumettre pour vérification »).
 | Politique de confidentialité + page d’assistance (URL obligatoires)          | ✅ rédigées — ⏳ identité de l’éditeur puis mise en ligne |
 | Liens Confidentialité / Aide dans l’app (accueil et Compte)                  | ✅                                                        |
 | Textes de la fiche, classification par âge, « Confidentialité de l’app »     | ✅ ci-dessous, à recopier                                 |
-| Captures 6,9 pouces (1320 × 2868)                                            | ✅ proposées — ⏳ à valider                               |
+| Captures 6,9 pouces (1320 × 2868)                                            | ⏳ à refaire sur l’interface actuelle                     |
 | Compte de démonstration pour Apple sur le serveur de production              | ⏳ à créer (accord requis)                                |
 | Coordonnées de contact pour la vérification, statut de commerçant UE (DSA)   | ⏳ propriétaire du compte                                 |
-| Serveur en offre gratuite (mise en pause après 7 jours sans activité)        | ⚠️ décision du propriétaire                               |
+| Serveur : offre Pro (pas de mise en pause, sauvegardes quotidiennes)         | ✅                                                        |
+| Prix des vitres (prix boutique, prix de vente conseillé) sur le serveur      | ⏳ à saisir (Administration › Prix)                       |
+| Build contenant la dernière version (écran Clients, alertes de commande)     | ⏳ à compiler avant la soumission                         |
 
 ## 1. Mettre en ligne les pages Confidentialité et Assistance
 
