@@ -1,0 +1,87 @@
+# Met en ligne les pages publiques de GlassHub Pro sur EAS Hosting (https://glasshub-pro.expo.app) :
+# page « Votre modèle » (QR client), Politique de confidentialité et Aide (adresses demandées par
+# l'App Store, docs/app-store.md).
+#
+# L'identité de l'éditeur est saisie au lancement (Actions › Pages web › Run workflow) : elle n'est
+# jamais écrite dans le dépôt public. L'adresse et la clé publique du serveur viennent de
+# l'environnement EAS « production », comme pour la mise à jour iOS.
+#
+# Prérequis : le secret de dépôt EXPO_TOKEN (le même que pour le build iOS).
+
+name: Pages web (confidentialité, aide, modèle)
+
+on:
+  workflow_dispatch:
+    inputs:
+      editeur:
+        description: Éditeur affiché sur les pages (votre nom)
+        type: string
+        required: true
+      contact:
+        description: E-mail de contact affiché
+        type: string
+        required: true
+      adresse:
+        description: Adresse affichée (ou seulement le pays)
+        type: string
+        required: true
+        default: France
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-web
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Construire et mettre en ligne
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      EAS_CLI: eas-cli@28.2.0
+    steps:
+      - name: Jeton Expo présent
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::Secret EXPO_TOKEN manquant (Settings → Secrets and variables → Actions)."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # Les valeurs saisies passent par l'environnement, jamais dans le texte de la commande.
+      - name: Construire les pages
+        env:
+          GLASSHUB_EDITEUR: ${{ inputs.editeur }}
+          GLASSHUB_CONTACT_EMAIL: ${{ inputs.contact }}
+          GLASSHUB_EDITEUR_ADRESSE: ${{ inputs.adresse }}
+        run: |
+          npx --yes "$EAS_CLI" env:exec production 'node scripts/build/model-page.mjs' --non-interactive
+          for page in index confidentialite support; do
+            if [ ! -s "dist-modele/$page.html" ]; then
+              echo "::error::dist-modele/$page.html n'a pas été généré."
+              exit 1
+            fi
+          done
+
+      - name: Mettre en ligne (production)
+        run: npx --yes "$EAS_CLI" deploy --prod --export-dir dist-modele --non-interactive
+
+      - name: Adresses
+        run: |
+          {
+            echo "### Pages en ligne"
+            echo "- Confidentialité : https://glasshub-pro.expo.app/confidentialite.html"
+            echo "- Aide : https://glasshub-pro.expo.app/support.html"
+            echo "- Modèle du client : https://glasshub-pro.expo.app"
+          } >> "$GITHUB_STEP_SUMMARY"

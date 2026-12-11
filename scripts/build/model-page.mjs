@@ -120,7 +120,7 @@ console.log(`✓ Page « Votre modèle » prête : ${join(outDir, 'index.html')}
 
 // ─── Pages exigées par l'App Store : confidentialité et assistance (docs/app-store.md) ─────────
 // L'identité de l'éditeur est lue dans .env.local (jamais dans le dépôt public).
-const PRIVACY_UPDATED = '7 décembre 2026';
+const PRIVACY_UPDATED = '11 décembre 2026';
 const identity = {
   editeur: read('GLASSHUB_EDITEUR'),
   adresse: read('GLASSHUB_EDITEUR_ADRESSE'),

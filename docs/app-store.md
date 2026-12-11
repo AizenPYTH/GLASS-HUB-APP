@@ -6,45 +6,42 @@ Connect (bouton « Soumettre pour vérification »).
 
 ## État
 
-| Élément exigé par Apple                                                      | État                                                      |
-| ---------------------------------------------------------------------------- | --------------------------------------------------------- |
-| Bundle ID `com.snowolf.glasshubpro`, fiche App Store Connect                 | ✅ existante (TestFlight)                                 |
-| Icône 1024 × 1024 sans transparence, iPhone uniquement                       | ✅                                                        |
-| Chiffrement (`usesNonExemptEncryption: false`), manifeste de confidentialité | ✅                                                        |
-| Suppression du compte dans l’app (règle 5.1.1 v)                             | ✅ Compte › Supprimer mon compte                          |
-| Pas d’achat intégré requis (marchandises physiques facturées hors de l’app)  | ✅                                                        |
-| Version 1.0.0                                                                | ✅ `app.json`                                             |
-| Politique de confidentialité + page d’assistance (URL obligatoires)          | ✅ rédigées — ⏳ identité de l’éditeur puis mise en ligne |
-| Liens Confidentialité / Aide dans l’app (accueil et Compte)                  | ✅                                                        |
-| Textes de la fiche, classification par âge, « Confidentialité de l’app »     | ✅ ci-dessous, à recopier                                 |
-| Captures 6,9 pouces (1320 × 2868)                                            | ⏳ à refaire sur l’interface actuelle                     |
-| Compte de démonstration pour Apple sur le serveur de production              | ⏳ à créer (accord requis)                                |
-| Coordonnées de contact pour la vérification, statut de commerçant UE (DSA)   | ⏳ propriétaire du compte                                 |
-| Serveur : offre Pro (pas de mise en pause, sauvegardes quotidiennes)         | ✅                                                        |
-| Prix des vitres (prix boutique, prix de vente conseillé) sur le serveur      | ⏳ à saisir (Administration › Prix)                       |
-| Build contenant la dernière version (écran Clients, alertes de commande)     | ⏳ à compiler avant la soumission                         |
+| Élément exigé par Apple                                                      | État                                            |
+| ---------------------------------------------------------------------------- | ----------------------------------------------- |
+| Bundle ID `com.snowolf.glasshubpro`, fiche App Store Connect                 | ✅ existante (TestFlight)                       |
+| Icône 1024 × 1024 sans transparence, iPhone uniquement                       | ✅                                              |
+| Chiffrement (`usesNonExemptEncryption: false`), manifeste de confidentialité | ✅                                              |
+| Suppression du compte dans l’app (règle 5.1.1 v)                             | ✅ Compte › Supprimer mon compte                |
+| Pas d’achat intégré requis (marchandises physiques facturées hors de l’app)  | ✅                                              |
+| Version 1.0.0                                                                | ✅ `app.json`                                   |
+| Politique de confidentialité + page d’assistance (URL obligatoires)          | ✅ prêtes — ⏳ lancer le workflow « Pages web » |
+| Liens Confidentialité / Aide dans l’app (accueil et Compte)                  | ✅                                              |
+| Textes de la fiche, classification par âge, « Confidentialité de l’app »     | ✅ ci-dessous, à recopier                       |
+| Captures 6,9 pouces (1320 × 2868)                                            | ⏳ à refaire sur l’interface actuelle           |
+| Compte de démonstration pour Apple sur le serveur de production              | ⏳ à créer (accord requis)                      |
+| Coordonnées de contact pour la vérification, statut de commerçant UE (DSA)   | ⏳ propriétaire du compte                       |
+| Serveur : offre Pro (pas de mise en pause, sauvegardes quotidiennes)         | ✅                                              |
+| Prix des vitres (prix boutique, prix de vente conseillé) sur le serveur      | ⏳ à saisir (Administration › Prix)             |
+| Build contenant la dernière version (écran Clients, alertes de commande)     | ⏳ à compiler avant la soumission               |
 
 ## 1. Mettre en ligne les pages Confidentialité et Assistance
 
-Dans `.env.local` (jamais versionné), ajouter l’identité **publique** de l’éditeur :
+L’application est éditée à titre **individuel** (compte Apple Developer individuel : le nom du
+vendeur affiché par l’App Store est le nom légal du titulaire). SNOWOLF est la marque des
+présentoirs ; les pages l’indiquent ainsi : « boutiques partenaires SNOWOLF, éditée par … ».
 
-```
-GLASSHUB_EDITEUR=Raison sociale
-GLASSHUB_EDITEUR_ADRESSE=Adresse postale
-GLASSHUB_CONTACT_EMAIL=adresse de contact
-GLASSHUB_CONTACT_TELEPHONE=(facultatif)
-GLASSHUB_EDITEUR_SIREN=(facultatif)
-```
+GitHub › **Actions** › **Pages web (confidentialité, aide, modèle)** › **Run workflow**, puis saisir :
 
-Puis, comme pour la page « Votre modèle » (docs/page-modele.md) :
+- **Éditeur** : votre nom (tel qu’il apparaît sur l’App Store) ;
+- **E-mail de contact** : l’adresse de contact publique ;
+- **Adresse** : `France` suffit (ou une adresse de domiciliation).
 
-```bash
-npm run site:modele
-```
+Ces valeurs ne sont jamais écrites dans le dépôt. Le workflow construit aussi la page « Votre
+modèle » avec l’environnement EAS « production » et met le tout en ligne (secret `EXPO_TOKEN`).
 
-```bash
-npx eas-cli@latest deploy --prod --export-dir dist-modele
-```
+En local, la même chose : variables `GLASSHUB_EDITEUR`, `GLASSHUB_CONTACT_EMAIL`,
+`GLASSHUB_EDITEUR_ADRESSE` dans `.env.local`, puis `npm run site:modele` et
+`npx eas-cli@latest deploy --prod --export-dir dist-modele`.
 
 Adresses à indiquer dans App Store Connect :
 
@@ -60,7 +57,7 @@ indique que les deux pages ne l’ont pas été.
 - **Sous-titre** (27/30) : Présentoir, ventes et stock
 - **Catégorie** : Économie et entreprise (secondaire : Productivité)
 - **Prix** : gratuit
-- **Copyright** : 2026 + raison sociale de l’éditeur
+- **Copyright** : 2026 + nom de l’éditeur (titulaire du compte individuel)
 - **Mots-clés** (89/100) :
   `vitre,protection écran,verre trempé,présentoir,stock,boutique,téléphonie,inventaire,vente`
 - **Texte promotionnel** (161/170) :
