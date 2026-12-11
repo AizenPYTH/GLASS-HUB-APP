@@ -25,7 +25,8 @@
     "site:web": "node scripts/build/web-site.mjs",
     "eas-build-pre-install": "node scripts/build/check-build-env.cjs",
     "native:check": "node scripts/build/native-fingerprint.mjs check",
-    "native:record": "node scripts/build/native-fingerprint.mjs record"
+    "native:record": "node scripts/build/native-fingerprint.mjs record",
+    "store:test": "node --test scripts/store/__tests__/app-store-connect.test.mjs"
   },
   "dependencies": {
     "@expo-google-fonts/inter": "^0.4.2",
@@ -80,7 +81,8 @@
     "preset": "jest-expo",
     "testPathIgnorePatterns": [
       "/node_modules/",
-      "/supabase/"
+      "/supabase/",
+      "/scripts/store/"
     ]
   }
 }

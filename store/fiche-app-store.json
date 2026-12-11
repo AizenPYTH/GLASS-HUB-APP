@@ -1,0 +1,51 @@
+{
+  "bundleId": "com.snowolf.glasshubpro",
+  "version": "1.0.0",
+  "locale": "fr-FR",
+  "releaseType": "MANUAL",
+  "contentRightsDeclaration": "DOES_NOT_USE_THIRD_PARTY_CONTENT",
+  "primaryCategory": "BUSINESS",
+  "secondaryCategory": "PRODUCTIVITY",
+  "priceTerritory": "FRA",
+  "screenshotDisplayType": "APP_IPHONE_67",
+  "screenshotsDir": "store/captures",
+  "appInfo": {
+    "subtitle": "Présentoir, ventes et stock",
+    "privacyPolicyUrl": "https://glasshub-pro.expo.app/confidentialite.html"
+  },
+  "versionLocalization": {
+    "supportUrl": "https://glasshub-pro.expo.app/support.html",
+    "keywords": "vitre,protection écran,verre trempé,présentoir,stock,boutique,téléphonie,inventaire,vente",
+    "promotionalText": "Le plan de votre présentoir de protections d’écran dans la poche : trouvez la bonne vitre en quelques secondes, vendez en un geste, réapprovisionnez sans erreur.",
+    "description": "GlassHub Pro est l’application des boutiques partenaires de SNOWOLF pour gérer leur présentoir de protections d’écran.\n\nLE PRÉSENTOIR SUR VOTRE IPHONE\n• Le plan exact de votre présentoir, case par case, avec le stock de chaque vitre en couleur : en stock, faible, vide.\n• Touchez une case : référence, modèles compatibles, quantité.\n\nTROUVER LA BONNE VITRE\n• Tapez le modèle du client (« iPhone 15 », « Galaxy A54 »…) : l’application indique la case à prendre.\n• Le client ne connaît pas son modèle ? Il scanne un QR code avec son téléphone et le modèle s’affiche chez vous.\n\nVENDRE ET RÉAPPROVISIONNER\n• Une vente en un geste : le stock se met à jour en temps réel sur tous les appareils de la boutique.\n• Ajoutez au panier les cases à recompléter et envoyez la commande à SNOWOLF.\n• Suivez vos commandes jusqu’à la réception.\n\nTOUTE L’ÉQUIPE\n• Le propriétaire invite ses salariés et choisit leurs droits.\n• Historique des ventes, meilleures ventes de la semaine, chiffre d’affaires du jour.\n\nSÉCURITÉ\n• Chaque boutique ne voit que ses propres données.\n• Déconnexion à distance de tous vos appareils en cas de perte ou de vol.\n\nGlassHub Pro est réservée aux boutiques partenaires de SNOWOLF : l’accès se fait avec le code boutique et le code d’activation fournis par SNOWOLF."
+  },
+  "reviewNotes": "GlassHub Pro is a business tool for phone-accessory shops that are partners of SNOWOLF. It manages their screen-protector display: stock per cell, sales, restocking orders and staff.\n\nAccounts are created by SNOWOLF for its partner shops (shop code + activation code), so there is no public sign-up. Please use the demo account provided in the Sign-In Information: on the first screen tap « J’ai déjà un compte », then enter the ID in « Identifiant » and the password. It belongs to a demo shop with fictitious data.\n\nSuggested path: Accueil (home) → Présentoir (tap a cell, then « Vendu » to record a sale) → Recherche (type a phone model, e.g. \"iPhone 15\") → Commandes (restocking cart) → Compte (account settings; account deletion is under Compte › Supprimer mon compte).\n\n« Modèle du client »: the app shows a QR code that the shop's customer scans with their own phone; a web page detects the phone model and sends it back to the app so the seller finds the right screen protector.\n\nThere are no in-app purchases: restocking orders are physical goods invoiced by SNOWOLF outside the app.",
+  "ageRating": {
+    "none": [
+      "alcoholTobaccoOrDrugUseOrReferences",
+      "contests",
+      "gamblingSimulated",
+      "gunsOrOtherWeapons",
+      "horrorOrFearThemes",
+      "matureOrSuggestiveThemes",
+      "medicalOrTreatmentInformation",
+      "profanityOrCrudeHumor",
+      "sexualContentGraphicAndNudity",
+      "sexualContentOrNudity",
+      "violenceCartoonOrFantasy",
+      "violenceRealistic",
+      "violenceRealisticProlongedGraphicOrSadistic"
+    ],
+    "false": [
+      "advertising",
+      "ageAssurance",
+      "gambling",
+      "healthOrWellnessTopics",
+      "lootBox",
+      "messagingAndChat",
+      "parentalControls",
+      "unrestrictedWebAccess",
+      "userGeneratedContent"
+    ]
+  }
+}

@@ -1,0 +1,70 @@
+# Remplit la fiche App Store de GlassHub Pro par l'API App Store Connect et, sur demande, la soumet
+# à la vérification d'Apple (docs/app-store.md, section 7). Ne met jamais l'app en vente : la
+# publication reste manuelle, après acceptation, depuis App Store Connect.
+#
+# Modes :
+#   verifier  — lit l'état de la fiche, ne modifie rien (à lancer en premier) ;
+#   remplir   — textes, catégories, âge, prix gratuit, disponibilité, informations pour la
+#               vérification, captures (store/captures), build ; ne soumet rien ;
+#   soumettre — remplir, puis envoi à Apple si toutes les étapes ont réussi.
+#
+# Secrets de dépôt requis : ASC_KEY_ID, ASC_ISSUER_ID, ASC_PRIVATE_KEY (clé API App Store Connect,
+# accès « Gestionnaire d'app ») et ASC_REVIEW (JSON : copyright, contact et compte démo). Ces
+# valeurs sont masquées dans le journal et ne sont jamais écrites dans le dépôt.
+
+name: App Store Connect (fiche et soumission)
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: verifier = lecture seule · remplir = met la fiche à jour · soumettre = remplir puis envoyer à Apple
+        type: choice
+        options:
+          - verifier
+          - remplir
+          - soumettre
+        default: verifier
+      build:
+        description: Numéro du build (vide = le plus récent prêt pour la version 1.0.0)
+        type: string
+        required: false
+        default: ''
+      territoires:
+        description: Pays de disponibilité si elle n'est pas encore définie (codes à 3 lettres, ex. FRA ou FRA,BEL,CHE)
+        type: string
+        required: false
+        default: FRA
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-store-connect
+  cancel-in-progress: false
+
+jobs:
+  asc:
+    name: App Store Connect
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Tests du script (fausse API, sans appel à Apple)
+        run: node --test scripts/store/__tests__/app-store-connect.test.mjs
+
+      - name: App Store Connect — ${{ inputs.mode }}
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+          ASC_REVIEW: ${{ secrets.ASC_REVIEW }}
+          MODE: ${{ inputs.mode }}
+          BUILD: ${{ inputs.build }}
+          TERRITOIRES: ${{ inputs.territoires }}
+        run: node scripts/store/app-store-connect.mjs --mode "$MODE" --build "$BUILD" --territoires "$TERRITOIRES"

@@ -149,3 +149,45 @@ There are no in-app purchases: restocking orders are physical goods invoiced by 
 > d’avril 2027, tout envoi devra être compilé avec le SDK iOS 27 (Xcode 27). `eas.json` ne fige
 > aucune image de compilation : un nouveau build lancé après la sortie de Xcode 27 sur EAS
 > l’utilisera ; rien à faire avant.
+
+## 7. Remplir et soumettre automatiquement (workflow « App Store Connect »)
+
+Le workflow `.github/workflows/app-store-connect.yml` remplit la fiche par l’API App Store
+Connect à partir de `store/fiche-app-store.json` (textes publics) et de `store/captures/`
+(captures 6,9 pouces). La publication reste **manuelle** : même acceptée, l’app ne sort que
+lorsque vous appuyez sur « Publier » dans App Store Connect.
+
+**Une seule fois** — clé API et secrets :
+
+1. App Store Connect › Utilisateurs et accès › Intégrations › API App Store Connect › Clés
+   d’équipe › « + », accès **Gestionnaire d’app** ; télécharger le fichier `.p8` (une seule fois).
+2. GitHub › Settings › Secrets and variables › Actions › New repository secret :
+   - `ASC_KEY_ID` : l’ID de la clé ;
+   - `ASC_ISSUER_ID` : l’« Issuer ID » affiché au-dessus de la liste des clés ;
+   - `ASC_PRIVATE_KEY` : tout le contenu du fichier `.p8` ;
+   - `ASC_REVIEW` : le JSON ci-dessous, complété (jamais dans le dépôt).
+
+```json
+{
+  "copyright": "2026 Prénom Nom",
+  "contactFirstName": "Prénom",
+  "contactLastName": "Nom",
+  "contactPhone": "+33 6 00 00 00 00",
+  "contactEmail": "adresse de contact",
+  "demoAccountName": "identifiant du compte démo",
+  "demoAccountPassword": "mot de passe du compte démo"
+}
+```
+
+**Lancer** : GitHub › Actions › « App Store Connect (fiche et soumission) » › Run workflow.
+
+1. `verifier` : lecture seule, le résumé liste ce qui est fait (✅) et ce qui reste (⏳).
+2. `remplir` : met à jour la fiche (textes, catégories Économie et entreprise / Productivité,
+   âge 4+, droits sur le contenu, gratuit, disponibilité si elle n’existe pas encore, contact et
+   compte démo, notes pour Apple, captures, dernier build 1.0.0 prêt, publication manuelle).
+   Relançable sans risque : ce qui est déjà à jour n’est pas renvoyé.
+3. À la main dans App Store Connect (Apple ne l’ouvre pas à l’API) : **Confidentialité de
+   l’app** (section 4) et **statut de commerçant UE (DSA)**.
+4. `soumettre` : refait `remplir`, puis envoie à Apple seulement si toutes les étapes ont réussi.
+
+Tests du script contre une fausse API (sans appel à Apple) : `npm run store:test`.
