@@ -107,9 +107,12 @@ web libre, contenu publié par les utilisateurs visible du public, messagerie, p
   - Coordonnées : nom, adresse e-mail, numéro de téléphone, adresse physique (de la boutique) ;
   - Identifiants : identifiant utilisateur ;
   - Achats : historique des achats (commandes de réapprovisionnement) ;
-  - Contenu de l’utilisateur : autre contenu de l’utilisateur (notes de commande).
+  - Contenu de l’utilisateur : autre contenu de l’utilisateur (notes de commande) ;
+  - Historique de recherche (journal des recherches de compatibilité, protection contre la copie
+    du catalogue : finalité « fonctionnalités de l’app », qui couvre les mesures de sécurité) ;
+  - Données d’utilisation : autres données d’utilisation (ventes enregistrées par vendeur).
 - Non collectées : localisation, contacts, photos, données de santé, financières, de navigation,
-  de diagnostic, d’usage. Aucun SDK publicitaire ni de mesure d’audience.
+  de diagnostic, identifiant de l’appareil, interaction avec le produit, publicité. Aucun SDK publicitaire ni de mesure d’audience.
 
 ## 5. Informations pour la vérification (App Review)
 
