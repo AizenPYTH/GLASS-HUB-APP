@@ -141,8 +141,23 @@ export function makeClient({ keyId, issuerId, privateKey, fetchImpl = fetch }) {
         .map((e) => [e.code, e.title, e.detail, e.source?.pointer].filter(Boolean).join(' · '))
         .join(' | ');
       const more = errors.length > 3 ? ` (+${errors.length - 3} autres)` : '';
+      // Apple met la vraie raison d'un refus de soumission dans meta.associatedErrors.
+      const associated = [
+        ...new Set(
+          errors.flatMap((e) =>
+            Object.entries(e.meta?.associatedErrors ?? {}).flatMap(([where, list]) =>
+              (list ?? []).map(
+                (x) => `${[x.code, x.detail ?? x.title].filter(Boolean).join(' · ')} (${where})`,
+              ),
+            ),
+          ),
+        ),
+      ];
+      const assoc = associated.length
+        ? `\n      Détails Apple :\n      - ${associated.slice(0, 20).join('\n      - ')}`
+        : '';
       const err = new Error(
-        `${method} ${url.split('?')[0]} → ${res.status} ${detail || text.slice(0, 300)}${more}`,
+        `${method} ${url.split('?')[0]} → ${res.status} ${detail || text.slice(0, 300)}${more}${assoc}`,
       );
       err.status = res.status;
       err.errors = errors;
@@ -736,7 +751,11 @@ export async function run({ args, env, fiche, screenshots, client, log = say }) 
         })
       ).data;
     }
-    try {
+    const items = await api('GET', `/v1/reviewSubmissions/${sub.id}/items?include=appStoreVersion`);
+    const included = (items.data ?? []).some(
+      (it) => it.relationships?.appStoreVersion?.data?.id === version.id,
+    );
+    if (!included) {
       await api('POST', '/v1/reviewSubmissionItems', {
         data: {
           type: 'reviewSubmissionItems',
@@ -746,9 +765,6 @@ export async function run({ args, env, fiche, screenshots, client, log = say }) 
           },
         },
       });
-    } catch (e) {
-      if (e.status !== 409) throw e;
-      log(`   (version déjà dans la soumission : ${e.message})`);
     }
     await api('PATCH', `/v1/reviewSubmissions/${sub.id}`, {
       data: { type: 'reviewSubmissions', id: sub.id, attributes: { submitted: true } },

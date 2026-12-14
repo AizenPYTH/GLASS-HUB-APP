@@ -236,7 +236,35 @@ function fakeAsc({ build = true } = {}) {
       case route === 'POST /v1/reviewSubmissions':
         db.subs.push({ id: 'SUB', attributes: { state: 'READY_FOR_REVIEW' } });
         return json(201, { data: db.subs[0] });
+      case route === 'GET /v1/reviewSubmissions/SUB/items':
+        return json(200, { data: db.items ?? [] });
       case route === 'POST /v1/reviewSubmissionItems':
+        if (db.refuseItem) {
+          return json(409, {
+            errors: [
+              {
+                code: 'STATE_ERROR.ENTITY_STATE_INVALID',
+                detail: 'appStoreVersions is not in valid state.',
+                meta: {
+                  associatedErrors: {
+                    '/v1/apps/APP': [
+                      {
+                        code: 'ENTITY_ERROR.ATTRIBUTE.REQUIRED',
+                        detail: 'Confidentialité manquante',
+                      },
+                    ],
+                  },
+                },
+              },
+            ],
+          });
+        }
+        db.items = [
+          {
+            id: 'ITEM',
+            relationships: { appStoreVersion: { data: { type: 'appStoreVersions', id: 'VER' } } },
+          },
+        ];
         return json(201, { data: { id: 'ITEM' } });
       case route === 'PATCH /v1/reviewSubmissions/SUB':
         assert.equal(body.data.attributes.submitted, true);
@@ -373,4 +401,22 @@ test('soumettre : rien n’est envoyé si une étape échoue (pas de build)', as
   assert.ok(r.failures >= 2);
   assert.ok(!r.calls.some((c) => c.path === '/v1/reviewSubmissions' && c.method === 'POST'));
   assert.match(r.out, /soumission annulée/);
+});
+
+test('soumettre : la raison détaillée d’un refus d’Apple est affichée, rien n’est envoyé', async () => {
+  const asc = fakeAsc();
+  asc.db.refuseItem = true;
+  const lines = [];
+  const res = await run({
+    args: parseArgs(['--mode', 'soumettre']),
+    env: { ASC_REVIEW: JSON.stringify(REVIEW), ASC_POLL_MS: '0' },
+    fiche,
+    screenshots: shots,
+    client: asc.client,
+    log: (l) => lines.push(l),
+  });
+  const out = lines.join('\n');
+  assert.equal(res.failures, 1);
+  assert.match(out, /Détails Apple :[\s\S]*Confidentialité manquante \(\/v1\/apps\/APP\)/);
+  assert.ok(!asc.calls.some((c) => c.path === '/v1/reviewSubmissions/SUB' && c.method === 'PATCH'));
 });
