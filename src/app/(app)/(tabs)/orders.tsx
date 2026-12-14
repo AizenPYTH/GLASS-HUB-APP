@@ -184,7 +184,11 @@ export default function OrdersScreen() {
             <Text variant="code">{referenceLabel(item.products) ?? 'Réf.'}</Text>
             <Text
               variant="footnote"
-              color={item.products?.unit_price_cents == null ? 'warning' : 'textSecondary'}>
+              color={
+                item.products?.unit_price_cents == null && !totals.none
+                  ? 'warning'
+                  : 'textSecondary'
+              }>
               {item.products?.unit_price_cents == null
                 ? 'Prix communiqué par SNOWOLF'
                 : `${formatPrice(item.products.unit_price_cents)} HT / unité`}
@@ -216,16 +220,25 @@ export default function OrdersScreen() {
 
       {cartItems.length > 0 ? (
         <>
-          <DataRow
-            label={totals.complete ? 'Total HT' : 'Total HT partiel'}
-            hint={
-              totals.complete
-                ? 'Prix figés à l’envoi'
-                : `${plural(totals.unpriced, 'référence')} sans prix : SNOWOLF confirmera le montant`
-            }
-            value={<PriceText cents={totals.total} variant="priceLarge" />}
-            last
-          />
+          {totals.none ? (
+            <DataRow
+              label="Montant HT"
+              hint="SNOWOLF vous communique le montant à la confirmation"
+              value="À confirmer"
+              last
+            />
+          ) : (
+            <DataRow
+              label={totals.complete ? 'Total HT' : 'Total HT partiel'}
+              hint={
+                totals.complete
+                  ? 'Prix figés à l’envoi'
+                  : `${plural(totals.unpriced, 'référence')} sans prix : SNOWOLF confirmera le montant`
+              }
+              value={<PriceText cents={totals.total} variant="priceLarge" />}
+              last
+            />
+          )}
           <Button
             label="Voir et envoyer"
             icon={Send}
@@ -370,8 +383,8 @@ export default function OrdersScreen() {
       )}
 
       <Text variant="footnote" color="textTertiary">
-        Le stock n’augmente qu’après confirmation de la réception. Le paiement en ligne n’est pas
-        encore disponible.
+        Le stock n’augmente qu’après confirmation de la réception. Aucun paiement dans l’app :
+        SNOWOLF vous adresse la facture.
       </Text>
 
       <ConfirmSheet
@@ -398,16 +411,22 @@ export default function OrdersScreen() {
                   <PriceText cents={item.products.unit_price_cents * item.quantity} />
                 )
               }
-              valueColor={item.products?.unit_price_cents == null ? 'warning' : 'text'}
+              valueColor={
+                item.products?.unit_price_cents == null && !totals.none ? 'warning' : 'text'
+              }
               last={index === cartItems.length - 1}
             />
           ))}
         </View>
-        <DataRow
-          label={totals.complete ? 'Total HT' : 'Total HT partiel'}
-          value={<PriceText cents={totals.total} variant="priceLarge" />}
-          last
-        />
+        {totals.none ? (
+          <DataRow label="Montant HT" value="À confirmer par SNOWOLF" last />
+        ) : (
+          <DataRow
+            label={totals.complete ? 'Total HT' : 'Total HT partiel'}
+            value={<PriceText cents={totals.total} variant="priceLarge" />}
+            last
+          />
+        )}
         <TextField
           label="Message pour SNOWOLF (facultatif)"
           value={notes}

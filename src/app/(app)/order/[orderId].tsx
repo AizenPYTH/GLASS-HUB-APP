@@ -232,22 +232,21 @@ export default function OrderScreen() {
         })}
       </Card>
       <Card>
-        <DataRow
-          label={data.has_unpriced_items ? 'Total HT partiel' : 'Total HT'}
-          hint={
-            data.has_unpriced_items
-              ? 'Des références n’avaient pas de prix à l’envoi'
-              : 'Prix figés à l’envoi'
-          }
-          value={
-            data.total_cents === null ? (
-              'À confirmer'
-            ) : (
-              <PriceText cents={data.total_cents} variant="priceLarge" />
-            )
-          }
-          last
-        />
+        {data.total_cents === null || (data.has_unpriced_items && data.total_cents === 0) ? (
+          // Aucun prix d'achat à l'envoi : SNOWOLF communique le montant, pas de total à 0 €.
+          <DataRow label="Montant HT" hint="Communiqué par SNOWOLF" value="À confirmer" last />
+        ) : (
+          <DataRow
+            label={data.has_unpriced_items ? 'Total HT partiel' : 'Total HT'}
+            hint={
+              data.has_unpriced_items
+                ? 'Des références n’avaient pas de prix à l’envoi'
+                : 'Prix figés à l’envoi'
+            }
+            value={<PriceText cents={data.total_cents} variant="priceLarge" />}
+            last
+          />
+        )}
       </Card>
 
       {data.notes ? <Notice tone="info" title="Message joint" message={data.notes} /> : null}
