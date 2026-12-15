@@ -1,9 +1,9 @@
 import { router } from 'expo-router';
-import { PackageCheck, Plus, Send, ShoppingCart, Truck } from 'lucide-react-native';
+import { PackageCheck, Plus, Send, ShoppingCart, Sparkles, Truck } from 'lucide-react-native';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { referenceLabel, slotTitle } from '@/features/stock/physical-layout';
+import { referenceLabel, slotLabel, slotTitle } from '@/features/stock/physical-layout';
 import { useSession } from '@/features/auth/session-provider';
 import { compactSearchKey } from '@/features/catalog/search-key';
 import { DisplaySwitcher } from '@/features/displays/display-switcher';
@@ -18,6 +18,12 @@ import { cartTotals } from '@/features/orders/totals';
 import { useStockLevels, type StockLine } from '@/features/stock/api';
 import { getStockStatus, stockStatusLabel, stockStatusTone } from '@/features/stock/stock-status';
 import { suggestedQuantity } from '@/features/orders/suggest';
+import {
+  restockDetail,
+  restockFilledMessage,
+  useFillRestockCart,
+  useRestockSuggestions,
+} from '@/features/orders/restock';
 import { toUserMessage } from '@/lib/errors';
 import { formatPrice, formatRelative, plural } from '@/lib/format';
 import {
@@ -60,6 +66,8 @@ export default function OrdersScreen() {
   const levels = useStockLevels(display?.id);
   const setItem = useSetCartItem();
   const submit = useSubmitOrder();
+  const restock = useRestockSuggestions(display?.id);
+  const fill = useFillRestockCart();
   const toast = useToast();
   const [recapOpen, setRecapOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
@@ -88,9 +96,8 @@ export default function OrdersScreen() {
     (o) => o.status === 'received' || o.status === 'cancelled',
   );
   const inCart = new Set(cartItems.map((i) => i.product_id));
-  const suggestions = (levels.data ?? []).filter(
-    (l) => getStockStatus(l.quantity, l.alertThreshold) !== 'ok' && !inCart.has(l.productId),
-  );
+  // Réassort calculé par le serveur : seuils, commandes en route et rythme des ventes.
+  const suggestions = (restock.data ?? []).filter((line) => !inCart.has(line.product_id));
   const totals = cartTotals(
     cartItems.map((i) => ({ quantity: i.quantity, unitPriceCents: i.products?.unit_price_cents })),
   );
@@ -115,15 +122,15 @@ export default function OrdersScreen() {
     }
   }
 
+  /** « Recommander ce qui manque » : tout le réassort proposé mis au panier, en une opération. */
   async function addAllSuggestions() {
-    for (const line of suggestions) {
-      await setQuantity(line.productId, suggestedQuantity(line), line.code);
+    if (!display) return;
+    try {
+      const result = await fill.mutateAsync(display.id);
+      toast({ tone: 'success', title: 'Panier complété', message: restockFilledMessage(result) });
+    } catch (e) {
+      toast({ tone: 'error', title: 'Panier non modifié', message: toUserMessage(e) });
     }
-    toast({
-      tone: 'success',
-      title: 'Suggestions ajoutées',
-      message: plural(suggestions.length, 'référence'),
-    });
   }
 
   async function sendOrder() {
@@ -208,6 +215,16 @@ export default function OrdersScreen() {
       ))}
 
       <View style={styles.cartActions}>
+        {suggestions.length > 0 ? (
+          <Button
+            label="Recommander ce qui manque"
+            icon={Sparkles}
+            size="md"
+            loading={fill.isPending}
+            onPress={() => void addAllSuggestions()}
+            testID="cart-restock"
+          />
+        ) : null}
         <Button
           label="Ajouter une référence"
           icon={Plus}
@@ -266,21 +283,20 @@ export default function OrdersScreen() {
         />
         <ListGroup>
           {suggestions.map((line) => {
-            const quantity = suggestedQuantity(line);
-            const status = getStockStatus(line.quantity, line.alertThreshold);
+            const code = slotLabel(line.slot_number);
             return (
               <ListRow
-                key={line.productId}
-                title={line.code ?? 'Référence'}
-                subtitle={`${stockStatusLabel(status, line.quantity)} · suggéré : ${quantity}`}
+                key={line.product_id}
+                title={code}
+                subtitle={`${restockDetail(line)} · suggéré : ${line.suggested}`}
                 showChevron={false}
                 trailing={
                   <IconButton
                     icon={Plus}
                     variant="accent"
-                    accessibilityLabel={`Ajouter ${quantity} ${line.code ?? ''} au panier`}
-                    onPress={() => void setQuantity(line.productId, quantity, line.code, true)}
-                    disabled={setItem.isPending}
+                    accessibilityLabel={`Ajouter ${line.suggested} ${code} au panier`}
+                    onPress={() => void setQuantity(line.product_id, line.suggested, code, true)}
+                    disabled={setItem.isPending || fill.isPending}
                   />
                 }
               />
@@ -542,7 +558,7 @@ const useStyles = makeStyles(({ colors, isDark }) => ({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.border,
   },
-  cartActions: { marginVertical: spacing.md },
+  cartActions: { marginVertical: spacing.md, gap: spacing.sm },
   recap: {
     paddingHorizontal: spacing.md,
     borderRadius: radius.lg,

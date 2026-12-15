@@ -1,7 +1,10 @@
 import { router } from 'expo-router';
 import {
   ArrowRight,
+  Boxes,
   ClipboardList,
+  MoonStar,
+  PackageOpen,
   Euro,
   History,
   LayoutGrid,
@@ -204,6 +207,44 @@ export default function AdminHomeScreen() {
           }
           onPress={() => router.push('/admin/protection')}
           testID="admin-protection"
+        />
+      </ListGroup>
+
+      <SectionHeader title="Pilotage" />
+      <ListGroup>
+        <ListRow
+          icon={PackageOpen}
+          tone="admin"
+          title="Préparation des commandes"
+          subtitle="Quoi mettre dans chaque carton, total à sortir du stock"
+          trailing={
+            o?.orders_submitted ? (
+              <Badge label={plural(o.orders_submitted, 'carton')} tone="warning" />
+            ) : undefined
+          }
+          onPress={() => router.push('/admin/preparation')}
+          testID="admin-preparation"
+        />
+        <ListRow
+          icon={Boxes}
+          tone="admin"
+          title="Réassort prioritaire"
+          subtitle="Présentoirs avec des cases vides ou sous le seuil"
+          trailing={
+            o?.stock_alerts ? (
+              <Badge label={`${o.stock_alerts} alertes`} tone="warning" />
+            ) : undefined
+          }
+          onPress={() => router.push('/admin/reassort')}
+          testID="admin-reassort"
+        />
+        <ListRow
+          icon={MoonStar}
+          tone="admin"
+          title="Sans vente récente"
+          subtitle="Boutiques à relancer : rien vendu depuis 7, 14 ou 30 jours"
+          onPress={() => router.push({ pathname: '/admin/clients', params: { inactif: '14' } })}
+          testID="admin-inactive"
         />
       </ListGroup>
 

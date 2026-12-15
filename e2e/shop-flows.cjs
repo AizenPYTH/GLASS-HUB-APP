@@ -1,6 +1,7 @@
 /**
  * Parcours boutique dans le navigateur (iPhone 15 Pro), avec contrôle en base après chaque action :
- * accueil, recherche, vente depuis le plan, mouvement, seuils, commande, traitement SNOWOLF,
+ * accueil, recherche, vente depuis le plan, mouvement, seuils, réassort en un geste, commande,
+ * statistiques et export CSV, préparation SNOWOLF, traitement SNOWOLF,
  * réception partielle, droits de l'employé, cohérence du registre.
  *
  *   node e2e/shop-flows.cjs <dossier captures> <fichier mot de passe démo>
@@ -101,8 +102,10 @@ const toast = async (page, text) => page.getByTestId('toast').filter({ hasText: 
     await page.getByRole('tab', { name: /Commandes/ }).click().catch(async () => { await page.goto(`${BASE}/orders`, { waitUntil: 'networkidle' }); });
     await page.goto(`${BASE}/orders`, { waitUntil: 'networkidle' });
     await page.getByText('Suggestions de réassort').waitFor({ timeout: 20000 });
+    await page.getByTestId('cart-restock').waitFor();
     await page.getByText('Tout ajouter').click();
-    await toast(page, 'Suggestions ajoutées');
+    await toast(page, 'Panier complété');
+    log('Réassort en un geste : panier complété par le serveur', sql(`select count(*) from order_items oi join orders o on o.id = oi.order_id where o.status = 'draft'`) !== '0');
     await shot(page, '09-panier');
     await page.getByTestId('cart-review').click();
     await page.getByText('Envoyer la commande ?').waitFor();
@@ -119,6 +122,14 @@ const toast = async (page, text) => page.getByTestId('toast').filter({ hasText: 
     await page.getByTestId('segment-sales').click();
     await shot(page, '12-historique-ventes');
     log('Historique filtré (ventes)', true);
+
+    await page.goto(`${BASE}/stats`, { waitUntil: 'networkidle' });
+    await page.getByTestId('stats-tiles').waitFor({ timeout: 20000 });
+    await page.getByTestId('segment-months').click();
+    await shot(page, '12b-statistiques');
+    const [download] = await Promise.all([page.waitForEvent('download', { timeout: 20000 }), page.getByTestId('stats-export-sales').click()]);
+    const csv = fs.readFileSync(await download.path(), 'utf8');
+    log('Statistiques + export CSV des ventes du mois', csv.includes('Date;Heure;Présentoir') && /^glasshub-ventes-\d{4}-\d{2}\.csv$/.test(download.suggestedFilename()), `${download.suggestedFilename()} · ${csv.trim().split('\r\n').length} lignes`);
     if (page.errors.length) log('Erreurs JS propriétaire', false, page.errors.slice(0, 3).join(' | '));
   } catch (e) {
     log('Parcours propriétaire', false, String(e).split('\n')[0]);
@@ -131,6 +142,17 @@ const toast = async (page, text) => page.getByTestId('toast').filter({ hasText: 
   if (orderId) {
     const admin = await session(browser, 'snowolf.admin@glasshub.test');
     try {
+      const reference = sql(`select reference from orders where id='${orderId}'`);
+      await admin.page.goto(`${BASE}/admin/preparation`, { waitUntil: 'networkidle' });
+      await admin.page.getByTestId(`carton-${reference}`).waitFor({ timeout: 20000 });
+      await shot(admin.page, '12c-admin-preparation');
+      await admin.page.goto(`${BASE}/admin/reassort`, { waitUntil: 'networkidle' });
+      await admin.page.getByText('Réassort prioritaire').first().waitFor({ timeout: 20000 });
+      await admin.page.goto(`${BASE}/admin/clients?inactif=14`, { waitUntil: 'networkidle' });
+      await admin.page.getByTestId('clients-inactivity').waitFor({ timeout: 20000 });
+      await shot(admin.page, '12d-admin-sans-vente');
+      log('SNOWOLF : préparation (carton de la commande), réassort prioritaire, boutiques sans vente', true, reference);
+
       await admin.page.goto(`${BASE}/order/${orderId}`, { waitUntil: 'networkidle' });
       await admin.page.getByTestId('order-confirm').click();
       await admin.page.getByRole('button', { name: 'Confirmer', exact: true }).click();

@@ -42,6 +42,7 @@ function useInvalidateOrders() {
       queryClient.invalidateQueries({ queryKey: ['orders'] }),
       queryClient.invalidateQueries({ queryKey: ['stock-levels'] }),
       queryClient.invalidateQueries({ queryKey: ['display-overview'] }),
+      queryClient.invalidateQueries({ queryKey: ['restock'] }),
     ]);
 }
 

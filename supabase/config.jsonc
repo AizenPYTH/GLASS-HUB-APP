@@ -453,6 +453,12 @@
     }
   },
 
+  // Fonctions serveur : `export-csv` est ouverte par le navigateur avec un ticket à usage unique
+  // (pas de jeton de connexion dans l'en-tête) : la vérification est faite par la base.
+  "functions": {
+    "export-csv": { "verify_jwt": false }
+  },
+
   "edge_runtime": {
     "enabled": true,
     // Supported request policies: `oneshot`, `per_worker`.

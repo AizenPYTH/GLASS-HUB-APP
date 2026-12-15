@@ -11,13 +11,19 @@ import {
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { slotTitle } from '@/features/stock/physical-layout';
+import { slotLabel, slotTitle } from '@/features/stock/physical-layout';
 import { useSession } from '@/features/auth/session-provider';
 import { DisplaySwitcher } from '@/features/displays/display-switcher';
-import { orderStatusLabels, useOrders, useSetCartItem } from '@/features/orders/api';
+import { orderStatusLabels, useOrders } from '@/features/orders/api';
 import { orderStatusTone } from '@/features/orders/status-tone';
 import { useShopPrices } from '@/features/catalog/api';
-import { suggestedQuantity } from '@/features/orders/suggest';
+import {
+  restockBadge,
+  restockDetail,
+  restockFilledMessage,
+  useFillRestockCart,
+  useRestockSuggestions,
+} from '@/features/orders/restock';
 import {
   useDisplayOverview,
   useRecentSales,
@@ -28,7 +34,6 @@ import { cellIdentity } from '@/features/stock/cell-identity';
 import { SalesChart } from '@/features/stock/sales-chart';
 import { summarizeSales } from '@/features/stock/sales-summary';
 import { MovementRow } from '@/features/stock/movement-row';
-import { getStockStatus, stockStatusLabel, stockStatusTone } from '@/features/stock/stock-status';
 import { toUserMessage } from '@/lib/errors';
 import { formatCount, formatPrice, formatRelative, plural } from '@/lib/format';
 import {
@@ -114,23 +119,25 @@ export default function HomeScreen() {
   const slate = useSlateStyles();
   const { context, shop, display, can, isPlatformStaff, session } = useSession();
   const canOrder = can('order.manage');
-  usePureAdminLanding(session?.user.id, isPlatformStaff && (context?.memberships.length ?? 0) === 0);
+  usePureAdminLanding(
+    session?.user.id,
+    isPlatformStaff && (context?.memberships.length ?? 0) === 0,
+  );
   const overview = useDisplayOverview(display?.id);
   const levels = useStockLevels(display?.id);
   const activity = useStockMovements(display?.id, { limit: 5 });
   const recentSales = useRecentSales(display?.id);
   const prices = useShopPrices(shop?.shop_id);
-  const setCartItem = useSetCartItem();
+  const restock = useRestockSuggestions(display?.id);
+  const fill = useFillRestockCart();
   const toast = useToast();
   const [chartWidth, setChartWidth] = useState(0);
-  const [ordering, setOrdering] = useState(false);
   const summary = summarizeSales(recentSales.data ?? [], prices.data ?? new Map());
   const lineByProduct = new Map((levels.data ?? []).map((line) => [line.productId, line]));
   const orders = useOrders(canOrder ? display?.id : null);
 
-  const alerts = (levels.data ?? [])
-    .filter((line) => getStockStatus(line.quantity, line.alertThreshold) !== 'ok')
-    .sort((a, b) => a.quantity - b.quantity);
+  // À recommander : calcul du serveur (seuils, commandes en route, rythme des ventes).
+  const alerts = restock.data ?? [];
   const openOrders = (orders.data ?? []).filter((order) => OPEN_ORDER_STATUSES.has(order.status));
   const cart = (orders.data ?? []).find((order) => order.status === 'draft');
 
@@ -143,29 +150,20 @@ export default function HomeScreen() {
     if (canOrder) void orders.refetch();
   };
 
-  /** Ajoute toutes les cases à recommander au panier (quantités suggérées), en un geste. */
+  /** « Recommander ce qui manque » : toutes les cases à recommander au panier, en un geste. */
   async function orderAll() {
     if (!display) return;
-    setOrdering(true);
     try {
-      for (const line of alerts) {
-        await setCartItem.mutateAsync({
-          displayId: display.id,
-          productId: line.productId,
-          quantity: suggestedQuantity(line),
-        });
-      }
+      const result = await fill.mutateAsync(display.id);
       successHaptic();
       toast({
         tone: 'success',
-        title: 'Ajouté à la commande',
-        message: `${alerts.length} case${alerts.length > 1 ? 's' : ''} dans le panier`,
+        title: 'Panier complété',
+        message: restockFilledMessage(result),
         action: { label: 'Voir', onPress: () => router.navigate('/orders') },
       });
     } catch (e) {
       toast({ tone: 'error', title: 'Panier non modifié', message: toUserMessage(e) });
-    } finally {
-      setOrdering(false);
     }
   }
 
@@ -237,6 +235,14 @@ export default function HomeScreen() {
         <Card>
           <Text variant="subhead">Ventes · 7 derniers jours</Text>
           {chartWidth > 0 ? <SalesChart days={summary.days} width={chartWidth} /> : null}
+          {can('activity.read') ? (
+            <Button
+              label="Statistiques et export comptable"
+              variant="ghost"
+              onPress={() => router.push('/stats')}
+              testID="home-stats"
+            />
+          ) : null}
         </Card>
       </View>
     </Enter>
@@ -337,38 +343,30 @@ export default function HomeScreen() {
         />
         {canOrder ? (
           <Button
-            label="Tout ajouter à la commande"
+            label="Recommander ce qui manque"
             icon={ShoppingCart}
             variant="secondary"
-            loading={ordering}
+            loading={fill.isPending}
             onPress={() => void orderAll()}
             testID="home-order-all"
           />
         ) : null}
         <ListGroup>
           {alerts.slice(0, 4).map((line) => {
-            const status = getStockStatus(line.quantity, line.alertThreshold);
+            const badge = restockBadge(line);
+            const code = slotLabel(line.slot_number);
             return (
               <ListRow
-                key={line.productId}
+                key={line.product_id}
                 icon={TriangleAlert}
-                title={line.code ?? 'Référence'}
-                subtitle={
-                  line.slotNumber
-                    ? `${slotTitle(line.slotNumber)} · alerte à ${line.alertThreshold}`
-                    : undefined
-                }
-                trailing={
-                  <Badge
-                    label={stockStatusLabel(status, line.quantity)}
-                    tone={stockStatusTone[status]}
-                  />
-                }
-                accessibilityLabel={`${line.code ?? 'Référence'}, ${stockStatusLabel(status, line.quantity)}`}
+                title={code}
+                subtitle={`${slotTitle(line.slot_number)} · ${restockDetail(line)}`}
+                trailing={<Badge label={badge.label} tone={badge.tone} />}
+                accessibilityLabel={`${code}, ${badge.label}, ${restockDetail(line)}`}
                 onPress={() =>
                   router.push({
                     pathname: '/product/[productId]',
-                    params: { productId: line.productId },
+                    params: { productId: line.product_id },
                   })
                 }
               />

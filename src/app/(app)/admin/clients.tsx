@@ -1,14 +1,23 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { MapPin, MonitorSmartphone, Store, UserRound } from 'lucide-react-native';
+import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AdminHeader } from '@/features/admin/admin-header';
 import { useClientsActivity, type ClientActivity } from '@/features/admin/api';
+import {
+  INACTIVITY_OPTIONS,
+  daysSinceSale,
+  inactiveClients,
+  inactivityLabel,
+  type InactivityDays,
+} from '@/features/admin/pilotage';
 import { toUserMessage } from '@/lib/errors';
 import { formatCount, formatRelative, plural } from '@/lib/format';
 import {
   Badge,
   Card,
+  Chip,
   EmptyState,
   Enter,
   ErrorState,
@@ -28,8 +37,16 @@ import {
  */
 export default function AdminClientsScreen() {
   const activity = useClientsActivity();
+  const params = useLocalSearchParams<{ inactif?: string }>();
+  const initial = INACTIVITY_OPTIONS.find((days) => String(days) === params.inactif) ?? null;
+  // Filtre « sans vente depuis X jours » : repérer les boutiques à relancer.
+  const [inactive, setInactive] = useState<InactivityDays | null>(initial);
   const data = activity.data;
-  const clients = data?.clients ?? [];
+  const clients = useMemo(() => data?.clients ?? [], [data]);
+  const shown = useMemo(
+    () => (inactive ? inactiveClients(clients, inactive) : clients),
+    [clients, inactive],
+  );
   const sum = (key: 'sold_today' | 'sold_7d' | 'sold_30d') =>
     clients.reduce((total, client) => total + client[key], 0);
 
@@ -76,15 +93,33 @@ export default function AdminClientsScreen() {
             </View>
           </Enter>
 
-          <SectionHeader title="Boutiques clientes" count={clients.length} />
-          {clients.length === 0 ? (
+          <SectionHeader
+            title={inactive ? `Sans vente depuis ${inactive} jours` : 'Boutiques clientes'}
+            count={shown.length}
+          />
+          <View style={styles.chips} testID="clients-inactivity">
+            <Chip label="Toutes" selected={inactive === null} onPress={() => setInactive(null)} />
+            {INACTIVITY_OPTIONS.map((days) => (
+              <Chip
+                key={days}
+                label={`Sans vente ${days} j`}
+                selected={inactive === days}
+                onPress={() => setInactive(days)}
+              />
+            ))}
+          </View>
+          {shown.length === 0 ? (
             <EmptyState
               icon={Store}
-              title="Aucune boutique"
-              message="Les boutiques apparaissent ici dès qu’un présentoir leur est attribué."
+              title={inactive ? 'Toutes les boutiques vendent' : 'Aucune boutique'}
+              message={
+                inactive
+                  ? `Chaque boutique a vendu au moins une vitre ces ${inactive} derniers jours.`
+                  : 'Les boutiques apparaissent ici dès qu’un présentoir leur est attribué.'
+              }
             />
           ) : (
-            clients.map((client, index) => (
+            shown.map((client, index) => (
               <Enter key={client.shop_id} index={index + 1}>
                 <ClientCard client={client} />
               </Enter>
@@ -156,7 +191,9 @@ function ClientCard({ client }: { client: ClientActivity }) {
 
         <Text variant="footnote" color="textTertiary">
           {client.last_sale_at
-            ? `Dernière vente ${formatRelative(client.last_sale_at)}`
+            ? (daysSinceSale(client.last_sale_at) ?? 0) >= 7
+              ? inactivityLabel(client.last_sale_at)
+              : `Dernière vente ${formatRelative(client.last_sale_at)}`
             : 'Aucune vente pour l’instant'}
           {` · ${formatCount(client.stock_units)} vitres en stock`}
           {client.stock_alerts ? ` · ${plural(client.stock_alerts, 'case')} sous le seuil` : ''}
@@ -183,6 +220,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1, gap: 2 },
   tiles: { gap: spacing.md },
   grid: { flexDirection: 'row', gap: spacing.md },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   cardBody: { gap: spacing.sm },
   cardTop: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
   meta: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },

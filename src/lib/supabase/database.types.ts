@@ -519,14 +519,14 @@ isOneToOne: false
                   ]
                 },"shops": {
                   Row: {
-                    "activated_at": string | null,"address_line1": string | null,"address_line2": string | null,"city": string | null,"country_code": string,"created_at": string,"created_by": string | null,"email": string | null,"id": string,"legal_name": string | null,"name": string,"phone": string | null,"postal_code": string | null,"shop_code": string,"siret": string | null,"status": Database["public"]['Enums']["shop_status"],"updated_at": string
+                    "activated_at": string | null,"address_line1": string | null,"address_line2": string | null,"city": string | null,"country_code": string,"created_at": string,"created_by": string | null,"email": string | null,"id": string,"is_demo": boolean,"legal_name": string | null,"name": string,"phone": string | null,"postal_code": string | null,"shop_code": string,"siret": string | null,"status": Database["public"]['Enums']["shop_status"],"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "activated_at"?: string | null,"address_line1"?: string | null,"address_line2"?: string | null,"city"?: string | null,"country_code"?: string,"created_at"?: string,"created_by"?: string | null,"email"?: string | null,"id"?: string,"legal_name"?: string | null,"name": string,"phone"?: string | null,"postal_code"?: string | null,"shop_code"?: string,"siret"?: string | null,"status"?: Database["public"]['Enums']["shop_status"],"updated_at"?: string
+                    "activated_at"?: string | null,"address_line1"?: string | null,"address_line2"?: string | null,"city"?: string | null,"country_code"?: string,"created_at"?: string,"created_by"?: string | null,"email"?: string | null,"id"?: string,"is_demo"?: boolean,"legal_name"?: string | null,"name": string,"phone"?: string | null,"postal_code"?: string | null,"shop_code"?: string,"siret"?: string | null,"status"?: Database["public"]['Enums']["shop_status"],"updated_at"?: string
                   }
                   Update: {
-                    "activated_at"?: string | null,"address_line1"?: string | null,"address_line2"?: string | null,"city"?: string | null,"country_code"?: string,"created_at"?: string,"created_by"?: string | null,"email"?: string | null,"id"?: string,"legal_name"?: string | null,"name"?: string,"phone"?: string | null,"postal_code"?: string | null,"shop_code"?: string,"siret"?: string | null,"status"?: Database["public"]['Enums']["shop_status"],"updated_at"?: string
+                    "activated_at"?: string | null,"address_line1"?: string | null,"address_line2"?: string | null,"city"?: string | null,"country_code"?: string,"created_at"?: string,"created_by"?: string | null,"email"?: string | null,"id"?: string,"is_demo"?: boolean,"legal_name"?: string | null,"name"?: string,"phone"?: string | null,"postal_code"?: string | null,"shop_code"?: string,"siret"?: string | null,"status"?: Database["public"]['Enums']["shop_status"],"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -648,6 +648,9 @@ isOneToOne: false
 "admin_identify_trace":
 { Args: { "p_trace": string }; Returns: Json
                            },
+"admin_picking_list":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "admin_record_initial_stock":
 { Args: { "p_display_id": string,"p_items": Json }; Returns: number
                            },
@@ -659,6 +662,9 @@ isOneToOne: false
                            },
 "admin_resolve_catalog_issue":
 { Args: { "p_issue_id": string,"p_note": string,"p_status": string }; Returns: undefined
+                           },
+"admin_restock_priorities":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "admin_review_compatibility":
 { Args: { "p_compatibility_id": string,"p_decision": Database["public"]['Enums']["compatibility_status"],"p_note": string }; Returns: undefined
@@ -684,6 +690,9 @@ isOneToOne: false
 "complete_first_login":
 { Args: { "p_email": string }; Returns: undefined
                            },
+"create_export_ticket":
+{ Args: { "p_kind": string,"p_month": string,"p_shop_id": string }; Returns: Json
+                           },
 "create_model_lookup":
 { Args: { "p_shop_id": string }; Returns: {
               "expires_at": string,"id": string,"token": string
@@ -691,6 +700,9 @@ isOneToOne: false
                            },
 "decline_invitation":
 { Args: { "p_invitation_id": string }; Returns: undefined
+                           },
+"fill_restock_cart":
+{ Args: { "p_display_id": string }; Returns: Json
                            },
 "find_shop":
 { Args: { "p_code": string }; Returns: Json
@@ -721,6 +733,9 @@ isOneToOne: false
 "record_stock_movement":
 { Args: { "p_client_request_id"?: string,"p_display_id": string,"p_movement_type": Database["public"]['Enums']["stock_movement_type"],"p_product_id": string,"p_quantity": number,"p_reason"?: string }; Returns: Json
                            },
+"redeem_export_ticket":
+{ Args: { "p_token": string }; Returns: Json
+                           },
 "renew_member_code":
 { Args: { "p_member_id": string }; Returns: Json
                            },
@@ -732,6 +747,9 @@ isOneToOne: false
                            },
 "resolve_display_token":
 { Args: { "p_token": string }; Returns: Json
+                           },
+"restock_suggestions":
+{ Args: { "p_display_id": string }; Returns: Json
                            },
 "revoke_invitation":
 { Args: { "p_invitation_id": string }; Returns: undefined
@@ -758,6 +776,9 @@ isOneToOne: false
                            },
 "set_stock_settings":
 { Args: { "p_alert_threshold": number,"p_display_id": string,"p_product_id": string,"p_target_quantity"?: number }; Returns: undefined
+                           },
+"shop_sales_stats":
+{ Args: { "p_shop_id": string }; Returns: Json
                            },
 "submit_model_lookup":
 { Args: { "p_brand"?: string,"p_candidates"?: (string)[],"p_confirmed"?: boolean,"p_model_code"?: string,"p_model_name"?: string,"p_platform": string,"p_search_query"?: string,"p_token": string }; Returns: Json

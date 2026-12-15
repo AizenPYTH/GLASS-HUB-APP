@@ -21,7 +21,7 @@ const TOP_SPACE = 18;
  * Barre aux coins supérieurs arrondis (4 px), posée sur la ligne de base. Atelier : elle monte depuis
  * la base (scaleY 0,05 → 1, 500 ms, décalage de 40 ms par jour) ; aucune animation si réduites.
  */
-function Bar({
+export function Bar({
   index,
   x,
   width,

@@ -635,3 +635,73 @@ export function useClientsActivity() {
     },
   });
 }
+
+export type PickingItem = {
+  product_id: string;
+  code: string;
+  supplier_ref_label: string | null;
+  main_model: string | null;
+  slot_number: number | null;
+  quantity: number;
+};
+
+export type PickingOrder = {
+  order_id: string;
+  reference: string;
+  status: 'submitted' | 'confirmed';
+  submitted_at: string | null;
+  notes: string | null;
+  shop_name: string;
+  city: string | null;
+  display_code: string;
+  units: number;
+  items: PickingItem[];
+};
+
+export type PickingList = {
+  orders: PickingOrder[];
+  /** Total à sortir du stock SNOWOLF, toutes commandes confondues. */
+  totals: (Omit<PickingItem, 'slot_number'> & { orders: number })[];
+};
+
+/** Liste de préparation : un carton par commande envoyée ou confirmée (équipe SNOWOLF). */
+export function usePickingList() {
+  return useQuery({
+    queryKey: ['admin', 'picking'],
+    queryFn: async (): Promise<PickingList> => {
+      const { data, error } = await supabase.rpc('admin_picking_list');
+      if (error) throw error;
+      return data as unknown as PickingList;
+    },
+  });
+}
+
+export type RestockPriority = {
+  display_id: string;
+  code: string;
+  shop_id: string;
+  shop_name: string;
+  city: string | null;
+  /** Cases vides. */
+  empty: number;
+  /** Cases sous le seuil d'alerte (non vides). */
+  low: number;
+  /** Références et vitres à recommander (même calcul que le bouton de la boutique). */
+  to_order_refs: number;
+  to_order_units: number;
+  open_order: boolean;
+  last_order_at: string | null;
+  sold_7d: number;
+};
+
+/** Présentoirs à réassortir en priorité (hors boutique de démonstration). */
+export function useRestockPriorities() {
+  return useQuery({
+    queryKey: ['admin', 'restock-priorities'],
+    queryFn: async (): Promise<RestockPriority[]> => {
+      const { data, error } = await supabase.rpc('admin_restock_priorities');
+      if (error) throw error;
+      return data as unknown as RestockPriority[];
+    },
+  });
+}

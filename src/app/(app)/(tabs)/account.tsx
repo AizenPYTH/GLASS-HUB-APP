@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import {
+  BarChart3,
   FileText,
   KeyRound,
   LifeBuoy,
@@ -143,6 +144,15 @@ export default function AccountScreen() {
             onPress={() => router.push('/prices')}
             testID="account-prices"
           />
+          {can('activity.read') ? (
+            <ListRow
+              icon={BarChart3}
+              title="Statistiques et export"
+              subtitle="Chiffre d’affaires, meilleurs modèles, fichier pour le comptable"
+              onPress={() => router.push('/stats')}
+              testID="account-stats"
+            />
+          ) : null}
           {can('team.invite') ? (
             <ListRow
               icon={Users}

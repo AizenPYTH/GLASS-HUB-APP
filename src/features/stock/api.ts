@@ -180,6 +180,7 @@ function useInvalidateStock() {
       queryClient.invalidateQueries({ queryKey: ['display-overview'] }),
       queryClient.invalidateQueries({ queryKey: ['stock-movements'] }),
       queryClient.invalidateQueries({ queryKey: ['catalog-search'] }),
+      queryClient.invalidateQueries({ queryKey: ['restock'] }),
     ]);
 }
 

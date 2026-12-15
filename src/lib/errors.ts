@@ -38,6 +38,8 @@ const messages: Record<string, string> = {
   GH_DISPLAY_HAS_OPEN_ORDERS:
     'Une commande est en cours pour ce présentoir : terminez-la ou annulez-la d’abord.',
   GH_STOCK_SHOP_MISMATCH: 'Incohérence entre le stock et la boutique du présentoir.',
+  GH_INVALID_EXPORT: 'Export impossible pour ce mois.',
+  GH_TOO_MANY_EXPORTS: 'Trop d’exports en une heure : réessayez un peu plus tard.',
   GH_RECEIVED_EXCEEDS_ORDERED: 'La quantité reçue ne peut pas dépasser la quantité commandée.',
   GH_INVALID_RECEPTION:
     'Réception incomplète ou invalide : indiquez la quantité reçue pour chaque référence.',
