@@ -29,7 +29,7 @@ const shots = [
 ];
 
 /** Fausse API App Store Connect : état minimal d'une app neuve (version « 1.0 » créée par Apple). */
-function fakeAsc({ build = true } = {}) {
+function fakeAsc({ build = true, version = {} } = {}) {
   const calls = [];
   const db = {
     app: {
@@ -48,6 +48,7 @@ function fakeAsc({ build = true } = {}) {
         appVersionState: 'PREPARE_FOR_SUBMISSION',
         releaseType: 'AFTER_APPROVAL',
         copyright: null,
+        ...version,
       },
     },
     vloc: {
@@ -339,6 +340,14 @@ test('verifier : lit tout, n’écrit rien', async () => {
   assert.match(r.out, /Soumission — non soumise/);
   assert.match(r.out, /Build — aucun choisi, 23 disponible/);
   assert.match(r.out, /1\.0 sera renommée en 1\.0\.0/);
+});
+
+test('verifier : une version acceptée et en ligne est reconnue', async () => {
+  const r = await go('verifier', {
+    version: { versionString: '1.0.0', appVersionState: 'READY_FOR_DISTRIBUTION' },
+  });
+  assert.deepEqual(writes(r.calls), []);
+  assert.match(r.out, /Soumission — acceptée, en ligne \(READY_FOR_DISTRIBUTION\)/);
 });
 
 test('remplir : fiche complète, sans soumission ni fuite des secrets', async () => {

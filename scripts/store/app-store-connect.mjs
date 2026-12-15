@@ -36,6 +36,16 @@ const EDITABLE = new Set([
   'METADATA_REJECTED',
   'INVALID_BINARY',
 ]);
+/** Version acceptée par Apple : en attente de publication ou déjà en ligne. */
+const ACCEPTED = new Set([
+  'ACCEPTED',
+  'PENDING_DEVELOPER_RELEASE',
+  'PENDING_APPLE_RELEASE',
+  'PROCESSING_FOR_DISTRIBUTION',
+  'READY_FOR_DISTRIBUTION',
+  'READY_FOR_SALE',
+]);
+const LIVE = new Set(['READY_FOR_DISTRIBUTION', 'READY_FOR_SALE']);
 const REVIEW_KEYS = [
   'copyright',
   'contactFirstName',
@@ -736,6 +746,11 @@ export async function run({ args, env, fiche, screenshots, client, log = say }) 
       ['WAITING_FOR_REVIEW', 'IN_REVIEW', 'UNRESOLVED_ISSUES'].includes(s.attributes.state),
     );
     if (inReview) return note('Soumission', 'ok', `déjà chez Apple (${inReview.attributes.state})`);
+    const versionState = version ? stateOf(version) : null;
+    if (ACCEPTED.has(versionState)) {
+      const label = LIVE.has(versionState) ? 'acceptée, en ligne' : 'acceptée par Apple';
+      return note('Soumission', 'ok', `${label} (${versionState})`);
+    }
     if (args.mode !== 'soumettre')
       return note('Soumission', 'todo', 'non soumise (mode « soumettre » pour l’envoyer)');
     if (failures) throw new Error(`${failures} étape(s) en échec : soumission annulée`);
