@@ -1,8 +1,8 @@
 import { router } from 'expo-router';
 import { ArrowRight, KeyRound } from 'lucide-react-native';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 
-import { openLegalPage } from '@/features/legal/links';
+import { openAppStore, openLegalPage } from '@/features/legal/links';
 
 import {
   Button,
@@ -79,6 +79,23 @@ export default function WelcomeScreen() {
               Aide et contact
             </Text>
           </PressableScale>
+          {Platform.OS === 'web' ? (
+            <>
+              <Text variant="footnote" color="textTertiary" accessible={false}>
+                ·
+              </Text>
+              <PressableScale
+                accessibilityRole="link"
+                accessibilityLabel="Application iPhone sur l’App Store"
+                hitSlop={12}
+                onPress={openAppStore}
+                testID="welcome-app-store">
+                <Text variant="footnote" color="textTertiary">
+                  App iPhone
+                </Text>
+              </PressableScale>
+            </>
+          ) : null}
         </View>
       </Enter>
     </Screen>

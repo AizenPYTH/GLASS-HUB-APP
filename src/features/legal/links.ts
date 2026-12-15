@@ -14,3 +14,10 @@ export const legalLinks = {
 export function openLegalPage(page: keyof typeof legalLinks) {
   void Linking.openURL(legalLinks[page]).catch(() => undefined);
 }
+
+/** Fiche publique de l'application sur l'App Store (France), proposée depuis le site. */
+export const APP_STORE_URL = 'https://apps.apple.com/fr/app/id6841373259';
+
+export function openAppStore() {
+  void Linking.openURL(APP_STORE_URL).catch(() => undefined);
+}

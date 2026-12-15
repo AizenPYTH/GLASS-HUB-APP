@@ -16,11 +16,11 @@ import {
   Users,
 } from 'lucide-react-native';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 
 import { roleLabels } from '@/features/auth/permissions';
 import { signOutEverywhere } from '@/features/account/api';
-import { openLegalPage } from '@/features/legal/links';
+import { openAppStore, openLegalPage } from '@/features/legal/links';
 import { appVersionLabel } from '@/features/system/app-version';
 import { useSession } from '@/features/auth/session-provider';
 import { useShopCode } from '@/features/team/api';
@@ -215,6 +215,15 @@ export default function AccountScreen() {
           onPress={() => openLegalPage('privacy')}
           testID="account-privacy"
         />
+        {Platform.OS === 'web' ? (
+          <ListRow
+            icon={Smartphone}
+            title="Application iPhone"
+            subtitle="Télécharger GlassHub Pro sur l’App Store"
+            onPress={openAppStore}
+            testID="account-app-store"
+          />
+        ) : null}
       </ListGroup>
 
       <ListGroup>
