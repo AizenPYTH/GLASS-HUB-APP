@@ -44,7 +44,12 @@ Deno.serve(async (req) => {
       `${Deno.env.get('SUPABASE_URL')}/rest/v1/rpc/redeem_export_ticket`,
       {
         method: 'POST',
-        headers: { apikey: key, 'Content-Type': 'application/json' },
+        headers: {
+          apikey: key,
+          // Ancienne clé (jeton JWT) : à présenter aussi comme autorisation.
+          ...(key.startsWith('eyJ') ? { Authorization: `Bearer ${key}` } : {}),
+          'Content-Type': 'application/json',
+        },
         body: JSON.stringify({ p_token: token }),
       },
     );
@@ -57,7 +62,7 @@ Deno.serve(async (req) => {
       );
     }
     // BOM UTF-8 : Excel affiche correctement les accents.
-    return new Response(`﻿${result.csv}`, {
+    return new Response(`\uFEFF${result.csv}`, {
       headers: {
         ...SECURITY_HEADERS,
         'Content-Type': 'text/csv; charset=utf-8',
